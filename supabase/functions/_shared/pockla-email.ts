@@ -96,8 +96,9 @@ export function clock(time: string): string {
 }
 export function firstName(name: string): string {
   const w = name.trim().split(/\s+/)
-  if (/^(mr|mrs|ms|miss|dr)\.?$/i.test(w[0]) && w.length > 1) return `${w[0]} ${w[w.length - 1]}`
-  return w[0].charAt(0).toUpperCase() + w[0].slice(1)
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
+  if (/^(mr|mrs|ms|miss|dr)\.?$/i.test(w[0]) && w.length > 1) return `${cap(w[0])} ${cap(w[w.length - 1])}`
+  return cap(w[0])
 }
 export function londonNow(now = new Date()): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
@@ -115,15 +116,29 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const LOGO = 'https://www.turbineenergyuk.co.uk/wordpress/wp-content/uploads/2023/06/Turbine-Energy-logo-resized2.png'
 const FONT = 'font-family:Arial,Helvetica,sans-serif;'
 
-export function confirmationEmail(a: Pick<Appointment, 'name' | 'phone' | 'date' | 'time'>) {
+// opts (2026-11-30, meeting-confirm): kind 'visit' = an appointment at the
+// customer's home (address required); heatPump = heat pump wording instead of
+// solar. With no opts the email is exactly the Pockla call email approved
+// 2026-11-25.
+export type ConfirmOpts = { kind?: 'call' | 'visit'; heatPump?: boolean; address?: string | null }
+export function confirmationEmail(a: Pick<Appointment, 'name' | 'phone' | 'date' | 'time'>, opts: ConfirmOpts = {}) {
+  const visit = opts.kind === 'visit'
+  const what = opts.heatPump ? 'a heat pump' : 'solar'
   const when = `${longDate(a.date)} at ${clock(a.time)}`
   const onNumber = a.phone ? `We'll call you on ${a.phone}.` : `We'll call you at that time.`
   const hi = `Hi ${firstName(a.name)},`
-  const intro = `Thank you for booking a call with us about solar for your home. Your call is confirmed for:`
-  const talk = `${onNumber} We'll talk about your home and how you use electricity, and what a system could look like for you. There's no obligation.`
-  const bill = `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`
+  const intro = visit
+    ? `Thank you for booking an appointment with us about ${what} for your home. Your visit is confirmed for:`
+    : `Thank you for booking a call with us about ${what} for your home. Your call is confirmed for:`
+  const talk = visit
+    ? `We'll come to you at ${(opts.address || '').trim()}. We'll look at your home${opts.heatPump ? ' and heating' : ' and roof'}, talk about how you use ${opts.heatPump ? 'energy' : 'electricity'}, and what a system could look like for you. There's no obligation.`
+    : `${onNumber} We'll talk about your home and how you use ${opts.heatPump ? 'energy' : 'electricity'}, and what a system could look like for you. There's no obligation.`
+  const bill = opts.heatPump
+    ? `If you can, please have a recent energy bill to hand. Knowing how much gas, oil or electricity you use in a year helps us give you a more accurate estimate.`
+    : `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`
   const change = `If the time no longer suits, just reply to this email or call us on 01302 898508 (Monday to Friday, 8:30am to 5:30pm) and we'll rearrange.`
-  const bye = `We look forward to speaking to you.`
+  const bye = visit ? `We look forward to meeting you.` : `We look forward to speaking to you.`
+  const label = visit ? 'Visit confirmed' : 'Call confirmed'
   const sign = ['Kind regards,', 'Turbine Energy', '01302 898508', 'www.turbineenergyuk.co.uk']
   const company = ['Turbine Marketing Ltd T/A Turbine Energy, Company No. 08530306', 'Wader Lodge, Back Lane, Cusworth, Doncaster, England DN5 7TR']
 
@@ -132,12 +147,12 @@ export function confirmationEmail(a: Pick<Appointment, 'name' | 'phone' | 'date'
   const table = 'role="presentation" cellpadding="0" cellspacing="0" border="0"'
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(when)}</title></head>` +
     `<body style="margin:0;padding:0;background:#f4f6f3">` +
-    `<div style="display:none;max-height:0;overflow:hidden">Your call is confirmed for ${esc(when)}.</div>` +
+    `<div style="display:none;max-height:0;overflow:hidden">Your ${visit ? 'visit' : 'call'} is confirmed for ${esc(when)}.</div>` +
     `<table ${table} width="100%" style="background:#f4f6f3"><tr><td align="center" style="padding:28px 12px">` +
     `<table ${table} width="560" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">` +
     `<tr><td align="center" style="background:#ffffff;border-bottom:4px solid #2BA45E;padding:22px 24px 18px"><img src="${LOGO}" alt="Turbine Energy" width="140" height="80" style="display:block;width:140px;height:80px;border:0;${FONT}font-size:20px;font-weight:bold;color:#0C2A1E"></td></tr>` +
     `<tr><td style="padding:32px 28px 28px">` +
-    `<p style="${FONT}font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1F8A52;margin:0 0 12px">Call confirmed</p>` +
+    `<p style="${FONT}font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#1F8A52;margin:0 0 12px">${label}</p>` +
     p(esc(hi)) + p(esc(intro)) +
     `<table ${table} width="100%" style="margin:0 0 22px"><tr><td style="background:#EBF7F0;border-left:4px solid #2BA45E;border-radius:6px;padding:18px 20px">` +
     `<p style="${FONT}font-size:20px;line-height:1.35;font-weight:bold;color:#111827;margin:0">${esc(longDate(a.date))}</p>` +
@@ -149,7 +164,7 @@ export function confirmationEmail(a: Pick<Appointment, 'name' | 'phone' | 'date'
     `</td></tr></table></td></tr></table></body></html>`
 
   return {
-    subject: `Your call with Turbine Energy: ${when}`,
+    subject: `Your ${visit ? 'appointment' : 'call'} with Turbine Energy: ${when}`,
     text: [hi, intro, when, talk, bill, change, bye, sign.join('\n'), company.join('\n')].join('\n\n'),
     html,
   }

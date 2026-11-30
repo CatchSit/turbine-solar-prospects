@@ -100,7 +100,8 @@ const CUSTOMER_EMAIL_TEMPLATES = {
 };
 
 function customerEmailLabel(type, sequenceNo) {
-  if (type === 'meeting_confirm') return 'Call confirmation';   // pockla-confirm, 083
+  if (type === 'meeting_confirm') return 'Call confirmation';   // pockla-confirm 083, meeting-confirm 090
+  if (type === 'visit_confirm') return 'Visit confirmation';    // meeting-confirm, 090
   const label = CUSTOMER_EMAIL_TEMPLATES[type]?.label || type;
   return type === 'dno_keep_in_touch' ? `${label} (${sequenceNo} of ${KEEP_IN_TOUCH_MAX})` : label;
 }

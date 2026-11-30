@@ -406,6 +406,15 @@ tbody tr:hover { background: var(--surface2); }
 .wa-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 10px; border-radius: 999px;
   background: #25D366; color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
 .wa-btn:hover { background: #1da851; }
+.mc-btn { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0 6px; padding: 4px 10px; border-radius: 999px;
+  background: var(--surface); color: var(--accent); border: 1px solid var(--accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.mc-btn:hover { background: var(--accent); color: #fff; }
+.mc-note { color: var(--text3); font-size: 11.5px; margin-top: 4px; }
+#mc-kind { display: flex; gap: 8px; margin: 4px 0 14px; }
+#mc-kind label { flex: 1; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 600; }
+#mc-kind label:has(input:checked) { border-color: var(--accent); background: var(--surface2); }
+#mc-summary { font-size: 13.5px; line-height: 1.6; color: var(--text); }
+#mc-summary b { color: var(--text); }
 .wa-btn svg { width: 13px; height: 13px; }
 .outcome-tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: 100px; font-size: 11px; }
 .outcome-tag .dot { width: 6px; height: 6px; border-radius: 50%; }
@@ -442,9 +451,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-detail-row:last-child td { border-bottom: none; }
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -975,6 +984,31 @@ tbody tr:hover { background: var(--surface2); }
         <button class="btn-secondary" id="lm-cancel">Cancel</button>
         <button class="btn-primary" id="lm-submit">Add lead</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Appointment confirmation email (meeting-confirm, 090) — managers only ── -->
+<div id="mc-modal-overlay">
+  <div id="mc-modal">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <div class="modal-eyebrow">Managers only</div>
+        <h2>Send confirmation email</h2>
+        <div class="modal-sub">Emails the customer from info@ to confirm this appointment. It's logged on the lead.</div>
+      </div>
+      <button class="modal-close" id="mc-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="mc-kind">
+        <label><input type="radio" name="mc-kind" value="call" checked/> Phone call</label>
+        <label><input type="radio" name="mc-kind" value="visit"/> Home visit</label>
+      </div>
+      <div id="mc-summary"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="mc-cancel">Cancel</button>
+      <button class="btn-primary" id="mc-send">Send email</button>
     </div>
   </div>
 </div>
@@ -1747,6 +1781,7 @@ const CAL_INSTALLED = ['Completed', 'Job Closed'];
 const CAL_TASK_NAMES = { scaffold: 'Scaffold', electrician: 'Electrician', roofer: 'Roofer', plumber: 'Plumber', kit: 'Kit' };
 const CAL_CACHE_MS = 30000;
 let calWeekOffset = 0;            // 0 = last week to the week after next
+let calEpoch = 0;                 // bumped whenever calData is thrown away (calStale)
 let calData = null;               // { at, dates: {id: 'YYYY-MM-DD'}, surveys: {id: 'YYYY-MM-DD'}, checklists: {id: row} }
 let calLoading = false;
 
@@ -1886,13 +1921,28 @@ function calUnscheduledCardHtml(d) {
   </button>`;
 }
 
+function calStale() { calData = null; calEpoch++; }
 async function renderLeadsCalendar(leads) {
   const el = document.getElementById('leads-calendar');
   if (!calData || Date.now() - calData.at > CAL_CACHE_MS) {
     if (calLoading) return;
     calLoading = true;
     if (!calData) el.innerHTML = '<div class="board-empty" style="padding:30px">Loading installs…</div>';
-    try { calData = await fetchCalendarData(); } finally { calLoading = false; }
+    // Greg 2026-11-28, calendar sometimes empty: a load started before the
+    // leads arrived (or before a change) could finish after a newer reset and
+    // put its out-of-date, empty result back. Keep a result only if nothing
+    // reset the calendar while it was loading, and never cache one made
+    // before the leads had loaded.
+    const epoch = calEpoch;
+    try {
+      const fresh = allLeads.length ? await fetchCalendarData() : null;
+      if (fresh && epoch === calEpoch) calData = fresh;
+    } catch (e) {
+      console.error('Failed to load the calendar:', e);
+      el.innerHTML = '<div class="board-empty" style="padding:30px">The calendar did not load. Press Refresh to try again.</div>';
+      return;
+    } finally { calLoading = false; }
+    if (!allLeads.length) return;   // refreshLeadsList() renders again once the leads are in
     if (leadsView === 'calendar') renderLeadsTable();   // re-run with the current filters
     return;
   }
@@ -2293,6 +2343,10 @@ async function loadActivity(prospectId) {
   renderProgress();
   renderInstallChecklist();
 
+  mcState = {
+    latestId: contacts.find(c => c.outcome === 'Meeting Booked')?.id || null,   // contacts are newest first
+    sent: new Set(emailLogs.filter(l => ['meeting_confirm', 'visit_confirm'].includes(l.email_type) && l.status === 'sent').map(l => l.related_contact_id)),
+  };
   const items = [
     ...contacts.map(c => ({ at: c.contacted_at, html: contactItemHtml(c) })),
     ...enquiries.map(e => ({ at: e.received_at, html: enquiryItemHtml(e) })),
@@ -2305,6 +2359,56 @@ async function loadActivity(prospectId) {
   document.getElementById('activity-count').textContent = `${contacts.length} contact${contacts.length === 1 ? '' : 's'} logged`;
   list.innerHTML = items.map(i => i.html).join('');
 }
+
+let mcContact = null;
+function mcSummary() {
+  const c = mcContact, lead = currentLead;
+  if (!c || !lead) return;
+  const visit = document.querySelector('input[name="mc-kind"]:checked')?.value === 'visit';
+  const day = new Date(c.follow_up_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const addr = [lead.address, lead.postcode].filter(Boolean).join(', ');
+  document.getElementById('mc-summary').innerHTML =
+    `To <b>${escapeHtml(lead.customer_name || 'the customer')}</b> at <b>${escapeHtml(lead.contact_email || '')}</b><br>` +
+    `${visit ? 'Visit' : 'Call'} on <b>${escapeHtml(day)} at ${escapeHtml(shortTime(c.appointment_time))}</b><br>` +
+    (visit ? (addr ? `At ${escapeHtml(addr)}` : '<span style="color:var(--alert)">This lead has no address. Add it first.</span>')
+           : `We'll call them on ${escapeHtml(lead.contact_phone || 'their number')}`) +
+    `<div class="mc-note" style="margin-top:10px">About ${lead.product === 'ashp' ? 'a heat pump' : 'solar'} for their home. They can reply to info@ or ring the office to rearrange.</div>`;
+}
+function closeMcModal() { document.getElementById('mc-modal-overlay').classList.remove('open'); mcContact = null; }
+document.getElementById('activity-list').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-mc]');
+  if (!btn || !currentLead) return;
+  const { data, error } = await db.from('prospect_contacts').select('id, outcome, follow_up_date, appointment_time').eq('id', btn.dataset.mc).maybeSingle();
+  if (error || !data) { alert("Couldn't load this meeting. Refresh and try again."); return; }
+  mcContact = data;
+  document.querySelector('input[name="mc-kind"][value="call"]').checked = true;
+  mcSummary();
+  const send = document.getElementById('mc-send');
+  send.disabled = false; send.textContent = 'Send email';
+  document.getElementById('mc-modal-overlay').classList.add('open');
+});
+document.querySelectorAll('input[name="mc-kind"]').forEach(r => r.addEventListener('change', mcSummary));
+document.getElementById('mc-close-btn').addEventListener('click', closeMcModal);
+document.getElementById('mc-cancel').addEventListener('click', closeMcModal);
+document.getElementById('mc-modal-overlay').addEventListener('click', e => { if (e.target.id === 'mc-modal-overlay') closeMcModal(); });
+document.getElementById('mc-send').addEventListener('click', async () => {
+  if (!mcContact || !currentLead) return;
+  const kind = document.querySelector('input[name="mc-kind"]:checked')?.value || 'call';
+  const leadId = currentLead.id, who = currentLead.customer_name || 'the customer';
+  const btn = document.getElementById('mc-send');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const { data, error } = await db.functions.invoke('meeting-confirm', { body: { contact_id: mcContact.id, kind } });
+  if (error || data?.error) {
+    let reason = data?.error || '';
+    if (!reason && error?.context?.json) { try { reason = (await error.context.json()).error; } catch (x) { /* no readable reason */ } }
+    alert(reason || "Couldn't reach the CRM, so check the lead's Activity before trying again.");
+    btn.disabled = false; btn.textContent = 'Send email';
+  } else {
+    closeMcModal();
+    showToast(`Confirmation emailed to ${who}.`);
+  }
+  if (currentLead?.id === leadId) loadActivity(leadId);
+});
 
 /* ── Outlook emails (mail-sync Edge Function, lead_emails 052) ───────
    Emails to/from the lead's address in info@ and the reps' mailboxes,
@@ -2443,6 +2547,19 @@ function waMeetingButton(c) {
     'Send from office WhatsApp</a>';
 }
 
+// "Send confirmation email" (Greg 2026-11-30, meeting-confirm, 090): managers,
+// on the newest Meeting Booked entry, once per entry. Set by loadActivity.
+let mcState = { latestId: null, sent: new Set() };
+function meetingConfirmHtml(c) {
+  if (c.outcome !== 'Meeting Booked' || !currentLead || !isAdmin(currentUser)) return '';
+  if (mcState.sent.has(c.id)) return '<div class="mc-note">✔ Confirmation email sent</div>';
+  if (c.id !== mcState.latestId || !c.follow_up_date) return '';
+  if (c.follow_up_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })) return '';
+  if (!currentLead.contact_email) return '<div class="mc-note">Add an email address to the lead to send a confirmation email.</div>';
+  if (!c.appointment_time) return '<div class="mc-note">Log Meeting Booked again with a time to send a confirmation email.</div>';
+  return `<button type="button" class="mc-btn" data-mc="${escapeHtml(c.id)}">✉ Send confirmation email</button>`;
+}
+
 function contactItemHtml(c) {
   const cfg = CONTACT_OUTCOME[c.outcome] || { color: '#999', label: c.outcome };
   const date = c.follow_up_date ? `<div class="clog-next">${escapeHtml(cfg.dateLabel || 'Date')}: ${installRangeText(c.follow_up_date, c.install_end_date)}${c.appointment_time ? ' at ' + shortTime(c.appointment_time) : ''}</div>` : '';
@@ -2452,7 +2569,7 @@ function contactItemHtml(c) {
     <div class="tl-top">
       <span class="outcome-tag" style="background:${cfg.color}22;color:${cfg.color}"><span class="dot" style="background:${cfg.color}"></span>${escapeHtml(cfg.label)}</span>
       <span class="clog-meta">${escapeHtml(c.employee || '')} · ${formatDateTime(c.contacted_at)}</span>
-    </div>${notes}${nextAction}${date}${waMeetingButton(c)}</li>`;
+    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}</li>`;
 }
 
 function enquiryItemHtml(r) {
@@ -2707,7 +2824,7 @@ function subscribeToLeadsList() {
       applyListDate(row, c);
       bumpActivity(row, c.contacted_at);
       if (c.outcome === 'Meeting Booked' || c.outcome === 'Survey Booked') {
-        calData = null;   // new date for the calendar
+        calStale();   // new date for the calendar
         clearTimeout(pocklaWaitTimer);
         pocklaWaitTimer = setTimeout(() => { if (!document.activeElement?.closest?.('#pockla-wait')) loadPocklaWaiting(); }, 4000);
       }
@@ -3079,7 +3196,7 @@ document.getElementById('back-btn').addEventListener('click', () => {
   document.getElementById('detail-view').style.display = 'none';
   document.getElementById('leads-view').style.display = 'block';
   // The lead page may have changed an install date or checklist tick.
-  if (leadsView === 'calendar') { calData = null; renderLeadsTable(); }
+  if (leadsView === 'calendar') { calStale(); renderLeadsTable(); }
 });
 
 // Soft delete (deleted_at set, migration 048) — manager-only, enforced by
@@ -4897,7 +5014,7 @@ document.getElementById('cm-submit').addEventListener('click', async () => {
   // with contacted_at defaulting to now()), so its outcome becomes the new
   // status without waiting on a re-fetch.
   const row = allLeads.find(l => l.id === prospectId);
-  if (row) { row.latest_outcome = outcome; row.latest_contact = insertedContact || { outcome, contacted_at: new Date().toISOString(), follow_up_date: null }; applyListDate(row, row.latest_contact); bumpActivity(row, row.latest_contact.contacted_at); if (appointmentTime || outcome === 'Meeting Booked' || outcome === 'Survey Booked' || outcome === 'Scheduled for Install') calData = null; }
+  if (row) { row.latest_outcome = outcome; row.latest_contact = insertedContact || { outcome, contacted_at: new Date().toISOString(), follow_up_date: null }; applyListDate(row, row.latest_contact); bumpActivity(row, row.latest_contact.contacted_at); if (appointmentTime || outcome === 'Meeting Booked' || outcome === 'Survey Booked' || outcome === 'Scheduled for Install') calStale(); }
   renderSidebarFilters();
   renderLeadsTable();
   if (currentLead && currentLead.id === prospectId) {
@@ -5467,7 +5584,7 @@ document.getElementById('pm-add-btn').addEventListener('click', () => openProduc
 // correct for a lead that just reappeared via restore (rather than trying
 // to patch those two derived fields back onto it by hand).
 async function refreshLeadsList() {
-  calData = null;   // the calendar refetches install dates/checklists too
+  calStale();   // the calendar refetches install dates/checklists too
   allLeads = await fetchLeads();
   const ids = allLeads.map(l => l.id);
   const [outcomes, quotePrices, suggestionIds, activity] = await Promise.all([fetchLatestOutcomes(ids), fetchSelectedQuotePrices(ids), fetchOpenEmailSuggestionLeadIds(), fetchLastActivity(), loadPocklaWarnings()]);

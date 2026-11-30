@@ -56,3 +56,6 @@ verify_jwt = false
 
 [functions.pockla-confirm]
 verify_jwt = true
+
+[functions.meeting-confirm]
+verify_jwt = true
