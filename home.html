@@ -252,6 +252,47 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 .prop-hist .t { color: var(--text2); margin-right: 6px; }
 .prop-flag { font-size: 11px; color: #1d4ed8; }
 .prop-new-link { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--accentDim); font-size: 13px; }
+
+/* ── Phones and small tablets (Greg 2026-11-30). Only applies at 760px wide
+   or less, so desktop is unchanged: sections become a sideways strip of tabs
+   at the top, cards stack, and wide tables scroll inside themselves. ── */
+@media (max-width: 760px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; }
+  #top-nav { height: auto; min-height: 52px; padding: 8px 12px; gap: 10px; }
+  #top-nav > div:first-child { flex-shrink: 0; white-space: nowrap; }
+  .nav-brand-sub, .nav-user { display: none; }
+  .nav-right { min-width: 0; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .nav-right::-webkit-scrollbar { display: none; }
+  .nav-link, #sign-out-btn { white-space: nowrap; padding: 9px 11px; flex-shrink: 0; }
+
+  #app.visible { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  #rail { flex-direction: row; gap: 4px; overflow-x: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+  #rail::-webkit-scrollbar { display: none; }
+  .rail-btn { white-space: nowrap; flex-shrink: 0; padding: 9px 12px; }
+  .rail-foot { display: none; }
+  main { padding: 16px 12px 40px; min-width: 0; }
+
+  .section-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .section-head h1 { font-size: 20px; }
+  .card-head { flex-wrap: wrap; padding: 12px 14px; }
+  .card-body { padding: 12px 14px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { padding: 12px 14px; }
+  .tile-value { font-size: 22px; }
+  .grid-2, .grid-2.inner { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .conn-grid { grid-template-columns: minmax(0, 1fr); }
+  .funnel-row { grid-template-columns: 96px minmax(0, 1fr) 84px; gap: 8px; }
+  .filters, .chips { flex-wrap: wrap; }
+  .act-filters input { min-width: 0; flex: 1 1 100%; }
+  .prop-form { grid-template-columns: minmax(0, 1fr); }
+  .prop-bars { grid-template-columns: 110px minmax(0, 1fr) 44px 56px; }
+  /* Wide tables scroll sideways inside their card, not the whole page */
+  main table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  main table td { min-width: 96px; }
+  .won-table td.job { min-width: 190px; }
+  .login-card { padding: 30px 22px; }
+}
 </style>
 </head>
 <body>

@@ -88,6 +88,26 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .review input[type=checkbox] { width: auto; }
 .review tr.off input:not([type=checkbox]) { opacity: .4; }
 @media (max-width: 760px) { .grid, .grid-4 { grid-template-columns: 1fr; } #search { width: 100%; max-width: none; } }
+/* Phones (2026-11-30): nav links scroll in their own strip, tables scroll inside their card, 16px fields so iOS doesn't zoom. */
+@media (max-width: 760px) {
+  #top-nav { height: auto; min-height: 52px; padding: 8px 12px; gap: 10px; }
+  #top-nav > div:first-child { flex-shrink: 0; white-space: nowrap; }
+  .nav-brand-sub { display: none; }
+  .nav-right { min-width: 0; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .nav-right::-webkit-scrollbar { display: none; }
+  .nav-link, #sign-out-btn { white-space: nowrap; padding: 9px 11px; flex-shrink: 0; }
+  #wrap { padding: 12px; }
+  .tools { width: 100%; }
+  .tools > button { flex: 1 1 auto; min-height: 42px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea, #search { font-size: 16px; }
+  .review { min-width: 620px; }
+  .modal-backdrop { padding: 0; }
+  .modal, .modal.wide { width: 100%; min-height: 100%; border-radius: 0; }
+  .modal-header { padding: 14px 16px 10px; }
+  .modal-body { padding: 14px 16px; }
+  .modal-footer { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .modal-footer button { min-height: 44px; }
+}
 </style>
 </head>
 <body>
