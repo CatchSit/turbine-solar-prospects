@@ -267,6 +267,23 @@ tbody tr:hover { background: var(--surface2); }
 #live-toast { position: fixed; right: 20px; bottom: 20px; z-index: 3000; max-width: 380px; background: #1f2937; color: #fff; font-size: 13px; line-height: 1.4; padding: 12px 16px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; }
 #live-toast.show { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { #live-toast { transition: none; } }
+/* Meeting reminders (Greg 2026-12-01): pop-ups for the signed-in person's own leads */
+#mtg-pops { position: fixed; right: 20px; bottom: 20px; z-index: 2900; width: 340px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 10px; }
+.mtg-pop { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid #3b7dd8; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.22); padding: 12px 14px; font-size: 13px; }
+.mtg-pop.soon { border-left-color: #d97706; }
+.mtg-pop-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 6px; }
+.mtg-pop-x { background: none; border: 0; color: var(--text3); font-size: 16px; cursor: pointer; padding: 0 2px; }
+.mtg-row { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border); padding: 7px 0; color: var(--text); font: inherit; cursor: pointer; }
+.mtg-row:first-of-type { border-top: 0; }
+.mtg-row:hover .mtg-name { text-decoration: underline; }
+.mtg-row.past { opacity: .55; }
+.mtg-time { font-weight: 700; min-width: 54px; }
+.mtg-name { font-weight: 600; }
+.mtg-sub { color: var(--text3); font-size: 12px; }
+.mtg-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.mtg-actions button { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); }
+.mtg-actions button.primary { background: var(--accent); color: #fff; }
+@media (max-width: 760px) { #mtg-pops { right: 16px; left: 16px; width: auto; bottom: 16px; } }
 /* Customer emails to send (shared/customer-email-config.js, email_log 050) */
 .emails-due { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .email-due { border: 1px solid #e9cf9a; background: #fdf6e7; border-radius: 10px; padding: 12px; }
@@ -891,6 +908,7 @@ tbody tr:hover { background: var(--surface2); }
 </div>
 
 <div id="live-toast" role="status" aria-live="polite"></div>
+<div id="mtg-pops" aria-live="polite"></div>
 
 <!-- ── Log Contact modal (ported from index.html) ─────────── -->
 <div id="contact-modal-overlay">
@@ -5610,6 +5628,133 @@ document.getElementById('pm-show-retired').addEventListener('change', renderProd
 document.getElementById('pm-missing-only').addEventListener('change', renderProductList);
 document.getElementById('pm-add-btn').addEventListener('click', () => openProductEditor(null));
 
+/* ── Meeting reminders (Greg 2026-12-01) ──────────────────
+   Pop-ups in the CRM for the signed-in person's own (assigned) leads:
+   - the day's list of calls and site visits, the first time the CRM is
+     opened that day;
+   - "starting soon", 15 minutes before each timed one.
+   The same meeting as the calendar shows: the newest Meeting Booked on the
+   lead, unless the lead has closed or gone back to chasing since. Only while
+   the CRM is open; a desktop alert as well if the person turns it on. */
+const MTG_SOON_MINUTES = 15;
+let mtgToday = [];          // [{ lead, contact }]
+let mtgFetchedAt = 0;
+const mtgShownMem = new Set();   // fallback when browser storage is blocked
+function mtgSeen(key) { try { if (localStorage.getItem(key)) return true; } catch (e) { /* storage blocked */ } return mtgShownMem.has(key); }
+function mtgMark(key) { mtgShownMem.add(key); try { localStorage.setItem(key, '1'); } catch (e) { /* storage blocked */ } }
+function londonToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' }); }
+function londonMinutes() {
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).split(':').map(Number);
+  return (h % 24) * 60 + m;
+}
+const mtgMinutes = t => { const m = /^(\d{2}):(\d{2})/.exec(t || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const mtgKindLabel = k => k === 'visit' ? '🏠 Site visit' : k === 'call' ? '📞 Call' : 'Meeting';
+
+async function fetchMyMeetingsToday() {
+  const me = (currentUser?.email || '').toLowerCase();
+  if (!me) return [];
+  const mine = new Map(allLeads.filter(l => (l.assigned_to_email || '').toLowerCase() === me).map(l => [l.id, l]));
+  if (!mine.size) return [];
+  const today = londonToday();
+  const { data: rows, error } = await db.from('prospect_contacts').select('prospect_id')
+    .eq('outcome', 'Meeting Booked').eq('follow_up_date', today).is('deleted_at', null);
+  if (error) { console.error('Meeting reminders:', error); return mtgToday; }
+  const ids = [...new Set((rows || []).map(r => r.prospect_id).filter(id => mine.has(id)))];
+  if (!ids.length) return [];
+  const { data: contacts, error: cErr } = await db.from('prospect_contacts')
+    .select('id, prospect_id, outcome, follow_up_date, appointment_time, meeting_kind, contacted_at')
+    .in('prospect_id', ids).is('deleted_at', null).order('contacted_at', { ascending: false });
+  if (cErr) { console.error('Meeting reminders:', cErr); return mtgToday; }
+  const out = [];
+  ids.forEach(id => {
+    const list = (contacts || []).filter(c => c.prospect_id === id);
+    const latest = list[0], meeting = list.find(c => c.outcome === 'Meeting Booked');
+    if (!latest || !meeting || meeting.follow_up_date !== today) return;   // rebooked to another day
+    if (typeof CONTACT_OUTCOME[latest.outcome]?.stage === 'string' || CAL_MEETING_OFF.includes(latest.outcome)) return;
+    out.push({ lead: mine.get(id), contact: meeting });
+  });
+  return out.sort((a, b) => (a.contact.appointment_time || '99').localeCompare(b.contact.appointment_time || '99'));
+}
+
+function mtgRowHtml({ lead, contact }, nowMin) {
+  const at = mtgMinutes(contact.appointment_time);
+  const past = at !== null && at + 30 < nowMin;
+  return `<button type="button" class="mtg-row${past ? ' past' : ''}" data-mtg-lead="${escapeHtml(lead.id)}">
+    <span class="mtg-time">${escapeHtml(shortTime(contact.appointment_time) || 'No time')}</span>
+    <span><span class="mtg-name">${escapeHtml(lead.customer_name || 'Unnamed lead')}</span><br>
+    <span class="mtg-sub">${mtgKindLabel(contact.meeting_kind)}${lead.postcode ? ' · ' + escapeHtml(lead.postcode) : ''}${contact.meeting_kind === 'call' && lead.contact_phone ? ' · ' + escapeHtml(lead.contact_phone) : ''}</span></span>
+  </button>`;
+}
+function mtgDesktopButton() {
+  return typeof Notification !== 'undefined' && Notification.permission === 'default'
+    ? '<button type="button" data-mtg-desktop>Also alert me when the CRM is in the background</button>' : '';
+}
+function mtgShowPop(id, cls, title, bodyHtml, actionsHtml) {
+  const wrap = document.getElementById('mtg-pops');
+  wrap.querySelector(`[data-pop="${id}"]`)?.remove();
+  const el = document.createElement('div');
+  el.className = 'mtg-pop' + (cls ? ' ' + cls : '');
+  el.dataset.pop = id;
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `<div class="mtg-pop-h"><span>${title}</span><button type="button" class="mtg-pop-x" data-mtg-close aria-label="Close">✕</button></div>${bodyHtml}${actionsHtml ? `<div class="mtg-actions">${actionsHtml}</div>` : ''}`;
+  wrap.appendChild(el);
+}
+function mtgDesktopAlert(title, body, leadId) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !document.hidden) return;
+  try {
+    const n = new Notification(title, { body, tag: 'mtg-' + leadId });
+    n.onclick = () => { window.focus(); const lead = allLeads.find(l => l.id === leadId); if (lead) openLeadDetail(lead); n.close(); };
+  } catch (e) { /* some browsers only allow this from a service worker */ }
+}
+
+async function checkMeetingAlerts(force) {
+  if (!currentUser || !allLeads.length) return;
+  if (force || Date.now() - mtgFetchedAt > 2 * 60000) {
+    mtgFetchedAt = Date.now();
+    mtgToday = await fetchMyMeetingsToday();
+  }
+  const today = londonToday(), nowMin = londonMinutes(), me = (currentUser.email || '').toLowerCase();
+  // The day's list, once a day.
+  const digestKey = `mtgDigest:${me}:${today}`;
+  if (mtgToday.length && !mtgSeen(digestKey)) {
+    mtgMark(digestKey);
+    const n = mtgToday.length;
+    mtgShowPop('digest', '', `Your meetings today (${n})`, mtgToday.map(m => mtgRowHtml(m, nowMin)).join(''), mtgDesktopButton());
+  }
+  // Starting soon.
+  mtgToday.forEach(m => {
+    const at = mtgMinutes(m.contact.appointment_time);
+    if (at === null || at - nowMin > MTG_SOON_MINUTES || at - nowMin < 0) return;
+    const key = `mtgSoon:${m.contact.id}:${today}:${m.contact.appointment_time}`;
+    if (mtgSeen(key)) return;
+    mtgMark(key);
+    const what = mtgKindLabel(m.contact.meeting_kind).replace(/^\S+ /, '');   // without the icon
+    const mins = at - nowMin;
+    const title = `${what} ${mins ? `in ${mins} minute${mins === 1 ? '' : 's'}` : 'now'}`;
+    mtgShowPop('soon-' + m.contact.id, 'soon', escapeHtml(title), mtgRowHtml(m, nowMin),
+      `<button type="button" class="primary" data-mtg-open="${escapeHtml(m.lead.id)}">Open lead</button>${mtgDesktopButton()}`);
+    mtgDesktopAlert(`${title}: ${m.lead.customer_name || 'lead'}`, `${shortTime(m.contact.appointment_time)}${m.contact.meeting_kind === 'call' && m.lead.contact_phone ? ' · ' + m.lead.contact_phone : m.lead.postcode ? ' · ' + m.lead.postcode : ''}`, m.lead.id);
+  });
+}
+document.getElementById('mtg-pops').addEventListener('click', async e => {
+  const pop = e.target.closest('.mtg-pop');
+  if (e.target.closest('[data-mtg-close]')) { pop?.remove(); return; }
+  if (e.target.closest('[data-mtg-desktop]')) {
+    try { await Notification.requestPermission(); } catch (x) { /* not supported */ }
+    document.querySelectorAll('[data-mtg-desktop]').forEach(b => b.remove());
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') showToast('Done. You will also get an alert when the CRM is in the background.');
+    return;
+  }
+  const open = e.target.closest('[data-mtg-lead], [data-mtg-open]');
+  if (open) {
+    const id = open.dataset.mtgLead || open.dataset.mtgOpen;
+    const lead = allLeads.find(l => l.id === id);
+    if (lead) openLeadDetail(lead);
+    if (pop?.classList.contains('soon')) pop.remove();
+  }
+});
+setInterval(() => { checkMeetingAlerts(false).catch(err => console.error('Meeting reminders:', err)); }, 30000);
+
 /* ── Boot ────────────────────────────────────────────────── */
 // Shared by boot() and the delete/restore-lead flows, below — a full
 // refetch is the simplest way to keep latest_outcome/selected_quote_price
@@ -5634,6 +5779,7 @@ async function refreshLeadsList() {
   renderSidebarFilters();
   renderLeadsTable();
   loadPocklaWaiting();
+  checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
 }
 
 // Manual reload for the list page - Realtime covers new leads and contact
