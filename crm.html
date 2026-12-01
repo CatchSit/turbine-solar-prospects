@@ -555,6 +555,7 @@ tbody tr:hover { background: var(--surface2); }
 .fuel-box { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
 .fuel-box-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 .fuel-box-head span { font-weight: 400; color: var(--text2); }
+.fuel-miles-btn { background: none; border: 0; padding: 0 0 0 6px; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .fuel-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .fuel-table th { text-align: left; font-weight: 500; color: var(--text3); font-size: 11.5px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .fuel-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); }
@@ -5325,6 +5326,28 @@ async function ensureRoadMiles(lead) {
   renderAllFuelBoxes();
 }
 
+// Road miles typed in by hand (Greg 2026-12-01), for when the route planner
+// can't work them out. Saved on the lead like a looked-up distance, for its
+// current postcode. Quote options already saved keep their own miles until
+// "Use current distance and rate" is pressed while editing.
+async function enterRoadMiles() {
+  const lead = currentLead;
+  if (!lead || blockedReadOnly()) return;
+  const pc = normPostcode(lead.postcode);
+  if (!pc) { alert('Add a postcode to the lead first.'); return; }
+  const now = leadRoadMiles();
+  const typed = prompt(`Road miles from the office to ${lead.postcode}, one way:`, now != null ? String(now) : '');
+  if (typed === null) return;
+  const miles = Math.round(Number(String(typed).replace(/[^0-9.]/g, '')) * 10) / 10;
+  if (!String(typed).trim() || !Number.isFinite(miles) || miles <= 0 || miles > 1000) { alert('Please enter the miles as a number, e.g. 85.'); return; }
+  const { error } = await db.from('prospects').update({ road_miles_from_office: miles, road_miles_postcode: pc, road_miles_checked_at: new Date().toISOString() }).eq('id', lead.id);
+  if (error) { alert('Could not save the miles: ' + error.message); return; }
+  [lead, allLeads.find(l => l.id === lead.id)].forEach(l => { if (l) { l.road_miles_from_office = miles; l.road_miles_postcode = pc; } });
+  roadMilesStatus = { leadId: lead.id, text: '' };
+  renderAllFuelBoxes();
+  showToast(`Saved: ${miles} road miles.`);
+}
+
 function newFuelBreakdown() {
   return {
     v: 1, miles: leadRoadMiles(), radius: fuelSettings.radius, ppm: fuelSettings.ppm,
@@ -5383,7 +5406,7 @@ function fuelBoxInnerHtml(optionId) {
   const lm = leadRoadMiles();
   const stale = editing && ((lm != null && fb.miles != null && lm !== fb.miles) || fb.ppm !== fuelSettings.ppm || fb.radius !== fuelSettings.radius);
   return `
-    <div class="fuel-box-head">Fuel by trade <span>${escapeHtml(dist)}</span></div>
+    <div class="fuel-box-head">Fuel by trade <span>${escapeHtml(dist)}${canEditLead(currentLead) ? `<button type="button" class="fuel-miles-btn" onclick="enterRoadMiles()">${leadRoadMiles() != null ? 'Change miles' : 'Enter miles'}</button>` : ''}</span></div>
     <table class="fuel-table">
       <tr><th>Trade</th><th>On this job</th>${manager ? '<th>Mark N/A</th>' : ''}<th class="num">Fuel</th></tr>
       ${body || `<tr><td colspan="${manager ? 4 : 3}" class="fuel-na">No trades set up. A manager can add them in Settings.</td></tr>`}

@@ -96,7 +96,9 @@ Deno.serve(async (req) => {
     ?? ((lead.lat != null && lead.lng != null) ? { lat: Number(lead.lat), lng: Number(lead.lng) } : null)
   if (!dest) return json({ error: 'Could not find the lead postcode' }, 422)
 
-  const r = await fetch('https://api.openrouteservice.org/v2/directions/driving-car', {
+  // api.openrouteservice.org was switched off on 2026-11-24 (410 Gone); the
+  // same service and keys now live under api.heigit.org/openrouteservice.
+  const r = await fetch('https://api.heigit.org/openrouteservice/v2/directions/driving-car', {
     method: 'POST',
     headers: { 'Authorization': ORS_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({
