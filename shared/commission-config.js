@@ -25,6 +25,7 @@ const COMMISSION_BLOCK_REASON = {
   cancelled: "The job was closed or cancelled after it was paid",
   no_option: "No quote option is selected on the lead. Ask a manager",
   no_person: "Nobody is set to earn this commission. Ask a manager",
+  mixed_person: "Two selected quotes give this commission to different people. Ask a manager",
   no_amount: "No commission amount is set yet. Ask a manager",
   claimed:   "This job is already on a claim",
   deleted:   "The lead has been deleted",

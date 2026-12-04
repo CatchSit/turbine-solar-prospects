@@ -295,6 +295,7 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 <div id="app">
   <nav id="rail" aria-label="Sections">
     <button class="rail-btn" data-section="pipeline">Pipeline</button>
+    <button class="rail-btn" data-section="costs">Costs to come</button>
     <button class="rail-btn" data-section="commission">Commission <span class="cc-badge" id="cc-badge" hidden></span></button>
     <button class="rail-btn" data-section="activity">Team activity</button>
     <button class="rail-btn" data-section="marketing">Marketing &amp; analytics</button>
@@ -468,6 +469,18 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
       <div id="proposals-body"><div class="loading">Loading…</div></div>
     </section>
 
+    <!-- ── Costs to come (Final costs, migration 095, Greg 2026-12-04) ── -->
+    <section class="section" id="sec-costs">
+      <div class="section-head">
+        <div>
+          <h1>Costs to come</h1>
+          <p>Won jobs whose final costs aren't marked Final yet: what each is still waiting for, and how the real costs compare with the quote so far. Open a job to enter costs on its Final costs section.</p>
+        </div>
+        <div><span class="stamp" id="costs-stamp"></span><button class="refresh-btn" data-refresh="costs">Refresh</button></div>
+      </div>
+      <div id="costs-body"><div class="loading">Loading…</div></div>
+    </section>
+
     <section class="section" id="sec-commission">
       <div class="section-head">
         <div>
@@ -512,6 +525,8 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 <script src="shared/contact-outcome-config.js"></script>
 <script src="shared/rep-config.js"></script>
 <script src="shared/commission-config.js"></script>
+<script src="shared/final-costs.js"></script>
+<script src="shared/manager-config.js"></script>
 <script src="shared/grant-area-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -559,7 +574,13 @@ async function onSession(user) {
   }
   // The database is the source of truth for who's a manager (migration 043).
   const { data: isManager, error } = await db.rpc('is_manager');
-  if (error || isManager !== true) {
+  // Accounts (Jackie, migration 095) get Pipeline and Costs to come only.
+  let accountsOnly = false;
+  if (!error && isManager !== true) {
+    const { data: acc } = await db.rpc('is_accounts');
+    accountsOnly = acc === true;
+  }
+  if (error || (isManager !== true && !accountsOnly)) {
     if (error) console.error('is_manager check failed:', error);
     document.getElementById('login-screen').classList.remove('visible');
     document.getElementById('denied-state').classList.add('visible');
@@ -571,6 +592,14 @@ async function onSession(user) {
   document.getElementById('nav-user').textContent = getUserName(user);
   document.getElementById('app').classList.add('visible');
   logSignInOnce(user);
+  if (accountsOnly) {
+    const keep = new Set(['pipeline', 'costs']);
+    document.querySelectorAll('.rail-btn').forEach(b => { if (!keep.has(b.dataset.section)) b.remove(); });
+    SECTIONS.splice(0, SECTIONS.length, ...keep);
+    document.querySelector('.nav-brand-sub').textContent = 'Accounts';
+    showSection(initialSection());
+    return;
+  }
   showSection(initialSection());
   refreshGadsReminder();
   refreshCommissionBadge();
@@ -625,7 +654,7 @@ function logSignInOnce(user) {
 }
 
 /* ── Section switching ──────────────────────────────────── */
-const SECTIONS = ['pipeline', 'commission', 'activity', 'marketing', 'proposals', 'complaints', 'api', 'health', 'tools', 'audit'];
+const SECTIONS = ['pipeline', 'costs', 'commission', 'activity', 'marketing', 'proposals', 'complaints', 'api', 'health', 'tools', 'audit'];
 const LOADERS = {};          // filled in below, one per section
 const loaded = new Set();    // sections loaded at least once this page load
 const viewed = new Set();    // sections audit-logged this page load
@@ -741,7 +770,7 @@ const QUOTE_COST_FIELDS = ['kit_price', 'scaffold_price', 'electrical_cost', 'ro
   'fuel_cost', 'commission_cost', 'heat_loss_epc_cost', 'plumbing_cost'];
 
 async function loadPipelineData() {
-  const [manual, contacts, options, checklists, enquiries, commissions, claimLines] = await Promise.all([
+  const [manual, contacts, options, checklists, enquiries, commissions, claimLines, fcJobs, fcQuotes, fcLines] = await Promise.all([
     fetchAll(() => db.from('prospects').select(LEAD_COLUMNS).eq('source', 'manual').is('deleted_at', null).order('id')),
     fetchAll(() => db.from('prospect_contacts').select('prospect_id, outcome, contacted_at, follow_up_date, install_end_date').is('deleted_at', null).order('contacted_at', { ascending: false })),
     fetchAll(() => db.from('quote_options').select(`id, prospect_id, label, quote_price, is_selected, ${QUOTE_COST_FIELDS.join(', ')}`).is('deleted_at', null).order('id')),
@@ -753,7 +782,15 @@ async function loadPipelineData() {
     // Claims on these jobs (migration 084): the only thing that says commission is paid. null = not set up.
     fetchAll(() => db.from('commission_claim_lines').select('id, prospect_id, amount, claim:commission_claims(status, email, doc_no, paid_on)').eq('live', true).order('id'))
       .catch(e => { console.error('Failed to load commission claims:', e); return null; }),
+    // Final costs (migration 095). Before it runs these fail: quoted costs are used instead.
+    fetchAll(() => db.from('job_costs').select('*').order('prospect_id')).catch(() => []),
+    fetchAll(() => db.from('job_cost_quotes').select('*').order('quote_option_id')).catch(() => []),
+    fetchAll(() => db.from('job_cost_lines').select('*').is('deleted_at', null).order('id')).catch(() => []),
   ]);
+  const fcJobByLead = Object.fromEntries(fcJobs.map(j => [j.prospect_id, j]));
+  const fcQuotesByOption = Object.fromEntries(fcQuotes.map(q => [q.quote_option_id, q]));
+  const fcLinesByLead = {};
+  fcLines.forEach(l => { (fcLinesByLead[l.prospect_id] ||= []).push(l); });
   commissionClaimsOn = claimLines !== null;
   const claimByLead = Object.fromEntries((claimLines || []).filter(x => x.claim).map(x => [x.prospect_id, { ...x.claim, amount: Number(x.amount) }]));
   const commissionToByOption = Object.fromEntries(commissions.map(c => [c.quote_option_id, c.assigned_to_email]));
@@ -788,9 +825,14 @@ async function loadPipelineData() {
     if (p.install_hub_job_id && STAGE_INDEX[stage] < STAGE_INDEX.scheduled && stage !== 'lost') stage = 'scheduled';
     const opts = optionsByLead[p.id] || [];
     const priced = opts.filter(o => o.quote_price != null);
-    const valueOption = priced.find(o => o.is_selected)
-      || priced.reduce((best, o) => (!best || Number(o.quote_price) > Number(best.quote_price) ? o : best), null);
-    const value = valueOption ? Number(valueOption.quote_price) : null;
+    // A lead can have several selected options, one per job (094, Greg
+    // 2026-12-04): its value, costs and commission add them up. With none
+    // selected, the highest-priced option stands in for the value.
+    const selectedOpts = opts.filter(o => o.is_selected);
+    const valueOptions = selectedOpts.length ? selectedOpts.filter(o => o.quote_price != null)
+      : [priced.reduce((best, o) => (!best || Number(o.quote_price) > Number(best.quote_price) ? o : best), null)].filter(Boolean);
+    const valueOption = valueOptions[0] || null;
+    const value = valueOptions.length ? valueOptions.reduce((t, o) => t + Number(o.quote_price), 0) : null;
     const wonContact = [...cs].reverse().find(c => WON_OUTCOMES.has(c.outcome)); // earliest win
     // Install date: the most recent "Scheduled for Install" contact's date,
     // else the date mirrored from install-hub when the job was sent there.
@@ -804,9 +846,19 @@ async function loadPipelineData() {
     const earned = isCommissionEarned(cs);
     const claim = claimByLead[p.id] || null;
     // A claim's frozen figure and person win over whatever the quote says now.
-    const commissionOption = opts.find(o => o.is_selected) || valueOption;
-    const commission = claim ? claim.amount : Math.max(0, Number(commissionOption?.commission_cost) || 0);
-    const commissionTo = claim ? claim.email : (commissionOption && commissionToByOption[commissionOption.id]) || null;
+    const commissionOptions = selectedOpts.length ? selectedOpts : valueOptions;
+    const commissionOption = commissionOptions[0] || null;
+    // Final costs (095): the job's real costs once the contract is signed;
+    // a manager's final commission figure replaces the quote's.
+    const fcJob = fcJobByLead[p.id] || null;
+    const fcLeadLines = fcLinesByLead[p.id] || [];
+    const fc = fcJob ? fcJobSummary(fcJob, selectedOpts.map(o => fcQuotesByOption[o.id]).filter(Boolean), fcLeadLines) : null;
+    const finalCommission = o => {
+      const ls = fcLeadLines.filter(l => l.quote_option_id === o.id && l.cost_key === 'commission_cost');
+      return ls.length ? ls.reduce((t, l) => t + Number(l.amount), 0) : Number(o.commission_cost) || 0;
+    };
+    const commission = claim ? claim.amount : Math.max(0, commissionOptions.reduce((t, o) => t + finalCommission(o), 0));
+    const commissionTo = claim ? claim.email : commissionOptions.map(o => commissionToByOption[o.id]).find(Boolean) || null;
     const commissionState = claim ? claim.status : !commission ? null : !earned ? 'not_earned'
       : commissionOption?.is_selected && commissionTo ? 'ready' : 'blocked';
     const checklist = checklistByLead[p.id] || null;
@@ -814,7 +866,7 @@ async function loadPipelineData() {
     // with no scaffold needed shouldn't sit in "Needs attention" forever.
     const outstanding = installTasksFor(p.product).filter(t => !checklist?.[`${t.key}_done`] && !checklist?.[`${t.key}_na`]);
     const webEnquiries = enquiriesByLead[p.id] || [];
-    return { ...p, contacts: cs, latest, stage, value, valueOption, installDate, installEnd, completedAt, closedAt, earned, claim, commission, commissionTo, commissionState, checklist, outstanding, webEnquiries, wonAt: wonContact?.contacted_at || null };
+    return { ...p, contacts: cs, latest, stage, value, valueOption, valueOptions, fc, installDate, installEnd, completedAt, closedAt, earned, claim, commission, commissionTo, commissionState, checklist, outstanding, webEnquiries, wonAt: wonContact?.contacted_at || null };
   });
 }
 
@@ -1014,10 +1066,11 @@ function wonPeriodStart(period) {
 // (prospects.lead_cost, 049), or null when no costs were entered on the
 // option: reporting price minus the lead cost alone as the margin would
 // be misleading.
-function jobCosts(opt, leadCost) {
-  if (!opt) return null;
-  if (!QUOTE_COST_FIELDS.some(f => opt[f] != null && Number(opt[f]) !== 0)) return null;
-  return QUOTE_COST_FIELDS.reduce((t, f) => t + (Number(opt[f]) || 0), 0) + (Number(leadCost) || 0);
+// Every selected option's costs (094), plus what the lead cost once.
+function jobCosts(opts, leadCost) {
+  opts = (Array.isArray(opts) ? opts : [opts]).filter(Boolean);
+  if (!opts.some(opt => QUOTE_COST_FIELDS.some(f => opt[f] != null && Number(opt[f]) !== 0))) return null;
+  return opts.reduce((t, opt) => t + QUOTE_COST_FIELDS.reduce((s, f) => s + (Number(opt[f]) || 0), 0), 0) + (Number(leadCost) || 0);
 }
 
 function jobTypeLabel(l) {
@@ -1099,7 +1152,7 @@ function renderWon() {
   const start = wonPeriodStart(wonPeriod);
   const jobs = pipelineLeads
     .filter(l => (WON_STAGES.has(l.stage) || l.earned) && (!start || (l.wonAt && new Date(l.wonAt) >= start)))
-    .map(l => ({ l, costs: jobCosts(l.valueOption, l.lead_cost) }))
+    .map(l => ({ l, costs: l.fc?.options.length ? l.fc.actual : jobCosts(l.valueOptions, l.lead_cost) }))
     .sort((a, b) => new Date(b.l.wonAt || 0) - new Date(a.l.wonAt || 0));
 
   const total = jobs.reduce((t, j) => t + (j.l.value || 0), 0);
@@ -1188,7 +1241,7 @@ function renderWon() {
 
   const jobRows = jobs.map(({ l, costs }) => {
     const owner = l.assigned_to_email ? repName(l.assigned_to_email) : 'Unassigned';
-    const optionLabel = l.valueOption?.label;
+    const optionLabel = (l.valueOptions || []).map(o => o.label).filter(Boolean).join(' + ');
     return `
     <tr><td class="job"><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a>
       ${optionLabel ? `<div class="job-line" title="${escapeHtml(optionLabel)}">${escapeHtml(optionLabel)}</div>` : ''}
@@ -1198,7 +1251,7 @@ function renderWon() {
     <td>${installCell(l)}</td>
     <td>${commissionCell(l)}</td>
     <td class="num">${l.value != null ? money(l.value) : '<span class="muted">No quote</span>'}</td>
-    <td class="num">${costs != null ? money(costs) : '<span class="muted">—</span>'}</td>
+    <td class="num">${costs != null ? money(costs) : '<span class="muted">—</span>'}${l.fc?.options.length ? `<div class="muted">${l.fc.final ? 'Final' : 'Estimated'}</div>` : ''}</td>
     <td class="num">${marginCell(l.value, costs)}</td></tr>`;
   }).join('');
 
@@ -1245,6 +1298,53 @@ async function refreshCommissionBadge() {
   badge.hidden = !!error || !count;
 }
 
+/* ════════════════════════════════════════════════════════════
+   COSTS TO COME (Final costs, migration 095, Greg 2026-12-04)
+   Won jobs not yet marked Final: what each is waiting for, the real
+   cost so far against the quote, and days since it was installed.
+   ════════════════════════════════════════════════════════════ */
+LOADERS.costs = async function () {
+  const body = document.getElementById('costs-body');
+  body.innerHTML = '<div class="loading">Loading…</div>';
+  let leads;
+  try { leads = await loadPipelineData(); }
+  catch (e) { console.error(e); body.innerHTML = errorHtml('Couldn\'t load the jobs: ' + (e.message || e)); return; }
+  stamp('costs-stamp');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const jobs = leads.filter(l => l.fc && !l.fc.final && l.stage !== 'lost')
+    .map(l => {
+      const installed = l.completedAt ? Math.floor((today - new Date(l.completedAt)) / 86400000) : null;
+      return { l, installed };
+    })
+    .sort((a, b) => (b.installed ?? -1) - (a.installed ?? -1) || (b.l.fc.waiting.length - a.l.fc.waiting.length));
+  const waitingCount = jobs.reduce((t, j) => t + j.l.fc.waiting.length, 0);
+  const extra = jobs.reduce((t, j) => t + (j.l.fc.actual - j.l.fc.quoted), 0);
+  const noQuote = jobs.filter(j => !j.l.fc.options.length);
+  const tiles = `<div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tile"><div class="tile-label">Jobs not marked Final</div><div class="tile-value">${num(jobs.length)}</div><div class="tile-sub">Contract signed or later</div></div>
+    <div class="tile"><div class="tile-label">Invoices not in yet</div><div class="tile-value">${num(waitingCount)}</div><div class="tile-sub">Across these jobs</div></div>
+    <div class="tile"><div class="tile-label">Real costs against the quote</div><div class="tile-value">${extra > 0 ? '+' : ''}${money(extra)}</div><div class="tile-sub">${extra > 0 ? 'More than quoted so far' : extra < 0 ? 'Less than quoted so far' : 'Same as quoted so far'}</div></div>
+  </div>`;
+  const chip = (t, ok) => `<span class="stage-tag" style="${ok ? '' : 'background:#f0d3ce;color:#7a3328'}">${ok ? '✓ ' : ''}${escapeHtml(t)}</span>`;
+  const rows = jobs.map(({ l, installed }) => {
+    const s = l.fc;
+    const waiting = !s.options.length ? '<span class="muted">No quote selected on the lead</span>'
+      : s.waiting.length ? s.waiting.map(w => chip(w, false)).join(' ') : chip('Everything in. Mark it Final', true);
+    const diff = s.actual - s.quoted;
+    return `<tr><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a><div class="muted">${escapeHtml(jobTypeLabel(l))} · ${escapeHtml((PRODUCT_LABEL[l.product] || 'Solar'))}${l.postcode ? ' · ' + escapeHtml(l.postcode.split(' ')[0]) : ''}</div></td>
+      <td>${wonStatusTag(l)}</td>
+      <td style="line-height:1.9">${waiting}</td>
+      <td class="num">${money(s.quoted)}</td>
+      <td class="num">${money(s.actual)}${Math.abs(diff) >= 0.5 ? `<div class="muted" style="color:${diff > 0 ? '#b85544' : '#1f8a52'}">${diff > 0 ? '+' : ''}${money(diff)}</div>` : ''}</td>
+      <td class="num">${installed == null ? '<span class="muted">Not installed</span>' : `<span style="font-weight:600;${installed > 30 ? 'color:#b85544' : ''}">${installed} day${installed === 1 ? '' : 's'}</span>`}</td></tr>`;
+  }).join('');
+  body.innerHTML = tiles + `<div class="card"><div class="card-head"><h2>Jobs waiting on costs</h2><span class="hint">Over 30 days since install shows in red, so a missing invoice gets chased</span></div>
+    <div class="won-table"><table><thead><tr><th>Job</th><th>Status</th><th>Still waiting for</th><th class="num">Quoted cost</th><th class="num">Real cost so far</th><th class="num">Since install</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="6" class="empty">Nothing waiting. Every won job\'s costs are marked Final.</td></tr>'}</tbody></table></div></div>`
+    + (noQuote.length ? `<div class="meter-note">${noQuote.length} job${noQuote.length === 1 ? ' has' : 's have'} a signed contract but no quote selected, so there's nothing to compare yet.</div>` : '');
+};
+const PRODUCT_LABEL = { solar: 'Solar', ashp: 'Heat pump', ac: 'Air con' };
+
 LOADERS.commission = async function () {
   const body = document.getElementById('commission-body');
   body.innerHTML = '<div class="loading">Loading…</div>';
@@ -1277,6 +1377,7 @@ function ccLineFlags(c, l) {
   else if (r.now_reason === 'not_paid') flags.push({ stop: true, text: '"Paid, job closed" is no longer logged' });
   else if (r.now_reason === 'deleted') flags.push({ stop: true, text: 'The lead has been deleted' });
   if (r.now_reason === 'no_option') flags.push({ changed: true, text: 'No quote option is selected on the lead now' });
+  if (r.now_reason === 'mixed_person') flags.push({ changed: true, text: 'Two selected quote options give the commission to different people' });
   else if (r.now_option !== l.quote_option_id) flags.push({ changed: true, text: 'A different quote option is selected now' });
   if (r.now_reason !== 'no_option') {
     if (Number(r.now_amount || 0) !== Number(l.amount)) flags.push({ changed: true, text: `The quote now says ${money2(r.now_amount)}. This claim is for ${money2(l.amount)}` });

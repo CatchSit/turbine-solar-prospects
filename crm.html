@@ -168,6 +168,50 @@ tbody tr:hover { background: var(--surface2); }
 .sec-customer { --sec-color: #3b7dd8; --sec-soft: #dce7f7; }
 .sec-activity { --sec-color: #2ba45e; --sec-soft: rgba(43,164,94,0.12); }
 .sec-quotes { --sec-color: #8a6d3b; --sec-soft: #ede2cf; }
+/* Final costs (095, Greg 2026-12-04) */
+.sec-costs { --sec-color: #b45309; --sec-soft: #fdf0dc; }
+.fc-opt { margin-bottom: 18px; }
+.fc-opt-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13.5px; }
+.fc-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface2); color: var(--text2); }
+.fc-pill.est { background: var(--warnSoft); color: #8a5a1c; }
+.fc-pill.fin { background: var(--accentDim); color: var(--accentDk); }
+.fc-wrap { overflow-x: auto; }
+.fc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.fc-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.fc-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.fc-table tr.fc-sub td { border-bottom-style: dashed; }
+.fc-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc-table .up { color: var(--alert); font-weight: 700; }
+.fc-table .down { color: var(--accentDk); font-weight: 700; }
+.fc-table .same { color: var(--text3); }
+.fc-table input, .fc-table select { font: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.fc-table input.fc-amt { width: 86px; text-align: right; }
+.fc-table input.fc-sup { width: 120px; margin-top: 3px; }
+.fc-table input.fc-ref { width: 90px; margin-left: 4px; }
+.fc-table input.fc-amt.changed { border-color: var(--warn); background: #fffaf2; }
+.fc-table .fc-section td { background: var(--surface2); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--text2); }
+.fc-table .fc-total td { font-weight: 800; font-size: 13.5px; border-bottom: 0; }
+.fc-type { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #eef1f7; color: #3c4a66; margin-right: 4px; }
+.fc-sub-text { display: block; color: var(--text3); font-size: 11.5px; }
+.fc-link { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--accentDk); cursor: pointer; white-space: nowrap; }
+.fc-link.del { color: var(--alert); }
+.fc-wait { color: var(--warn); font-weight: 600; }
+.fc-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 12px; }
+.fc-tile { background: var(--surface2); border-radius: 10px; padding: 8px 10px; }
+.fc-tile .k { font-size: 11px; color: var(--text2); font-weight: 600; }
+.fc-tile .v { font-size: 16px; font-weight: 800; margin-top: 2px; }
+.fc-tile .d { font-size: 11.5px; font-weight: 600; }
+.fc-tile .d.bad { color: var(--alert); } .fc-tile .d.good { color: var(--accentDk); }
+.fc-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; }
+.fc-foot label { display: flex; gap: 8px; align-items: center; font-weight: 600; margin: 0; }
+.fc-note { color: var(--text2); font-size: 12.5px; }
+@media (max-width: 760px) { .fc-tiles { grid-template-columns: 1fr 1fr; } }
+#fx-kind { display: flex; gap: 6px; margin: 4px 0 12px; }
+#fx-kind label { flex: 1; text-align: center; padding: 7px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 600; margin: 0; }
+#fx-kind label:has(input:checked) { border-color: var(--accent); background: var(--accentDim); color: var(--accentDk); }
+#fx-kind input { display: none; }
+#fx-modal .modal-body input, #fx-modal .modal-body select, #fx-modal .modal-body textarea { width: 100%; font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); margin-bottom: 10px; }
+#fx-dupe { background: var(--warnSoft); color: #6b4714; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin-bottom: 10px; }
 .sec-docs { --sec-color: #6f5b94; --sec-soft: #e2dcec; }
 .sec-install { --sec-color: #2a9d9d; --sec-soft: #d9f0ef; }
 .sec-install.locked .sec-b { opacity: .7; }
@@ -447,6 +491,7 @@ tbody tr:hover { background: var(--surface2); }
 #xm-notes { width: 100%; min-height: 60px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
 #xm-submit { background: var(--alert); border-color: var(--alert); }
 /* Supplier quote: internal, never in the handover pack (Greg 2026-12-04) */
+.type-prod { font-size: 11.5px; font-weight: 600; margin: 4px 0 0 8px; white-space: nowrap; }
 .doc-internal { font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 #mc-summary { font-size: 13.5px; line-height: 1.6; color: var(--text); }
 #mc-summary b { color: var(--text); }
@@ -486,9 +531,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-detail-row:last-child td { border-bottom: none; }
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay, #fx-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal, #fx-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -852,6 +897,16 @@ tbody tr:hover { background: var(--surface2); }
           </div>
         </section>
 
+        <section class="sec sec-costs" id="costs-sec" style="display:none">
+          <div class="sec-h">
+            <span class="sec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6.5A4 4 0 0 0 8 9v9M6 13h7M6 18h11"/></svg></span>
+            <h3>Final costs</h3>
+            <span class="sec-count" id="costs-state"></span>
+            <button class="sec-act" type="button" id="fc-add-extra-btn" style="display:none">+ Add extra cost</button>
+          </div>
+          <div class="sec-b" id="fc-body"></div>
+        </section>
+
         <section class="sec sec-docs">
           <div class="sec-h">
             <span class="sec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>
@@ -1083,6 +1138,43 @@ tbody tr:hover { background: var(--surface2); }
   </div>
 </div>
 
+<!-- ── Add extra cost (Final costs, 095) ── -->
+<div id="fx-modal-overlay">
+  <div id="fx-modal" role="dialog" aria-labelledby="fx-title">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <h2 id="fx-title">Add extra cost</h2>
+        <div class="modal-sub">Something the job needed that wasn't on the quote. Amounts including VAT, like the quote costs.</div>
+      </div>
+      <button class="modal-close" id="fx-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="fx-option-wrap"><label for="fx-option">Which job?</label><select id="fx-option"></select></div>
+      <label>What kind?</label>
+      <div id="fx-kind">
+        <label><input type="radio" name="fx-kind" value="extra_materials" checked/>Materials</label>
+        <label><input type="radio" name="fx-kind" value="extra_labour"/>Labour</label>
+        <label><input type="radio" name="fx-kind" value="extra_other"/>Other</label>
+      </div>
+      <label for="fx-desc">What was it for? <span class="required">*</span></label>
+      <textarea id="fx-desc" rows="2" maxlength="300" placeholder="For example: 2 extra rails and an AC isolator"></textarea>
+      <label for="fx-supplier">From</label>
+      <input id="fx-supplier" maxlength="120" placeholder="Supplier or installer" list="fx-suppliers"/>
+      <datalist id="fx-suppliers"></datalist>
+      <label for="fx-amount">Amount (£, including VAT) <span class="required">*</span></label>
+      <input id="fx-amount" inputmode="decimal" placeholder="0.00"/>
+      <label for="fx-invoice">Invoice</label>
+      <select id="fx-invoice"><option value="not_in">Not in yet</option><option value="in">Invoice in</option><option value="none_needed">No invoice needed</option></select>
+      <input id="fx-ref" maxlength="60" placeholder="Invoice number (optional)"/>
+      <div id="fx-dupe" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="fx-cancel">Cancel</button>
+      <button class="btn-primary" id="fx-save">Add extra</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Lead suppliers modal (lead_origins, migration 049) — managers only ── -->
 <div id="origins-modal-overlay">
   <div id="origins-modal">
@@ -1171,6 +1263,7 @@ tbody tr:hover { background: var(--surface2); }
 <script src="shared/customer-email-config.js"></script>
 <script src="shared/rep-config.js"></script>
 <script src="shared/commission-config.js"></script>
+<script src="shared/final-costs.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 
@@ -1283,7 +1376,10 @@ async function fetchSelectedQuotePrices(prospectIds) {
     .is('deleted_at', null)
     .in('prospect_id', prospectIds);
   if (error) { console.error('Failed to load selected quote prices:', error); return {}; }
-  return Object.fromEntries(data.map(r => [r.prospect_id, r.quote_price]));
+  // Several selected options (one per job, 094) add up.
+  const out = {};
+  data.forEach(r => { if (r.quote_price != null) out[r.prospect_id] = (out[r.prospect_id] || 0) + Number(r.quote_price); });
+  return out;
 }
 
 /* ── Order by (Greg, 2026-11-25). Latest activity = the newest logged
@@ -1561,8 +1657,9 @@ function renderLeadsTable() {
   sorted.forEach(d => {
     const cfg = LEAD_TYPE[d.lead_type];
     const prod = PRODUCT[leadProduct(d)];
-    const prodHtml = `<span style="color:${prod.color};font-weight:600">${prod.icon} ${prod.label}</span>`;
-    const typeTag = cfg ? `<span class="tag"><span class="tag-dot" style="background:${cfg.color}"></span>${cfg.label} · ${prodHtml}</span>` : `<span class="tag">${prodHtml}</span>`;
+    // Two short lines (Greg 2026-12-04): Domestic / Commercial, then the job.
+    const prodHtml = `<div class="type-prod" style="color:${prod.color}">${prod.icon} ${prod.label}</div>`;
+    const typeTag = (cfg ? `<span class="tag"><span class="tag-dot" style="background:${cfg.color}"></span>${cfg.label}</span>` : '') + prodHtml;
     const contact = [
       d.contact_phone ? escapeHtml(d.contact_phone) : '',
       d.contact_email ? escapeHtml(d.contact_email) : '',
@@ -2316,6 +2413,7 @@ function openLeadDetail(lead) {
   renderProgress();
   subscribeToLead(lead.id);
   loadQuoteOptions(lead.id);
+  loadFinalCosts(lead.id);
   ensureRoadMiles(lead);
   loadLeadDocuments(lead.id);
   renderInstallHubStatus();
@@ -3511,7 +3609,7 @@ function quoteOptionSummaryRowHtml(opt) {
       <td class="num-col num" id="qo-row-price-${id}">£${price.toLocaleString()}</td>
       <td class="num-col num ${marginClass(margin)}" id="qo-row-margin-${id}">£${margin.toLocaleString()} (${marginPct.toFixed(1)}%)</td>
       <td class="row-actions" onclick="event.stopPropagation()">
-        ${!opt.is_selected ? `<span class="row-action-link" onclick="selectQuoteOption('${id}')">Select</span>` : ''}
+        ${!opt.is_selected ? `<span class="row-action-link" onclick="selectQuoteOption('${id}')">Select</span>` : `<span class="row-action-link" onclick="unselectQuoteOption('${id}')">Unselect</span>`}
         ${isAdmin(currentUser) ? `<span class="row-action-link row-action-delete" onclick="deleteQuoteOption('${id}')">Delete</span>` : ''}
       </td>
     </tr>`;
@@ -3570,7 +3668,7 @@ function quoteOptionDetailRowHtml(opt) {
       <div class="quote-option-header">
         <input type="text" class="quote-option-label-input" id="${qoFieldId(id, 'label')}" value="${escapeHtml(opt.label || '')}" placeholder="Option label (e.g. 16 panels + battery)" disabled/>
         ${opt.is_selected
-          ? `<span class="selected-badge">✓ Selected</span>`
+          ? `<span class="selected-badge">✓ Selected</span><button class="btn-secondary" type="button" onclick="unselectQuoteOption('${id}')">Unselect</button>`
           : `<button class="btn-secondary" type="button" onclick="selectQuoteOption('${id}')">Mark as selected</button>`}
       </div>
       <div class="quote-grid" style="margin-top:12px">${costFieldsHtml}</div>
@@ -3643,7 +3741,7 @@ function refreshSummaryRow(opt) {
   marginCell.className = `num-col num ${marginClass(margin)}`;
   const actionsCell = row.querySelector('.row-actions');
   actionsCell.innerHTML = `
-    ${!opt.is_selected ? `<span class="row-action-link" onclick="selectQuoteOption('${opt.id}')">Select</span>` : ''}
+    ${!opt.is_selected ? `<span class="row-action-link" onclick="selectQuoteOption('${opt.id}')">Select</span>` : `<span class="row-action-link" onclick="unselectQuoteOption('${opt.id}')">Unselect</span>`}
     ${isAdmin(currentUser) ? `<span class="row-action-link row-action-delete" onclick="deleteQuoteOption('${opt.id}')">Delete</span>` : ''}`;
 }
 
@@ -3748,8 +3846,8 @@ function syncLeadSelectedQuotePrice() {
   if (!currentLead) return;
   const listRow = allLeads.find(l => l.id === currentLead.id);
   if (!listRow) return;
-  const selected = currentQuoteOptions.find(o => o.is_selected);
-  listRow.selected_quote_price = selected?.quote_price ?? null;
+  const selected = currentQuoteOptions.filter(o => o.is_selected && o.quote_price != null);
+  listRow.selected_quote_price = selected.length ? selected.reduce((t, o) => t + Number(o.quote_price), 0) : null;
   renderLeadsTable();
 }
 
@@ -3761,6 +3859,22 @@ async function selectQuoteOption(optionId) {
   if (currentLead) await loadQuoteOptions(currentLead.id); // is_selected changed on every option, not just this one
   syncLeadSelectedQuotePrice();
   refreshPaperwork();
+  if (currentLead) loadFinalCosts(currentLead.id);
+}
+
+// A lead can have several selected options, one per job the customer goes
+// ahead with (094, Greg 2026-12-04). Selecting adds; this takes one off.
+async function unselectQuoteOption(optionId) {
+  if (blockedReadOnly()) return;
+  const opt = currentQuoteOptions.find(o => o.id === optionId);
+  if (!confirm(`Unselect "${opt?.label || 'this option'}"? It stays on the lead, but stops counting as a job the customer is going ahead with.`)) return;
+  lastOwnQuoteActionAt = Date.now();
+  const { error } = await db.rpc('unselect_quote_option', { p_option_id: optionId });
+  if (error) { alert('Failed to unselect: ' + error.message); return; }
+  if (currentLead) await loadQuoteOptions(currentLead.id);
+  syncLeadSelectedQuotePrice();
+  refreshPaperwork();
+  if (currentLead) loadFinalCosts(currentLead.id);
 }
 
 async function deleteQuoteOption(optionId) {
@@ -4693,21 +4807,26 @@ function refreshPaperwork() {
     if (!lead) return;
     const stage = CONTACT_OUTCOME[lead.latest_outcome]?.stage;
     if (typeof stage !== 'number' || stage < 4) { hoQuoteDocs = []; hoQuoteLabel = ''; renderPaperwork(leadDocRows, null); renderHandover(); return; }
+    // Every selected option (several jobs on one lead, 094): each needs its
+    // own design and signed contract, and all their documents go in the pack.
     const { data: opts } = await db.from('quote_options')
-      .select('id, label').eq('prospect_id', lead.id).eq('is_selected', true).is('deleted_at', null).limit(1);
+      .select('id, label').eq('prospect_id', lead.id).eq('is_selected', true).is('deleted_at', null)
+      .order('position').order('created_at');
     let selected = null, odocs_cache = [];
     if (opts?.length) {
       const { data: odocs } = await db.from('lead_documents')
-        .select('id, file_name, storage_path, uploaded_at, category, file_size_bytes')
-        .eq('quote_option_id', opts[0].id).is('deleted_at', null).order('uploaded_at', { ascending: true });
+        .select('id, file_name, storage_path, uploaded_at, category, file_size_bytes, quote_option_id')
+        .in('quote_option_id', opts.map(o => o.id)).is('deleted_at', null).order('uploaded_at', { ascending: true });
       // Supplier quotes are internal: not the customer's design, never in the pack.
       odocs_cache = (odocs || []).filter(d => !INTERNAL_DOC_CATS.includes(d.category));
-      selected = { label: opts[0].label, docCount: odocs_cache.filter(d => d.category !== 'contract').length,
-                   hasContract: (odocs || []).some(d => d.category === 'contract') };
+      const every = test => opts.every(o => odocs_cache.some(d => d.quote_option_id === o.id && test(d)));
+      selected = { label: opts.map(o => o.label).filter(Boolean).join(' + '),
+                   docCount: every(d => d.category !== 'contract') ? odocs_cache.filter(d => d.category !== 'contract').length : 0,
+                   hasContract: every(d => d.category === 'contract') };
     }
     if (currentLead?.id !== lead.id) return;
     hoQuoteDocs = opts?.length ? (odocs_cache || []) : [];
-    hoQuoteLabel = opts?.length ? (opts[0].label || '') : '';
+    hoQuoteLabel = opts?.length ? opts.map(o => o.label).filter(Boolean).join(' + ') : '';
     renderPaperwork(leadDocRows, selected);
     renderHandover();
   }, 150);
@@ -5236,6 +5355,7 @@ document.getElementById('cm-submit').addEventListener('click', async () => {
     document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml(outcome);
     loadActivity(prospectId);
     renderInstallChecklist();
+    loadFinalCosts(prospectId);   // "Contract signed" fixes the quoted figures (095)
   }
 });
 
@@ -5942,6 +6062,258 @@ document.getElementById('mtg-pops').addEventListener('click', async e => {
 });
 setInterval(() => { checkMeetingAlerts(false).catch(err => console.error('Meeting reminders:', err)); }, 30000);
 
+/* ── Final costs (migration 095, Greg 2026-12-04) ──────────────────────
+   On a won job: the quoted figures of each selected option, fixed when
+   "Contract signed" was logged, against what the job really cost. A cost
+   with no lines cost what was quoted; changing its Actual adds a line.
+   Costs can be split by supplier (Split) and extras added with a required
+   description. Managers and accounts (Jackie) change them, managers only
+   the commission; everyone can see them. "All costs in" marks the job
+   Final, which locks it. The adding up lives in shared/final-costs.js. */
+let fcData = null;   // { prospectId, job, quotes, lines }
+const fcMoney = n => (n < 0 ? '−' : '') + '£' + Math.abs(n).toLocaleString('en-GB', { minimumFractionDigits: Math.abs(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const fcParse = v => { const n = Number(String(v ?? '').replace(/[£,\s]/g, '')); return String(v ?? '').trim() !== '' && Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
+function fcDiffCell(d) {
+  if (Math.abs(d) < 0.005) return '<td class="num same">–</td>';
+  return `<td class="num ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${fcMoney(d)}</td>`;
+}
+function fcCanEdit(key) {
+  if (!fcData?.job || fcData.job.costs_final) return false;
+  return key === 'commission_cost' ? isAdmin(currentUser) : canDoCosts(currentUser);
+}
+
+async function loadFinalCosts(prospectId) {
+  const sec = document.getElementById('costs-sec');
+  const [job, quotes, lines] = await Promise.all([
+    db.from('job_costs').select('*').eq('prospect_id', prospectId).maybeSingle(),
+    db.from('job_cost_quotes').select('*, option:quote_options(is_selected, deleted_at)').eq('prospect_id', prospectId).order('fixed_at'),
+    db.from('job_cost_lines').select('*').eq('prospect_id', prospectId).is('deleted_at', null).order('created_at'),
+  ]);
+  if (currentLead?.id !== prospectId) return;
+  // Before migration 095 the tables don't exist: just leave the section hidden.
+  if (job.error || quotes.error || lines.error || !job.data) { fcData = null; sec.style.display = 'none'; return; }
+  fcData = { prospectId, job: job.data,
+    quotes: (quotes.data || []).filter(q => q.option?.is_selected && !q.option?.deleted_at),
+    lines: lines.data || [] };
+  sec.style.display = '';
+  renderFinalCosts();
+}
+
+function fcInvoiceCell(line, key, editable) {
+  if (!editable) {
+    const s = FC_INVOICE[line.invoice_status] || '';
+    return `<td><span class="${line.invoice_status === 'not_in' ? 'fc-wait' : ''}">${escapeHtml(s)}</span>${line.invoice_ref ? `<span class="fc-sub-text">${escapeHtml(line.invoice_ref)}</span>` : ''}</td>`;
+  }
+  return `<td style="white-space:nowrap"><select data-fc-line="${escapeHtml(line.id)}" data-f="invoice_status">${Object.entries(FC_INVOICE).map(([k, v]) =>
+    `<option value="${k}"${line.invoice_status === k ? ' selected' : ''}>${v}</option>`).join('')}</select><input class="fc-ref" data-fc-line="${escapeHtml(line.id)}" data-f="invoice_ref" value="${escapeHtml(line.invoice_ref || '')}" placeholder="Invoice no." maxlength="60"/></td>`;
+}
+
+function fcRowsHtml(o) {
+  const optId = escapeHtml(o.quote.quote_option_id);
+  let html = '';
+  o.rows.filter(r => r.show).forEach(r => {
+    const editable = fcCanEdit(r.key);
+    const comm = r.key === 'commission_cost';   // no supplier, invoice or split for commission
+    const keyAttr = `data-fc-opt="${optId}" data-fc-key="${r.key}"`;
+    if (!r.lines.length) {
+      const def = FC_KEYS.find(k => k.key === r.key).invoice ? 'not_in' : 'none_needed';
+      html += `<tr><td>${escapeHtml(r.label)}</td><td class="num">${fcMoney(r.quoted || 0)}</td>
+        <td class="num">${editable ? `<input class="fc-amt" ${keyAttr} data-fc-new="amount" value="${r.quoted ?? ''}" inputmode="decimal"/>` : fcMoney(r.actual)}</td>
+        <td class="num same">–</td>
+        <td>${comm ? '' : editable ? `<select ${keyAttr} data-fc-new="invoice_status">${Object.entries(FC_INVOICE).map(([k, v]) => `<option value="${k}"${k === def ? ' selected' : ''}>${v}</option>`).join('')}</select>`
+          : `<span class="${r.waiting ? 'fc-wait' : ''}">${r.waiting ? 'Not in yet' : ''}</span>`}</td>
+        <td>${editable && !comm ? `<button type="button" class="fc-link" ${keyAttr} data-fc-split>Split</button>` : ''}</td></tr>`;
+      return;
+    }
+    r.lines.forEach((l, i) => {
+      const id = escapeHtml(l.id);
+      html += `<tr class="${i < r.lines.length - 1 ? 'fc-sub' : ''}">
+        <td>${i === 0 ? escapeHtml(r.label) : ''}${comm ? '' : editable ? `<br><input class="fc-sup" data-fc-line="${id}" data-f="supplier" value="${escapeHtml(l.supplier || '')}" placeholder="Supplier" maxlength="120" list="fx-suppliers"/>`
+          : l.supplier ? `<span class="fc-sub-text">${escapeHtml(l.supplier)}</span>` : ''}</td>
+        <td class="num">${i === 0 ? fcMoney(r.quoted || 0) : ''}</td>
+        <td class="num">${editable ? `<input class="fc-amt${Math.abs(Number(l.amount) - (r.lines.length === 1 ? Number(r.quoted || 0) : Number(l.amount))) > 0.005 ? ' changed' : ''}" data-fc-line="${id}" data-f="amount" value="${l.amount}" inputmode="decimal"/>` : fcMoney(Number(l.amount))}</td>
+        ${i === 0 ? fcDiffCell(r.actual - (r.quoted || 0)) : '<td></td>'}
+        ${comm ? '<td></td>' : fcInvoiceCell(l, r.key, editable)}
+        <td>${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}" title="${comm ? 'Back to the quoted commission' : ''}">${comm ? 'Undo' : 'Remove'}</button>${i === r.lines.length - 1 && !comm ? ` · <button type="button" class="fc-link" ${keyAttr} data-fc-split>Split</button>` : ''}` : ''}</td></tr>`;
+    });
+  });
+  if (o.extras.length) {
+    html += `<tr class="fc-section"><td colspan="6">Extras not on the quote</td></tr>`;
+    o.extras.forEach(l => {
+      const editable = fcCanEdit(l.cost_key), id = escapeHtml(l.id);
+      const who = [l.supplier, l.created_by_email ? `added by ${repName(l.created_by_email)} ${formatShortDate(l.created_at)}` : ''].filter(Boolean).join(' · ');
+      html += `<tr><td><span class="fc-type">${escapeHtml(FC_EXTRA[l.cost_key])}</span>${escapeHtml(l.description || '')}${who ? `<span class="fc-sub-text">${escapeHtml(who)}</span>` : ''}</td>
+        <td class="num same">–</td>
+        <td class="num">${editable ? `<input class="fc-amt" data-fc-line="${id}" data-f="amount" value="${l.amount}" inputmode="decimal"/>` : fcMoney(Number(l.amount))}</td>
+        ${fcDiffCell(Number(l.amount))}
+        ${fcInvoiceCell(l, l.cost_key, editable)}
+        <td>${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}">Remove</button>` : ''}</td></tr>`;
+    });
+  }
+  html += `<tr class="fc-total"><td>Total</td><td class="num">${fcMoney(o.quotedTotal)}</td><td class="num">${fcMoney(o.actualTotal)}</td>${fcDiffCell(o.actualTotal - o.quotedTotal)}<td colspan="2"></td></tr>`;
+  return html;
+}
+
+function renderFinalCosts() {
+  const body = document.getElementById('fc-body');
+  const addBtn = document.getElementById('fc-add-extra-btn');
+  if (!fcData) return;
+  const s = fcJobSummary(fcData.job, fcData.quotes, fcData.lines);
+  const state = document.getElementById('costs-state');
+  state.innerHTML = s.final ? '<span class="fc-pill fin">Final</span>'
+    : `<span class="fc-pill est">Estimated${s.waiting.length ? `: ${s.waiting.length} invoice${s.waiting.length === 1 ? '' : 's'} to come` : ''}</span>`;
+  addBtn.style.display = canDoCosts(currentUser) && !s.final && fcData.quotes.length ? '' : 'none';
+  if (!fcData.quotes.length) {
+    body.innerHTML = '<div class="fc-note">The contract is signed, but no quote is selected. Select the quote (or quotes) the customer is going ahead with, and their figures are fixed here.</div>';
+    return;
+  }
+  const opts = s.options.map(o => `
+    <div class="fc-opt">
+      <div class="fc-opt-h"><b>${escapeHtml(o.quote.label || 'Quote')}</b><span class="fc-pill" title="Changing the quote now doesn't change these">🔒 Quoted figures fixed ${formatShortDate(o.quote.fixed_at)}</span></div>
+      <div class="fc-wrap"><table class="fc-table">
+        <thead><tr><th>Cost</th><th class="num">Quoted</th><th class="num">Actual</th><th class="num">Difference</th><th>Invoice</th><th></th></tr></thead>
+        <tbody>${fcRowsHtml(o)}</tbody></table></div>
+    </div>`).join('');
+  const margin = s.price ? (s.profitNow / s.price) * 100 : null;
+  const marginWas = s.price ? (s.profitQuoted / s.price) * 100 : null;
+  const dProfit = s.profitNow != null ? s.profitNow - s.profitQuoted : 0;
+  const tiles = s.price == null ? '' : `<div class="fc-tiles">
+    <div class="fc-tile"><div class="k">Customer price</div><div class="v">${fcMoney(s.price)}</div></div>
+    <div class="fc-tile"><div class="k">Profit quoted</div><div class="v">${fcMoney(s.profitQuoted)}</div></div>
+    <div class="fc-tile"><div class="k">Profit now</div><div class="v">${fcMoney(s.profitNow)}</div>${Math.abs(dProfit) >= 0.005 ? `<div class="d ${dProfit < 0 ? 'bad' : 'good'}">${dProfit > 0 ? '+' : ''}${fcMoney(dProfit)}</div>` : ''}</div>
+    <div class="fc-tile"><div class="k">Margin now</div><div class="v">${margin.toFixed(0)}%</div>${Math.abs(margin - marginWas) >= 0.5 ? `<div class="d ${margin < marginWas ? 'bad' : 'good'}">was ${marginWas.toFixed(0)}%</div>` : ''}</div>
+  </div>`;
+  const canFinal = canDoCosts(currentUser);
+  const foot = `<div class="fc-foot">
+    ${s.leadCost ? `<span class="fc-note">Includes the lead cost, ${fcMoney(s.leadCost)}, once.</span>` : ''}
+    <label style="margin-left:auto"><input type="checkbox" id="fc-final" ${s.final ? 'checked' : ''} ${canFinal ? '' : 'disabled'}/> All costs in, mark as Final</label>
+    ${s.final && fcData.job.final_by ? `<span class="fc-note">by ${escapeHtml(repName(fcData.job.final_by))} ${formatShortDate(fcData.job.final_at)}</span>`
+      : s.waiting.length ? `<span class="fc-note">Still waiting for: ${escapeHtml(s.waiting.join(', '))}</span>` : ''}
+  </div>`;
+  body.innerHTML = opts + tiles + foot;
+  // Supplier suggestions: names already used on this job.
+  document.getElementById('fx-suppliers').innerHTML = [...new Set(fcData.lines.map(l => (l.supplier || '').trim()).filter(Boolean))]
+    .map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+}
+
+async function fcInsert(row) {
+  const { error } = await db.from('job_cost_lines').insert([{ prospect_id: fcData.prospectId, ...row }]);
+  if (error) { alert("Couldn't save: " + error.message); return false; }
+  return true;
+}
+async function fcUpdate(id, fields) {
+  const { data, error } = await db.from('job_cost_lines').update(fields).eq('id', id).select('id');
+  if (error || !data?.length) { alert("Couldn't save" + (error ? ': ' + error.message : '. You may not have permission.')); return false; }
+  return true;
+}
+const fcDefaultInvoice = key => FC_KEYS.find(k => k.key === key)?.invoice ? 'not_in' : 'none_needed';
+
+document.getElementById('fc-body').addEventListener('change', async e => {
+  if (!fcData) return;
+  const el = e.target;
+  const pid = fcData.prospectId;
+  if (el.id === 'fc-final') {
+    const s = fcJobSummary(fcData.job, fcData.quotes, fcData.lines);
+    if (el.checked && s.waiting.length && !confirm(`Still waiting for: ${s.waiting.join(', ')}.\n\nMark the costs Final anyway? Nobody can change them until it's unticked.`)) { el.checked = false; return; }
+    const { error } = await db.rpc('job_costs_set_final', { p_prospect: pid, p_final: el.checked });
+    if (error) alert("Couldn't save: " + error.message);
+    return loadFinalCosts(pid);
+  }
+  if (el.dataset.fcNew) {
+    // First change to a cost that had no lines: save it as one line.
+    const tr = el.closest('tr');
+    const amountEl = tr.querySelector('[data-fc-new="amount"]'), invEl = tr.querySelector('[data-fc-new="invoice_status"]');
+    const amount = fcParse(amountEl.value);
+    if (amount === null) { alert('Enter an amount in pounds, for example 450 or 450.50.'); return loadFinalCosts(pid); }
+    await fcInsert({ quote_option_id: el.dataset.fcOpt, cost_key: el.dataset.fcKey, amount, invoice_status: invEl?.value || fcDefaultInvoice(el.dataset.fcKey) });
+    return loadFinalCosts(pid);
+  }
+  if (el.dataset.fcLine) {
+    const f = el.dataset.f;
+    let v = el.value;
+    if (f === 'amount') { v = fcParse(v); if (v === null) { alert('Enter an amount in pounds, for example 450 or 450.50.'); return loadFinalCosts(pid); } }
+    else if (f !== 'invoice_status') v = v.trim() || null;
+    await fcUpdate(el.dataset.fcLine, { [f]: v });
+    return loadFinalCosts(pid);
+  }
+});
+document.getElementById('fc-body').addEventListener('click', async e => {
+  if (!fcData) return;
+  const pid = fcData.prospectId;
+  const split = e.target.closest('[data-fc-split]');
+  if (split) {
+    const opt = split.dataset.fcOpt, key = split.dataset.fcKey;
+    const has = fcData.lines.some(l => l.quote_option_id === opt && l.cost_key === key);
+    if (!has) {
+      // Splitting a cost that had no lines: keep the quoted amount on the first.
+      const q = fcData.quotes.find(x => x.quote_option_id === opt);
+      if (!await fcInsert({ quote_option_id: opt, cost_key: key, amount: Number(q?.[key]) || 0, invoice_status: fcDefaultInvoice(key) })) return;
+    }
+    await fcInsert({ quote_option_id: opt, cost_key: key, amount: 0, invoice_status: fcDefaultInvoice(key) });
+    return loadFinalCosts(pid);
+  }
+  const rm = e.target.closest('[data-fc-remove]');
+  if (rm) {
+    if (!confirm('Remove this cost line?')) return;
+    await fcUpdate(rm.dataset.fcRemove, { deleted_at: new Date().toISOString() });
+    return loadFinalCosts(pid);
+  }
+});
+
+// Add extra cost
+function fxOpen() {
+  if (!fcData?.quotes.length) return;
+  const sel = document.getElementById('fx-option');
+  sel.innerHTML = fcData.quotes.map(q => `<option value="${escapeHtml(q.quote_option_id)}">${escapeHtml(q.label || 'Quote')}</option>`).join('');
+  document.getElementById('fx-option-wrap').style.display = fcData.quotes.length > 1 ? '' : 'none';
+  document.querySelector('input[name="fx-kind"][value="extra_materials"]').checked = true;
+  ['fx-desc', 'fx-supplier', 'fx-amount', 'fx-ref'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('fx-invoice').value = 'not_in';
+  document.getElementById('fx-dupe').style.display = 'none';
+  const btn = document.getElementById('fx-save'); btn.disabled = false; btn.textContent = 'Add extra';
+  document.getElementById('fx-modal-overlay').classList.add('open');
+}
+function fxClose() { document.getElementById('fx-modal-overlay').classList.remove('open'); }
+// The same supplier and amount already on this job: say so before adding it twice.
+function fxDupes() {
+  const sup = document.getElementById('fx-supplier').value.trim().toLowerCase();
+  const amount = fcParse(document.getElementById('fx-amount').value);
+  if (!fcData || amount === null) return [];
+  return fcData.lines.filter(l => Math.abs(Number(l.amount) - amount) < 0.005 && (!sup || (l.supplier || '').trim().toLowerCase() === sup));
+}
+function fxShowDupes() {
+  const box = document.getElementById('fx-dupe'), d = fxDupes();
+  box.style.display = d.length ? '' : 'none';
+  box.innerHTML = d.length ? `⚠️ This job already has ${fcMoney(Number(d[0].amount))}${d[0].supplier ? ` from ${escapeHtml(d[0].supplier)}` : ''}: "${escapeHtml(d[0].description || FC_KEYS.find(k => k.key === d[0].cost_key)?.label || '')}". Is this the same cost?` : '';
+}
+['fx-supplier', 'fx-amount'].forEach(id => document.getElementById(id).addEventListener('input', fxShowDupes));
+document.getElementById('fc-add-extra-btn').addEventListener('click', fxOpen);
+document.getElementById('fx-close-btn').addEventListener('click', fxClose);
+document.getElementById('fx-cancel').addEventListener('click', fxClose);
+document.getElementById('fx-modal-overlay').addEventListener('click', e => { if (e.target.id === 'fx-modal-overlay') fxClose(); });
+document.getElementById('fx-save').addEventListener('click', async () => {
+  if (!fcData) return;
+  const desc = document.getElementById('fx-desc').value.trim();
+  const amount = fcParse(document.getElementById('fx-amount').value);
+  if (desc.length < 3) { alert('Say what the cost was for, so nobody adds it twice.'); return; }
+  if (amount === null) { alert('Enter the amount in pounds, for example 96 or 96.50.'); return; }
+  if (fxDupes().length && !confirm('This job already has a cost with the same amount' + (document.getElementById('fx-supplier').value.trim() ? ' from the same supplier' : '') + '. Add this one as well?')) return;
+  const btn = document.getElementById('fx-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  const ok = await fcInsert({
+    quote_option_id: document.getElementById('fx-option').value,
+    cost_key: document.querySelector('input[name="fx-kind"]:checked').value,
+    description: desc,
+    supplier: document.getElementById('fx-supplier').value.trim() || null,
+    amount,
+    invoice_status: document.getElementById('fx-invoice').value,
+    invoice_ref: document.getElementById('fx-ref').value.trim() || null,
+  });
+  btn.disabled = false; btn.textContent = 'Add extra';
+  if (!ok) return;
+  fxClose();
+  loadFinalCosts(fcData.prospectId);
+});
+
 /* ── Boot ────────────────────────────────────────────────── */
 // Shared by boot() and the delete/restore-lead flows, below — a full
 // refetch is the simplest way to keep latest_outcome/selected_quote_price
@@ -5986,12 +6358,12 @@ document.getElementById('refresh-leads-btn').addEventListener('click', async () 
 
 async function boot(user) {
   currentUser = user;
-  document.getElementById('nav-home-link').style.display = isAdmin(user) ? '' : 'none';
+  document.getElementById('nav-home-link').style.display = canDoCosts(user) ? '' : 'none';
   document.getElementById('show-deleted-leads-btn').style.display = isAdmin(user) ? '' : 'none';
   document.getElementById('lead-suppliers-btn').style.display = isAdmin(user) ? '' : 'none';
   document.getElementById('settings-btn').style.display = isAdmin(user) ? '' : 'none';
   // Cost prices are managers only (migration 075, Greg 2026-11-19).
-  document.getElementById('nav-prices-link').style.display = isAdmin(user) ? '' : 'none';
+  document.getElementById('nav-prices-link').style.display = canDoCosts(user) ? '' : 'none';
   document.getElementById('wrap').style.display = 'block';
   await Promise.all([fetchLeadOrigins(), fetchFuelSettings()]);
   originFilterKeys().forEach(k => activeSourceFilters.add(k));

@@ -650,7 +650,7 @@ const DOC_STATUS = { saved: 'Saved', 'no lines': 'No prices found', 'not a price
   failed: 'Couldn\'t read', undone: 'Undone', reading: 'Reading…' };
 
 async function loadDocuments() {
-  if (!isAdmin(currentUser)) return;
+  if (!canDoCosts(currentUser)) return;
   const [docs, boxes] = await Promise.all([
     db.from('price_documents').select('id, received_at, supplier, document_type, document_ref, file_name, line_count, mailbox, status, error')
       .order('received_at', { ascending: false }).limit(50),
@@ -673,7 +673,7 @@ async function loadDocuments() {
       <td class="num">${d.line_count ?? '<span class="muted">—</span>'}</td>
       <td>${escapeHtml((d.mailbox || '').split('@')[0])}</td>
       <td><span class="doc-status ${escapeHtml(d.status)}" title="${escapeHtml(d.error || '')}">${escapeHtml(DOC_STATUS[d.status] || d.status)}</span></td>
-      <td>${d.status === 'saved' ? `<button class="link-btn" data-undo="${escapeHtml(d.id)}">Undo</button>` : ''}</td>
+      <td>${d.status === 'saved' && isAdmin(currentUser) ? `<button class="link-btn" data-undo="${escapeHtml(d.id)}">Undo</button>` : ''}</td>
     </tr>`).join('') : '<tr><td colspan="7" class="empty">No wholesaler emails read yet.</td></tr>';
 }
 
@@ -690,16 +690,18 @@ document.getElementById('docs').addEventListener('click', async e => {
 async function boot(user) {
   currentUser = user;
   const manager = isAdmin(user);
-  document.getElementById('nav-home-link').style.display = manager ? '' : 'none';
-  // Cost prices are managers only (migration 075, Greg 2026-11-19). The
-  // database refuses the rows anyway; this just explains why.
-  if (!manager) {
+  document.getElementById('nav-home-link').style.display = canDoCosts(user) ? '' : 'none';
+  // Cost prices are managers only (migration 075, Greg 2026-11-19), and
+  // accounts can read them (095). The database refuses the rows anyway;
+  // this just explains why.
+  if (!canDoCosts(user)) {
     const wrap = document.getElementById('wrap');
     wrap.innerHTML = '<p style="padding:40px 20px;color:var(--text2)">Prices are for managers only. <a href="crm.html">Back to the CRM</a></p>';
     wrap.style.display = 'block';
     return;
   }
   document.querySelectorAll('.manager-only').forEach(el => { el.style.display = manager ? '' : 'none'; });
+  document.getElementById('docs-card').style.display = '';   // accounts read it too (095)
   document.getElementById('wrap').style.display = 'block';
   loadSuppliers();
   const q = new URLSearchParams(location.search).get('q');
