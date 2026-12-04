@@ -1568,7 +1568,8 @@ function renderSidebarFilters() {
   const productCounts = Object.fromEntries(PRODUCT_ORDER.map(p => [p, 0]));
   allLeads.forEach(d => { productCounts[leadProduct(d)]++; });
   document.getElementById('sidebar-product-list').innerHTML = PRODUCT_ORDER
-    .map(p => sidebarChipHtml(p, PRODUCT[p].color, PRODUCT[p].label, productCounts[p], activeProductFilters)   // no icon: lines up with Type above)
+    // No icon here, so it lines up with Type above.
+    .map(p => sidebarChipHtml(p, PRODUCT[p].color, PRODUCT[p].label, productCounts[p], activeProductFilters))
     .join('');
 
   const stageCounts = Object.fromEntries(STAGE_FILTERS.map(f => [f.key, 0]));
