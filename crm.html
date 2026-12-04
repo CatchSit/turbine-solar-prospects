@@ -434,6 +434,20 @@ tbody tr:hover { background: var(--surface2); }
 #mc-kind { display: flex; gap: 8px; margin: 4px 0 14px; }
 #mc-kind label { flex: 1; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 600; }
 #mc-kind label:has(input:checked) { border-color: var(--accent); background: var(--surface2); }
+/* Cancel meeting (Greg 2026-12-04) */
+.xm-btn { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.xm-btn:hover { border-color: var(--alert); color: var(--alert); }
+.cal-mtg { display: flex; flex-direction: column; gap: 2px; }
+.cal-cancel { align-self: flex-end; background: none; border: 0; font: inherit; font-size: 11px; font-weight: 600; color: var(--text3); padding: 0 4px; cursor: pointer; }
+.cal-cancel:hover { color: var(--alert); text-decoration: underline; }
+#xm-reasons { display: grid; gap: 6px; margin: 4px 0 12px; }
+#xm-reasons label { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 600; margin: 0; }
+#xm-reasons label:has(input:checked) { border-color: var(--alert); background: var(--alertSoft); }
+#xm-summary { background: var(--surface2); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; }
+#xm-notes { width: 100%; min-height: 60px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+#xm-submit { background: var(--alert); border-color: var(--alert); }
+/* Supplier quote: internal, never in the handover pack (Greg 2026-12-04) */
+.doc-internal { font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 #mc-summary { font-size: 13.5px; line-height: 1.6; color: var(--text); }
 #mc-summary b { color: var(--text); }
 .wa-btn svg { width: 13px; height: 13px; }
@@ -472,9 +486,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-detail-row:last-child td { border-bottom: none; }
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal, #mc-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -632,6 +646,8 @@ tbody tr:hover { background: var(--surface2); }
       <aside class="leads-sidebar">
         <h4>Type</h4>
         <div id="sidebar-type-list"></div>
+        <h4>Job</h4>
+        <div id="sidebar-product-list"></div>
         <h4>Stage</h4>
         <div id="sidebar-status-list"></div>
         <h4>Install-hub</h4>
@@ -1038,6 +1054,35 @@ tbody tr:hover { background: var(--surface2); }
   </div>
 </div>
 
+<!-- ── Cancel meeting (Greg 2026-12-04): takes it off the calendar, lead stays open ── -->
+<div id="xm-modal-overlay">
+  <div id="xm-modal" role="dialog" aria-labelledby="xm-title">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <h2 id="xm-title">Cancel meeting</h2>
+        <div class="modal-sub">Takes the meeting off the calendar and stops its reminders. The lead stays open, so you can rebook it.</div>
+      </div>
+      <button class="modal-close" id="xm-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="xm-summary"></div>
+      <label>Why? <span class="required">*</span></label>
+      <div id="xm-reasons">
+        <label><input type="radio" name="xm-reason" value="Customer cancelled"/> Customer cancelled</label>
+        <label><input type="radio" name="xm-reason" value="No-show (didn't answer or wasn't in)"/> No-show (didn't answer or wasn't in)</label>
+        <label><input type="radio" name="xm-reason" value="We cancelled"/> We cancelled</label>
+        <label><input type="radio" name="xm-reason" value="Customer will rebook later"/> Customer will rebook later</label>
+      </div>
+      <label for="xm-notes">Notes (optional)</label>
+      <textarea id="xm-notes" placeholder="For example: away until January"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="xm-keep">Keep meeting</button>
+      <button class="btn-primary" id="xm-submit">Cancel meeting</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Lead suppliers modal (lead_origins, migration 049) — managers only ── -->
 <div id="origins-modal-overlay">
   <div id="origins-modal">
@@ -1385,6 +1430,8 @@ async function fetchLeads() {
 const NOT_CONTACTED_KEY = '__not_contacted__';
 const UNASSIGNED_KEY = '__unassigned__';
 let activeTypeFilters = new Set(LEAD_TYPE_ORDER);
+let activeProductFilters = new Set(PRODUCT_ORDER);   // Solar / ASHP / Air con (Greg 2026-12-04)
+const leadProduct = d => PRODUCT[d.product] ? d.product : 'solar';
 // Stage filter (staged outcome flow, 2026-10-12) — one chip per stage plus
 // the three closing groups, instead of one chip per outcome.
 const STAGE_FILTERS = [
@@ -1421,6 +1468,11 @@ function renderSidebarFilters() {
   allLeads.forEach(d => { if (d.lead_type in typeCounts) typeCounts[d.lead_type]++; });
   document.getElementById('sidebar-type-list').innerHTML = LEAD_TYPE_ORDER
     .map(t => sidebarChipHtml(t, LEAD_TYPE[t].color, LEAD_TYPE[t].label, typeCounts[t], activeTypeFilters))
+    .join('');
+  const productCounts = Object.fromEntries(PRODUCT_ORDER.map(p => [p, 0]));
+  allLeads.forEach(d => { productCounts[leadProduct(d)]++; });
+  document.getElementById('sidebar-product-list').innerHTML = PRODUCT_ORDER
+    .map(p => sidebarChipHtml(p, PRODUCT[p].color, `${PRODUCT[p].icon} ${PRODUCT[p].label}`, productCounts[p], activeProductFilters))
     .join('');
 
   const stageCounts = Object.fromEntries(STAGE_FILTERS.map(f => [f.key, 0]));
@@ -1460,6 +1512,7 @@ function bindSidebarFilterGroup(containerId, activeSet) {
   });
 }
 bindSidebarFilterGroup('sidebar-type-list', activeTypeFilters);
+bindSidebarFilterGroup('sidebar-product-list', activeProductFilters);
 bindSidebarFilterGroup('sidebar-status-list', activeStatusFilters);
 bindSidebarFilterGroup('sidebar-installhub-list', activeInstallHubFilters);
 bindSidebarFilterGroup('sidebar-assigned-list', activeAssignedFilters);
@@ -1467,6 +1520,7 @@ bindSidebarFilterGroup('sidebar-source-list', activeSourceFilters);
 
 document.getElementById('sidebar-reset-btn').addEventListener('click', () => {
   activeTypeFilters.clear(); LEAD_TYPE_ORDER.forEach(t => activeTypeFilters.add(t));
+  activeProductFilters.clear(); PRODUCT_ORDER.forEach(p => activeProductFilters.add(p));
   activeStatusFilters.clear(); defaultStatusKeys().forEach(k => activeStatusFilters.add(k));
   activeAssignedFilters.clear(); [...REP_ORDER, UNASSIGNED_KEY].forEach(k => activeAssignedFilters.add(k));
   activeInstallHubFilters.clear(); ['sent', 'not_sent'].forEach(k => activeInstallHubFilters.add(k));
@@ -1481,6 +1535,7 @@ function renderLeadsTable() {
   const leads = allLeads.filter(d => {
     if (term && ![d.customer_name, d.address, d.postcode, d.contact_phone, d.contact_email, originLabel(leadOriginKey(d))].some(v => (v || '').toLowerCase().includes(term))) return false;
     if (!activeTypeFilters.has(d.lead_type)) return false;
+    if (!activeProductFilters.has(leadProduct(d))) return false;
     if (!activeStatusFilters.has(leadStageKey(d))) return false;
     if (!activeInstallHubFilters.has(d.install_hub_job_id ? 'sent' : 'not_sent')) return false;
     if (!activeAssignedFilters.has(d.assigned_to_email || UNASSIGNED_KEY)) return false;
@@ -1505,7 +1560,9 @@ function renderLeadsTable() {
   body.innerHTML = '';
   sorted.forEach(d => {
     const cfg = LEAD_TYPE[d.lead_type];
-    const typeTag = cfg ? `<span class="tag"><span class="tag-dot" style="background:${cfg.color}"></span>${cfg.label}</span>` : '—';
+    const prod = PRODUCT[leadProduct(d)];
+    const prodHtml = `<span style="color:${prod.color};font-weight:600">${prod.icon} ${prod.label}</span>`;
+    const typeTag = cfg ? `<span class="tag"><span class="tag-dot" style="background:${cfg.color}"></span>${cfg.label} · ${prodHtml}</span>` : `<span class="tag">${prodHtml}</span>`;
     const contact = [
       d.contact_phone ? escapeHtml(d.contact_phone) : '',
       d.contact_email ? escapeHtml(d.contact_email) : '',
@@ -1587,7 +1644,8 @@ async function loadPocklaWaiting() {
     db.from('pockla_import_state').select('email_enabled').eq('id', 1).maybeSingle(),
   ]);
   if (error) { console.error('Failed to load calls to confirm:', error); el.style.display = 'none'; return; }
-  pocklaWaiting = data || [];
+  // A meeting cancelled before it was confirmed drops off the list (2026-12-04).
+  pocklaWaiting = (data || []).filter(r => allLeads.find(l => l.id === r.prospect_id)?.latest_outcome !== 'Meeting Cancelled');
   pocklaEmailsOn = !!state?.email_enabled;
   if (!pocklaWaiting.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   const days = [...new Set(allLeads.map(l => l.id))];
@@ -1803,7 +1861,7 @@ document.getElementById('leads-board').addEventListener('click', e => {
    search as the other views. Read-only: nothing here writes. ── */
 const CAL_WON_UNSCHEDULED = ['Converted', 'Contract Signed', 'DNO Submitted', 'DNO Approved'];
 const CAL_INSTALLED = ['Completed', 'Job Closed'];
-const CAL_TASK_NAMES = { scaffold: 'Scaffold', electrician: 'Electrician', roofer: 'Roofer', plumber: 'Plumber', kit: 'Kit' };
+const CAL_TASK_NAMES = { scaffold: 'Scaffold', electrician: 'Electrician', roofer: 'Roofer', plumber: 'Plumber', installer: 'Installer', kit: 'Kit' };
 const CAL_CACHE_MS = 30000;
 let calWeekOffset = 0;            // 0 = last week to the week after next
 let calEpoch = 0;                 // bumped whenever calData is thrown away (calStale)
@@ -1834,8 +1892,8 @@ async function fetchCalendarData() {
         .eq('outcome', 'Survey Booked').in('prospect_id', ids)
         .order('contacted_at', { ascending: false }),
       // Meetings too, with their time (Greg 2026-11-25) and call or visit (091).
-      db.from('prospect_contacts').select('prospect_id, follow_up_date, appointment_time, meeting_kind, contacted_at')
-        .eq('outcome', 'Meeting Booked').in('prospect_id', ids)
+      db.from('prospect_contacts').select('prospect_id, outcome, follow_up_date, appointment_time, meeting_kind, contacted_at')
+        .in('outcome', ['Meeting Booked', 'Meeting Cancelled']).in('prospect_id', ids).is('deleted_at', null)
         .order('contacted_at', { ascending: false }),
     ]);
     if (logs.error) console.error('Failed to load install dates:', logs.error);
@@ -1849,8 +1907,15 @@ async function fetchCalendarData() {
       if (r.follow_up_date && !(r.prospect_id in days)) { days[r.prospect_id] = r.follow_up_date; times[r.prospect_id] = r.appointment_time || ''; }
     });
     takeLatest(surveyLogs, surveys, surveyTimes);
-    takeLatest(meetingLogs, meetings, meetingTimes);
-    (meetingLogs.data || []).forEach(r => { if (r.follow_up_date && !(r.prospect_id in meetingKinds)) meetingKinds[r.prospect_id] = r.meeting_kind || ''; });
+    // A meeting cancelled after it was booked (Greg 2026-12-04) is off the
+    // calendar, past or future, until a new one is booked.
+    const mSeen = new Set(), mCancelled = new Set();
+    const liveMeetings = { data: (meetingLogs.data || []).filter(r => {
+      if (!mSeen.has(r.prospect_id)) { mSeen.add(r.prospect_id); if (r.outcome === 'Meeting Cancelled') mCancelled.add(r.prospect_id); }
+      return r.outcome === 'Meeting Booked' && !mCancelled.has(r.prospect_id);
+    }) };
+    takeLatest(liveMeetings, meetings, meetingTimes);
+    liveMeetings.data.forEach(r => { if (r.follow_up_date && !(r.prospect_id in meetingKinds)) meetingKinds[r.prospect_id] = r.meeting_kind || ''; });
     (lists.data || []).forEach(r => { checklists[r.prospect_id] = r; });
   }
   allLeads.forEach(l => { if (!dates[l.id] && l.install_scheduled_date) dates[l.id] = l.install_scheduled_date; });
@@ -1913,12 +1978,21 @@ function calSurveyCardHtml(d, dateKey, todayKey) {
   </button>`;
 }
 
+// What the customer is talking to us about, in their words (air con 092).
+function productWords(lead) { return lead?.product === 'ashp' ? 'a heat pump' : lead?.product === 'ac' ? 'air conditioning' : 'solar'; }
+function billLine(lead) {
+  if (lead?.product === 'ac') return `If you can, have a think about which rooms you'd like air conditioning in. It helps us give you a more accurate estimate.`;
+  return lead?.product === 'ashp'
+    ? `If you can, please have a recent energy bill to hand. Knowing how much gas, oil or electricity you use in a year helps us give you a more accurate estimate.`
+    : `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`;
+}
+
 // Call or site visit, picked when logging Meeting booked (Greg 2026-11-30, 091).
 // Blank on meetings logged before then: those show as "Meeting".
 const MEETING_KIND = { call: 'Call', visit: 'Site visit' };
 
 // A meeting (a call or a site visit) on the calendar, in the "Meeting booked" blue.
-const CAL_MEETING_OFF = ['No Answer', 'Left Message', 'Follow Up'];   // logged after it was booked: back to chasing, so it isn't happening then
+const CAL_MEETING_OFF = ['No Answer', 'Left Message', 'Follow Up', 'Meeting Cancelled'];   // logged after it was booked: back to chasing, so it isn't happening then
 function calMeetingCardHtml(d, dateKey, todayKey) {
   const cfg = CONTACT_OUTCOME['Meeting Booked'];
   const stillBooked = d.latest_outcome === 'Meeting Booked';
@@ -1932,12 +2006,15 @@ function calMeetingCardHtml(d, dateKey, todayKey) {
   const time = shortTime(calData.meetingTimes?.[d.id]);
   const kind = calData.meetingKinds?.[d.id];
   const label = kind === 'visit' ? '🏠 Site visit' : kind === 'call' ? '📞 Call' : 'Meeting';
-  return `<button type="button" class="board-card cal-card" data-id="${escapeHtml(d.id)}" style="--card-color:${cfg.color}">
+  const card = `<button type="button" class="board-card cal-card" data-id="${escapeHtml(d.id)}" style="--card-color:${cfg.color}">
     <div class="bc-outcome"><span class="tag-dot" style="background:${cfg.color}"></span>${label}${time ? ` <span class="cal-time">${time}</span>` : ''}</div>
     <div class="bc-name">${escapeHtml(d.customer_name || 'Unnamed lead')}</div>
     <div class="bc-meta">${meta}</div>
     ${flag}
   </button>`;
+  return stillBooked && canEditLead(d)
+    ? `<div class="cal-mtg">${card}<button type="button" class="cal-cancel" data-cancel-meeting="${escapeHtml(d.id)}">✕ Cancel meeting</button></div>`
+    : card;
 }
 
 function calUnscheduledCardHtml(d) {
@@ -2052,6 +2129,8 @@ document.getElementById('leads-calendar').addEventListener('click', e => {
     renderLeadsTable();
     return;
   }
+  const cancel = e.target.closest('[data-cancel-meeting]');
+  if (cancel) { openCancelMeeting(cancel.dataset.cancelMeeting); return; }
   const card = e.target.closest('.board-card');
   const lead = card && allLeads.find(l => l.id === card.dataset.id);
   if (lead) openLeadDetail(lead);
@@ -2378,6 +2457,8 @@ async function loadActivity(prospectId) {
   mcState = {
     latestId: contacts.find(c => c.outcome === 'Meeting Booked')?.id || null,   // contacts are newest first
     sent: new Set(emailLogs.filter(l => ['meeting_confirm', 'visit_confirm'].includes(l.email_type) && l.status === 'sent').map(l => l.related_contact_id)),
+    // Meetings with a "Meeting cancelled" logged after them (2026-12-04).
+    cancelled: new Set(contacts.filter(c => c.outcome === 'Meeting Booked' && contacts.some(x => x.outcome === 'Meeting Cancelled' && x.contacted_at > c.contacted_at)).map(c => c.id)),
   };
   const items = [
     ...contacts.map(c => ({ at: c.contacted_at, html: contactItemHtml(c) })),
@@ -2404,10 +2485,12 @@ function mcSummary() {
     `${visit ? 'Visit' : 'Call'} on <b>${escapeHtml(day)} at ${escapeHtml(shortTime(c.appointment_time))}</b><br>` +
     (visit ? (addr ? `At ${escapeHtml(addr)}` : '<span style="color:var(--alert)">This lead has no address. Add it first.</span>')
            : `We'll call them on ${escapeHtml(lead.contact_phone || 'their number')}`) +
-    `<div class="mc-note" style="margin-top:10px">About ${lead.product === 'ashp' ? 'a heat pump' : 'solar'} for their home. They can reply to info@ or ring the office to rearrange.</div>`;
+    `<div class="mc-note" style="margin-top:10px">About ${productWords(lead)} for their home. They can reply to info@ or ring the office to rearrange.</div>`;
 }
 function closeMcModal() { document.getElementById('mc-modal-overlay').classList.remove('open'); mcContact = null; }
 document.getElementById('activity-list').addEventListener('click', async e => {
+  const xm = e.target.closest('[data-xm]');
+  if (xm) { openCancelMeeting(xm.dataset.xm); return; }
   const btn = e.target.closest('[data-mc]');
   if (!btn || !currentLead) return;
   const { data, error } = await db.from('prospect_contacts').select('id, outcome, follow_up_date, appointment_time, meeting_kind').eq('id', btn.dataset.mc).maybeSingle();
@@ -2420,6 +2503,71 @@ document.getElementById('activity-list').addEventListener('click', async e => {
   document.getElementById('mc-modal-overlay').classList.add('open');
 });
 document.querySelectorAll('input[name="mc-kind"]').forEach(r => r.addEventListener('change', mcSummary));
+
+/* ── Cancel meeting (Greg 2026-12-04) ─────────────────────────────────
+   From the calendar or the lead's activity. Logs "Meeting cancelled" with
+   the reason in the notes: the lead stays open, the meeting comes off the
+   calendar (past or future) and its reminders stop. Booking a new meeting
+   puts the lead back on the calendar as usual. */
+let xmLeadId = null;
+async function openCancelMeeting(leadId) {
+  const lead = allLeads.find(l => l.id === leadId) || (currentLead?.id === leadId ? currentLead : null);
+  if (!lead) return;
+  if (!canEditLead(lead)) { alert('Only the person this lead is assigned to, or a manager, can cancel its meeting.'); return; }
+  const { data, error } = await db.from('prospect_contacts').select('id, follow_up_date, appointment_time, meeting_kind')
+    .eq('prospect_id', leadId).eq('outcome', 'Meeting Booked').is('deleted_at', null)
+    .order('contacted_at', { ascending: false }).limit(1);
+  if (error) { alert("Couldn't load the meeting. Refresh and try again."); return; }
+  const m = data?.[0];
+  xmLeadId = leadId;
+  const day = m?.follow_up_date ? new Date(m.follow_up_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
+  const kind = MEETING_KIND[m?.meeting_kind] || 'Meeting';
+  document.getElementById('xm-summary').innerHTML = `<b>${escapeHtml(lead.customer_name || 'Unnamed lead')}</b><br>` +
+    escapeHtml(day ? `${kind} on ${day}${m.appointment_time ? ' at ' + shortTime(m.appointment_time) : ''}` : kind);
+  document.querySelectorAll('input[name="xm-reason"]').forEach(r => { r.checked = false; });
+  document.getElementById('xm-notes').value = '';
+  const btn = document.getElementById('xm-submit');
+  btn.disabled = false; btn.textContent = 'Cancel meeting';
+  document.getElementById('xm-modal-overlay').classList.add('open');
+}
+function closeCancelMeeting() { document.getElementById('xm-modal-overlay').classList.remove('open'); xmLeadId = null; }
+document.getElementById('xm-close-btn').addEventListener('click', closeCancelMeeting);
+document.getElementById('xm-keep').addEventListener('click', closeCancelMeeting);
+document.getElementById('xm-modal-overlay').addEventListener('click', e => { if (e.target.id === 'xm-modal-overlay') closeCancelMeeting(); });
+document.getElementById('xm-submit').addEventListener('click', async () => {
+  const leadId = xmLeadId;
+  if (!leadId) return;
+  const reason = document.querySelector('input[name="xm-reason"]:checked')?.value;
+  if (!reason) { alert('Please pick why the meeting is cancelled.'); return; }
+  const extra = document.getElementById('xm-notes').value.trim();
+  const btn = document.getElementById('xm-submit');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const { data: inserted, error } = await db.from('prospect_contacts').insert([{
+    prospect_id: leadId,
+    employee: currentUser ? getUserName(currentUser) : '',
+    employee_email: currentUser?.email || null,
+    outcome: 'Meeting Cancelled',
+    notes: extra ? `${reason}. ${extra}` : reason,
+  }]).select('id, outcome, contacted_at, follow_up_date, appointment_time, install_end_date, meeting_kind').single();
+  btn.disabled = false; btn.textContent = 'Cancel meeting';
+  if (error) { alert('Failed to save: ' + error.message); return; }
+  closeCancelMeeting();
+  const row = allLeads.find(l => l.id === leadId);
+  if (row) { row.latest_outcome = 'Meeting Cancelled'; row.latest_contact = inserted; applyListDate(row, inserted); bumpActivity(row, inserted.contacted_at); }
+  calStale();
+  renderSidebarFilters();
+  renderLeadsTable();
+  if (currentLead && currentLead.id === leadId) {
+    currentLead.latest_outcome = 'Meeting Cancelled';
+    document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml('Meeting Cancelled');
+    loadActivity(leadId);
+    renderInstallChecklist();
+  }
+  document.querySelectorAll('#mtg-pops .mtg-pop').forEach(p => { if (p.querySelector(`[data-mtg-lead="${CSS.escape(leadId)}"]`)) p.remove(); });
+  checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
+  loadPocklaWaiting();
+  showToast(`Meeting cancelled for ${row?.customer_name || currentLead?.customer_name || 'the lead'}. The lead is still open.`);
+});
 document.getElementById('mc-close-btn').addEventListener('click', closeMcModal);
 document.getElementById('mc-cancel').addEventListener('click', closeMcModal);
 document.getElementById('mc-modal-overlay').addEventListener('click', e => { if (e.target.id === 'mc-modal-overlay') closeMcModal(); });
@@ -2558,19 +2706,17 @@ function waMeetingText(lead, c) {
   if (c.meeting_kind === 'visit') {
     const addr = [lead.address, lead.postcode].filter(Boolean).join(', ');
     return [
-      `Hi${first ? ' ' + first : ''}, this is Turbine Energy. Thank you for booking an appointment with us about ${lead.product === 'ashp' ? 'a heat pump' : 'solar'} for your home.`,
+      `Hi${first ? ' ' + first : ''}, this is Turbine Energy. Thank you for booking an appointment with us about ${productWords(lead)} for your home.`,
       `Your visit is confirmed for ${when}.${addr ? ` We'll come to you at ${addr}.` : ''}`,
-      lead.product === 'ashp'
-        ? `If you can, please have a recent energy bill to hand. Knowing how much gas, oil or electricity you use in a year helps us give you a more accurate estimate.`
-        : `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`,
+      billLine(lead),
       `If the time no longer suits, just reply here or call us on 01302 898508 (Monday to Friday, 8:30am to 5:30pm) and we'll rearrange.`,
       `Kind regards,\nTurbine Energy`,
     ].join('\n\n');
   }
   return [
-    `Hi${first ? ' ' + first : ''}, this is Turbine Energy. Thank you for booking a call with us about ${lead.product === 'ashp' ? 'a heat pump' : 'solar'} for your home.`,
+    `Hi${first ? ' ' + first : ''}, this is Turbine Energy. Thank you for booking a call with us about ${productWords(lead)} for your home.`,
     `Your call is confirmed for ${when}. We'll call you on ${lead.contact_phone}.`,
-    `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`,
+    billLine(lead),
     `If the time no longer suits, just reply here or call us on 01302 898508 (Monday to Friday, 8:30am to 5:30pm) and we'll rearrange.`,
     `Kind regards,\nTurbine Energy`,
   ].join('\n\n');
@@ -2582,6 +2728,7 @@ const WA_BUTTON_ON = true;
 function waMeetingButton(c) {
   if (!WA_BUTTON_ON) return '';
   if (c.outcome !== 'Meeting Booked' || !c.follow_up_date || !currentLead) return '';
+  if (mcState.cancelled?.has(c.id)) return '';
   if (c.follow_up_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })) return '';
   const to = waMobile(currentLead.contact_phone);
   if (!to) return '';
@@ -2593,11 +2740,17 @@ function waMeetingButton(c) {
 
 // "Send confirmation email" (Greg 2026-11-30, meeting-confirm, 090): managers,
 // on the newest Meeting Booked entry, once per entry. Set by loadActivity.
-let mcState = { latestId: null, sent: new Set() };
+let mcState = { latestId: null, sent: new Set(), cancelled: new Set() };
+// "Cancel meeting" on the newest Meeting Booked, while it's still the lead's status.
+function cancelMeetingHtml(c) {
+  if (c.outcome !== 'Meeting Booked' || c.id !== mcState.latestId || !currentLead) return '';
+  if (currentLead.latest_outcome !== 'Meeting Booked' || !canEditLead(currentLead)) return '';
+  return `<button type="button" class="xm-btn" data-xm="${escapeHtml(currentLead.id)}">✕ Cancel meeting</button>`;
+}
 function meetingConfirmHtml(c) {
   if (c.outcome !== 'Meeting Booked' || !currentLead || !isAdmin(currentUser)) return '';
   if (mcState.sent.has(c.id)) return '<div class="mc-note">✔ Confirmation email sent</div>';
-  if (c.id !== mcState.latestId || !c.follow_up_date) return '';
+  if (c.id !== mcState.latestId || !c.follow_up_date || mcState.cancelled?.has(c.id)) return '';
   if (c.follow_up_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })) return '';
   if (!currentLead.contact_email) return '<div class="mc-note">Add an email address to the lead to send a confirmation email.</div>';
   if (!c.appointment_time) return '<div class="mc-note">Log Meeting Booked again with a time to send a confirmation email.</div>';
@@ -2614,7 +2767,7 @@ function contactItemHtml(c) {
     <div class="tl-top">
       <span class="outcome-tag" style="background:${cfg.color}22;color:${cfg.color}"><span class="dot" style="background:${cfg.color}"></span>${escapeHtml(cfg.label)}</span>
       <span class="clog-meta">${escapeHtml(c.employee || '')} · ${formatDateTime(c.contacted_at)}</span>
-    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}</li>`;
+    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${cancelMeetingHtml(c)}</li>`;
 }
 
 function enquiryItemHtml(r) {
@@ -3052,6 +3205,7 @@ const INSTALL_TASK_DEFS = {
   electrician: { key: 'electrician', label: 'Electrician scheduled', placeholder: 'Electrician' },
   roofer:      { key: 'roofer',      label: 'Roofer scheduled',      placeholder: 'Roofer' },
   plumber:     { key: 'plumber',     label: 'Plumber scheduled',     placeholder: 'Plumber' },
+  installer:   { key: 'installer',   label: 'Installer scheduled',   placeholder: 'Installer' },   // air con (093)
   kit:         { key: 'kit',         label: 'Kit ordered',           placeholder: 'Supplier' },
 };
 // Which tasks each kind of install needs (migration 068, Greg 2026-11-11).
@@ -3060,6 +3214,7 @@ const INSTALL_TASK_DEFS = {
 const INSTALL_TYPES = {
   solar: { label: 'Solar',                tasks: ['scaffold', 'electrician', 'roofer', 'kit'] },
   ashp:  { label: 'Air source heat pump', tasks: ['electrician', 'plumber', 'scaffold', 'kit'] },
+  ac:    { label: 'Air conditioning',     tasks: ['installer', 'kit'] },   // 092, 093: installer, not electrician (Greg)
 };
 function installTasksFor(product) {
   return (INSTALL_TYPES[product] || INSTALL_TYPES.solar).tasks.map(k => INSTALL_TASK_DEFS[k]);
@@ -3945,9 +4100,11 @@ function renderDocumentsList(rows, reloadContext) {
       ${docMainHtml(p, reloadContext, i)}
       <div class="doc-actions">
         <select class="qo-doc-type" title="What is this document?" data-doc-id="${escapeHtml(p.id)}" data-option-id="${escapeHtml(reloadContext)}" onchange="setOptionDocType(this)">
-          <option value="" ${p.category === 'contract' ? '' : 'selected'}>Quote and design</option>
+          <option value="" ${p.category === 'contract' || p.category === 'supplier_quote' ? '' : 'selected'}>Quote and design</option>
           <option value="contract" ${p.category === 'contract' ? 'selected' : ''}>Signed contract</option>
+          <option value="supplier_quote" ${p.category === 'supplier_quote' ? 'selected' : ''}>Supplier quote</option>
         </select>
+        ${p.category === 'supplier_quote' ? '<span class="doc-internal" title="Our own paperwork. Never goes in the customer\'s handover pack.">🔒 Internal</span>' : ''}
         <span class="doc-open-link" onclick="openDocViewer('${escapeHtml(reloadContext)}', ${i})">View</span>
         <span class="doc-remove-link" data-doc-id="${escapeHtml(p.id)}" data-reload-context="${escapeHtml(reloadContext)}" onclick="removeLeadDocument(this)">Remove</span>
       </div>
@@ -4047,9 +4204,14 @@ const DOC_CATEGORIES = [
   { key: 'warranties',      label: 'Warranty certificates' },
   { key: 'install_photos',  label: 'Installation photos' },
   { key: 'invoices',        label: 'Invoices and payments' },
+  // A supplier's quote to us, on a quote option (Greg 2026-12-04, migration
+  // 092). Internal: never goes in the customer's handover pack.
+  { key: 'supplier_quote',  label: 'Supplier quote', leadUpload: false },
   { key: 'other',           label: 'Other' },
 ];
 const DOC_CATEGORY_LABEL = Object.fromEntries(DOC_CATEGORIES.map(c => [c.key, c.label]));
+// Our own paperwork: kept on the lead, never in the customer's handover pack.
+const INTERNAL_DOC_CATS = ['supplier_quote', 'invoices'];
 // MCS paperwork a won job should end up with (shown once a lead is Won or later).
 // 'design' is checked against the SELECTED quote option's documents, not
 // the lead's (see refreshPaperwork).
@@ -4538,8 +4700,9 @@ function refreshPaperwork() {
       const { data: odocs } = await db.from('lead_documents')
         .select('id, file_name, storage_path, uploaded_at, category, file_size_bytes')
         .eq('quote_option_id', opts[0].id).is('deleted_at', null).order('uploaded_at', { ascending: true });
-      odocs_cache = odocs || [];
-      selected = { label: opts[0].label, docCount: (odocs || []).length,
+      // Supplier quotes are internal: not the customer's design, never in the pack.
+      odocs_cache = (odocs || []).filter(d => !INTERNAL_DOC_CATS.includes(d.category));
+      selected = { label: opts[0].label, docCount: odocs_cache.filter(d => d.category !== 'contract').length,
                    hasContract: (odocs || []).some(d => d.category === 'contract') };
     }
     if (currentLead?.id !== lead.id) return;
@@ -5693,6 +5856,7 @@ async function fetchMyMeetingsToday() {
     const list = (contacts || []).filter(c => c.prospect_id === id);
     const latest = list[0], meeting = list.find(c => c.outcome === 'Meeting Booked');
     if (!latest || !meeting || meeting.follow_up_date !== today) return;   // rebooked to another day
+    if (list.some(c => c.outcome === 'Meeting Cancelled' && c.contacted_at > meeting.contacted_at)) return;   // cancelled since
     if (typeof CONTACT_OUTCOME[latest.outcome]?.stage === 'string' || CAL_MEETING_OFF.includes(latest.outcome)) return;
     out.push({ lead: mine.get(id), contact: meeting });
   });

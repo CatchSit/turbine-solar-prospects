@@ -118,22 +118,28 @@ const FONT = 'font-family:Arial,Helvetica,sans-serif;'
 
 // opts (2026-11-30, meeting-confirm): kind 'visit' = an appointment at the
 // customer's home (address required); heatPump = heat pump wording instead of
-// solar. With no opts the email is exactly the Pockla call email approved
-// 2026-11-25.
-export type ConfirmOpts = { kind?: 'call' | 'visit'; heatPump?: boolean; address?: string | null }
+// solar; airCon = air conditioning wording (2026-12-04, migration 092). With
+// no opts the email is exactly the Pockla call email approved 2026-11-25.
+export type ConfirmOpts = { kind?: 'call' | 'visit'; heatPump?: boolean; airCon?: boolean; address?: string | null }
 export function confirmationEmail(a: Pick<Appointment, 'name' | 'phone' | 'date' | 'time'>, opts: ConfirmOpts = {}) {
   const visit = opts.kind === 'visit'
-  const what = opts.heatPump ? 'a heat pump' : 'solar'
+  const what = opts.airCon ? 'air conditioning' : opts.heatPump ? 'a heat pump' : 'solar'
   const when = `${longDate(a.date)} at ${clock(a.time)}`
   const onNumber = a.phone ? `We'll call you on ${a.phone}.` : `We'll call you at that time.`
   const hi = `Hi ${firstName(a.name)},`
   const intro = visit
     ? `Thank you for booking an appointment with us about ${what} for your home. Your visit is confirmed for:`
     : `Thank you for booking a call with us about ${what} for your home. Your call is confirmed for:`
-  const talk = visit
+  const talk = opts.airCon
+    ? (visit
+      ? `We'll come to you at ${(opts.address || '').trim()}. We'll look at the rooms you'd like to cool or heat, and what a system could look like for you. There's no obligation.`
+      : `${onNumber} We'll talk about the rooms you'd like to cool or heat, and what a system could look like for you. There's no obligation.`)
+    : visit
     ? `We'll come to you at ${(opts.address || '').trim()}. We'll look at your home${opts.heatPump ? ' and heating' : ' and roof'}, talk about how you use ${opts.heatPump ? 'energy' : 'electricity'}, and what a system could look like for you. There's no obligation.`
     : `${onNumber} We'll talk about your home and how you use ${opts.heatPump ? 'energy' : 'electricity'}, and what a system could look like for you. There's no obligation.`
-  const bill = opts.heatPump
+  const bill = opts.airCon
+    ? `If you can, have a think about which rooms you'd like air conditioning in. It helps us give you a more accurate estimate.`
+    : opts.heatPump
     ? `If you can, please have a recent energy bill to hand. Knowing how much gas, oil or electricity you use in a year helps us give you a more accurate estimate.`
     : `If you can, please have a recent electricity bill to hand. Knowing how much you use in a year (in kWh) helps us give you a more accurate estimate.`
   const change = `If the time no longer suits, just reply to this email or call us on 01302 898508 (Monday to Friday, 8:30am to 5:30pm) and we'll rearrange.`

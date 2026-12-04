@@ -688,7 +688,7 @@ const STAGES = [
   // proceeding + bad lead); "Recontact Later" parks a lead, so it stays open
   // under Contacted. "Enquiring Only" moved from Contacted to Lost then.
   { key: 'contacted', label: 'Contacted',        outcomes: ['No Answer', 'Left Message', 'Follow Up', 'Recontact Later'] },
-  { key: 'engaged',   label: 'Info / meeting',   outcomes: ['Info Sent', 'Meeting Booked'] },
+  { key: 'engaged',   label: 'Info / meeting',   outcomes: ['Info Sent', 'Meeting Booked', 'Meeting Cancelled'] },
   { key: 'quoted',    label: 'Quote sent',       outcomes: ['Quote Sent', 'Negotiating'] },
   // Survey comes after the quote (2026-10-14), so a surveyed lead still has
   // a quote awaiting a decision: counted with 'quoted' in the tiles below.
@@ -729,9 +729,10 @@ const INSTALL_TASKS = [
   { key: 'electrician', label: 'Electrician', short: 'electrician' },
   { key: 'roofer',      label: 'Roofer',      short: 'roofer' },
   { key: 'plumber',     label: 'Plumber',     short: 'plumber' },
+  { key: 'installer',   label: 'Installer',   short: 'installer' },
   { key: 'kit',         label: 'Kit',         short: 'kit order' },
 ];
-const INSTALL_TYPE_TASKS = { solar: ['scaffold', 'electrician', 'roofer', 'kit'], ashp: ['electrician', 'plumber', 'scaffold', 'kit'] };
+const INSTALL_TYPE_TASKS = { solar: ['scaffold', 'electrician', 'roofer', 'kit'], ashp: ['electrician', 'plumber', 'scaffold', 'kit'], ac: ['installer', 'kit'] };
 function installTasksFor(product) {
   const keys = INSTALL_TYPE_TASKS[product] || INSTALL_TYPE_TASKS.solar;
   return keys.map(k => INSTALL_TASKS.find(t => t.key === k));
@@ -980,7 +981,7 @@ function installPrepCard(leads) {
       : `${fmtDate(l.installDate)}${l.installEnd ? ` to ${fmtDate(l.installEnd)}` : ''}<div class="muted">${daysTo < 0 ? `${-daysTo} day${daysTo === -1 ? '' : 's'} ago` : daysTo === 0 ? 'Today' : `In ${daysTo} day${daysTo === 1 ? '' : 's'}`}</div>`;
     const needed = installTasksFor(l.product).length;
     const resolved = needed - l.outstanding.length; // done + N/A
-    return `<tr><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a><div class="muted">${l.product === 'ashp' ? 'Heat pump' : 'Solar'}</div></td>
+    return `<tr><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a><div class="muted">${l.product === 'ashp' ? 'Heat pump' : l.product === 'ac' ? 'Air con' : 'Solar'}</div></td>
       <td style="white-space:nowrap">${when}</td>
       ${INSTALL_TASKS.map(t => `<td>${prepCell(l, t, soon)}</td>`).join('')}
       <td class="num"><strong>${resolved}</strong> / ${needed}</td></tr>`;

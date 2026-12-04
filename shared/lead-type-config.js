@@ -10,17 +10,22 @@ const LEAD_TYPE = {
 const LEAD_TYPE_ORDER = ["commercial", "domestic"];
 
 // What the job is (prospects.product, migration 068). Every lead has one;
-// existing leads were set to solar. With lead_type it makes the four job
-// types the CRM offers.
+// existing leads were set to solar. With lead_type it makes the job types
+// the CRM offers. Air con added 2026-12-04 (migration 092); battery-only
+// jobs stay under Solar (Greg).
 const PRODUCT = {
-  "solar": { label: "Solar" },
-  "ashp":  { label: "ASHP" },
+  "solar": { label: "Solar",   icon: "☀️", color: "#d99a00" },
+  "ashp":  { label: "ASHP",    icon: "🌡️", color: "#d9480f" },
+  "ac":    { label: "Air con", icon: "❄️", color: "#1c7ed6" },
 };
+const PRODUCT_ORDER = ["solar", "ashp", "ac"];
 const JOB_TYPES = [
   { product: "solar", lead_type: "domestic" },
   { product: "solar", lead_type: "commercial" },
   { product: "ashp",  lead_type: "domestic" },
   { product: "ashp",  lead_type: "commercial" },
+  { product: "ac",    lead_type: "domestic" },
+  { product: "ac",    lead_type: "commercial" },
 ].map(t => ({ ...t, key: `${t.product}-${t.lead_type}`,
   label: `${PRODUCT[t.product].label} - ${LEAD_TYPE[t.lead_type].label}`, color: LEAD_TYPE[t.lead_type].color }));
 function leadJobLabel(lead) {

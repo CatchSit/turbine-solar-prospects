@@ -27,6 +27,11 @@ const CONTACT_OUTCOME = {
   // 2 Qualifying
   "Info Sent":         { stage: 1, color: "#d29a3c", soft: "#f6e8cc", label: "Interested, info sent", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Chase them, then book a meeting or send a quote" },
   "Meeting Booked":    { stage: 1, color: "#3b7dd8", soft: "#dce7f7", label: "Meeting booked", requiresDate: true, dateLabel: "Meeting date", next: "Attend the meeting, then log what happened" },
+  // Greg 2026-12-04: a meeting called off (by them or us, or a no-show)
+  // without closing the lead. Logged from "Cancel meeting" on the calendar
+  // or the lead's activity; takes the meeting off the calendar and stops
+  // its reminders.
+  "Meeting Cancelled": { stage: 1, color: "#7a8597", soft: "#e6e9ee", label: "Meeting cancelled", requiresDate: false, nextDays: 1, next: "Call them to rebook the meeting, or log why they're not going ahead" },
   // 3 Quote
   "Quote Sent":        { stage: 2, color: "#8a6d3b", soft: "#ede2cf", label: "Quote sent", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Chase the quote, and book a survey if they want to go ahead" },
   "Negotiating":       { stage: 2, color: "#a5834a", soft: "#efe5d2", label: "Negotiating", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Send the revised quote, then chase" },

@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
   if (countErr || (count ?? 0) >= MAX_EMAILS_PER_DAY) return json({ error: 'The daily limit for confirmation emails has been reached.' })
 
   const name = (lead.customer_name || '').trim() || 'there'
-  const mail = confirmationEmail({ name, phone: lead.contact_phone, date, time }, { kind, heatPump: lead.product === 'ashp', address })
+  const mail = confirmationEmail({ name, phone: lead.contact_phone, date, time }, { kind, heatPump: lead.product === 'ashp', airCon: lead.product === 'ac', address })
 
   // Claim it first: email_log's unique key means two managers pressing at
   // once send one email.

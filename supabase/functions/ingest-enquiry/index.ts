@@ -33,12 +33,13 @@ const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 const ASSIGN_TO = 'greg@turbineenergyuk.co.uk'
 
 // Contact page <select id="tc-subject"> option values.
-const CONTACT_TOPICS: Record<string, { label: string; leadType: string | null } | null> = {
+// product: what the job is (prospects.product, 068/092). Left out = solar.
+const CONTACT_TOPICS: Record<string, { label: string; leadType: string | null; product?: string } | null> = {
   quote:      { label: 'Request a quote',              leadType: 'domestic' },  // most enquiries are domestic; a rep can change it
   domestic:   { label: 'Domestic solar installation',  leadType: 'domestic' },
   commercial: { label: 'Commercial solar installation', leadType: 'commercial' },
   battery:    { label: 'Battery storage',              leadType: 'domestic' },
-  heatpump:   { label: 'Air source heat pump',         leadType: 'domestic' },
+  heatpump:   { label: 'Air source heat pump',         leadType: 'domestic', product: 'ashp' },
   aftersales: null,   // email only \u2014 not a sales lead
   other:      null,
   '':         null,
@@ -60,19 +61,23 @@ function timingSafeEqual(a: string, b: string): boolean {
 const clip = (v: unknown, n = 500) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null)
 const digits = (p: string | null) => (p || '').replace(/\D/g, '').slice(-10)
 
+// The job type comes from the form (Greg 2026-12-04): heat pump forms make
+// ASHP leads, the air con form makes Air con leads, everything else solar.
+// The agriculture form is a business enquiry, like the commercial one.
 function classify(action: string, subject: string) {
-  if (action === 'te_estimate_enquiry') return { form: 'Solar estimate', leadType: 'domestic', company: null as string | null }
-  if (subject === 'Air Source Heat Pump Quote') return { form: subject, leadType: 'domestic', company: null }
-  if (subject === 'Air to Air Heat Pump Quote') return { form: subject, leadType: 'domestic', company: null }
-  if (subject.startsWith('Commercial Solar Quote')) {
+  if (action === 'te_estimate_enquiry') return { form: 'Solar estimate', leadType: 'domestic', company: null as string | null, product: 'solar' }
+  if (subject === 'Air Source Heat Pump Quote') return { form: subject, leadType: 'domestic', company: null, product: 'ashp' }
+  if (subject === 'Air to Air Heat Pump Quote' || subject === 'Air Conditioning Quote') return { form: subject, leadType: 'domestic', company: null, product: 'ac' }
+  for (const prefix of ['Commercial Solar Quote', 'Agriculture Solar Quote']) {
+    if (!subject.startsWith(prefix)) continue
     // Everything after the prefix, minus whatever dash/separator follows it.
-    const company = subject.slice('Commercial Solar Quote'.length).replace(/^[\s\u2013\u2014:|-]+/, '').trim() || null
-    return { form: 'Commercial Solar Quote', leadType: 'commercial', company }
+    const company = subject.slice(prefix.length).replace(/^[\s\u2013\u2014:|-]+/, '').trim() || null
+    return { form: prefix, leadType: 'commercial', company, product: 'solar' }
   }
   const topic = CONTACT_TOPICS[subject]
-  if (topic === undefined) return { form: `Contact \u2014 ${subject}`, leadType: 'domestic', company: null }  // unknown topic: keep it
+  if (topic === undefined) return { form: `Contact \u2014 ${subject}`, leadType: 'domestic', company: null, product: 'solar' }  // unknown topic: keep it
   if (topic === null) return null                                                                   // non-sales: skip
-  return { form: `Contact \u2014 ${topic.label}`, leadType: topic.leadType, company: null }
+  return { form: `Contact \u2014 ${topic.label}`, leadType: topic.leadType, company: null, product: topic.product || 'solar' }
 }
 
 // Sofar site: subject is the visitor's answer to "home or business?".
@@ -82,6 +87,7 @@ function classifySofar(subject: string, company: string | null) {
     form: `Sofar site \u2014 ${business ? 'Business' : 'Home'}`,
     leadType: business ? 'commercial' : 'domestic',
     company: business ? company : null,
+    product: 'solar',
   }
 }
 
@@ -202,6 +208,7 @@ Deno.serve(async (req) => {
       region: 'yorkshire-humber',
       customer_name: kind.company ? `${name} \u2014 ${kind.company}` : name,
       lead_type: kind.leadType,
+      product: kind.product,
       contact_phone: phone,
       contact_email: email,
       address,
