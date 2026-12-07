@@ -1109,13 +1109,13 @@ tbody tr:hover { background: var(--surface2); }
   </div>
 </div>
 
-<!-- ── Cancel meeting (Greg 2026-12-04): takes it off the calendar, lead stays open ── -->
+<!-- ── Cancel meeting (Greg 2026-12-04) or survey (2026-12-07): takes it off the calendar, lead stays open ── -->
 <div id="xm-modal-overlay">
   <div id="xm-modal" role="dialog" aria-labelledby="xm-title">
     <div class="modal-header">
       <div class="modal-header-text">
         <h2 id="xm-title">Cancel meeting</h2>
-        <div class="modal-sub">Takes the meeting off the calendar and stops its reminders. The lead stays open, so you can rebook it.</div>
+        <div class="modal-sub" id="xm-sub">Takes the meeting off the calendar and stops its reminders. The lead stays open, so you can rebook it.</div>
       </div>
       <button class="modal-close" id="xm-close-btn" aria-label="Close">✕</button>
     </div>
@@ -1765,6 +1765,7 @@ function pocklaClash(prospectId, date, time) {
     const lead = allLeads.find(l => l.id === r.prospect_id);
     if (!lead || typeof CONTACT_OUTCOME[lead.latest_outcome]?.stage === 'string') return;
     if (r.outcome === 'Meeting Booked' && CAL_MEETING_OFF.includes(lead.latest_outcome)) return;
+    if (r.outcome === 'Survey Booked' && lead.latest_outcome === 'Survey Cancelled') return;
     const kind = r.outcome === 'Survey Booked' ? 'survey' : r.outcome === 'Meeting Booked' ? 'meeting' : 'install';
     const who = `${lead.customer_name || 'a lead'}${lead.assigned_to_email ? `, ${repName(lead.assigned_to_email)}` : ', unassigned'}`;
     const at = dayMinutes(r.appointment_time);
@@ -1986,8 +1987,9 @@ async function fetchCalendarData() {
       db.from('install_checklists').select('*').in('prospect_id', ids),
       // Surveys on the calendar too (Greg 2026-11-20): the date given with
       // the latest "Survey booked" entry.
-      db.from('prospect_contacts').select('prospect_id, follow_up_date, appointment_time, contacted_at')
-        .eq('outcome', 'Survey Booked').in('prospect_id', ids)
+      // Deleted entries and cancelled surveys (2026-12-07) drop off.
+      db.from('prospect_contacts').select('prospect_id, outcome, follow_up_date, appointment_time, contacted_at')
+        .in('outcome', ['Survey Booked', 'Survey Cancelled']).in('prospect_id', ids).is('deleted_at', null)
         .order('contacted_at', { ascending: false }),
       // Meetings too, with their time (Greg 2026-11-25) and call or visit (091).
       db.from('prospect_contacts').select('prospect_id, outcome, follow_up_date, appointment_time, meeting_kind, contacted_at')
@@ -2004,7 +2006,13 @@ async function fetchCalendarData() {
     const takeLatest = (res, days, times) => (res.data || []).forEach(r => {
       if (r.follow_up_date && !(r.prospect_id in days)) { days[r.prospect_id] = r.follow_up_date; times[r.prospect_id] = r.appointment_time || ''; }
     });
-    takeLatest(surveyLogs, surveys, surveyTimes);
+    // A survey cancelled after it was booked (Greg 2026-12-07) is off the
+    // calendar until a new one is booked, like meetings below.
+    const sSeen = new Set(), sCancelled = new Set();
+    takeLatest({ data: (surveyLogs.data || []).filter(r => {
+      if (!sSeen.has(r.prospect_id)) { sSeen.add(r.prospect_id); if (r.outcome === 'Survey Cancelled') sCancelled.add(r.prospect_id); }
+      return r.outcome === 'Survey Booked' && !sCancelled.has(r.prospect_id);
+    }) }, surveys, surveyTimes);
     // A meeting cancelled after it was booked (Greg 2026-12-04) is off the
     // calendar, past or future, until a new one is booked.
     const mSeen = new Set(), mCancelled = new Set();
@@ -2068,12 +2076,15 @@ function calSurveyCardHtml(d, dateKey, todayKey) {
   const typeCfg = LEAD_TYPE[d.lead_type];
   const meta = [d.postcode ? escapeHtml(d.postcode) : '', typeCfg ? escapeHtml(typeCfg.label) : '',
     d.assigned_to_email ? escapeHtml(repName(d.assigned_to_email)) : ''].filter(Boolean).map(m => `<span>${m}</span>`).join('');
-  return `<button type="button" class="board-card cal-card" data-id="${escapeHtml(d.id)}" style="--card-color:${color}">
+  const card = `<button type="button" class="board-card cal-card" data-id="${escapeHtml(d.id)}" style="--card-color:${color}">
     <div class="bc-outcome"><span class="tag-dot" style="background:${color}"></span>Survey${calData.surveyTimes?.[d.id] ? ` <span class="cal-time">${shortTime(calData.surveyTimes[d.id])}</span>` : ''}</div>
     <div class="bc-name">${escapeHtml(d.customer_name || 'Unnamed lead')}</div>
     <div class="bc-meta">${meta}</div>
     ${flag}
   </button>`;
+  return stillBooked && canEditLead(d)
+    ? `<div class="cal-mtg">${card}<button type="button" class="cal-cancel" data-cancel-survey="${escapeHtml(d.id)}">✕ Cancel survey</button></div>`
+    : card;
 }
 
 // What the customer is talking to us about, in their words (air con 092).
@@ -2229,6 +2240,8 @@ document.getElementById('leads-calendar').addEventListener('click', e => {
   }
   const cancel = e.target.closest('[data-cancel-meeting]');
   if (cancel) { openCancelMeeting(cancel.dataset.cancelMeeting); return; }
+  const cancelSurvey = e.target.closest('[data-cancel-survey]');
+  if (cancelSurvey) { openCancelMeeting(cancelSurvey.dataset.cancelSurvey, 'survey'); return; }
   const card = e.target.closest('.board-card');
   const lead = card && allLeads.find(l => l.id === card.dataset.id);
   if (lead) openLeadDetail(lead);
@@ -2558,6 +2571,7 @@ async function loadActivity(prospectId) {
     sent: new Set(emailLogs.filter(l => ['meeting_confirm', 'visit_confirm'].includes(l.email_type) && l.status === 'sent').map(l => l.related_contact_id)),
     // Meetings with a "Meeting cancelled" logged after them (2026-12-04).
     cancelled: new Set(contacts.filter(c => c.outcome === 'Meeting Booked' && contacts.some(x => x.outcome === 'Meeting Cancelled' && x.contacted_at > c.contacted_at)).map(c => c.id)),
+    surveyLatestId: contacts.find(c => c.outcome === 'Survey Booked')?.id || null,   // "Cancel survey" (2026-12-07)
   };
   const items = [
     ...contacts.map(c => ({ at: c.contacted_at, html: contactItemHtml(c) })),
@@ -2589,7 +2603,7 @@ function mcSummary() {
 function closeMcModal() { document.getElementById('mc-modal-overlay').classList.remove('open'); mcContact = null; }
 document.getElementById('activity-list').addEventListener('click', async e => {
   const xm = e.target.closest('[data-xm]');
-  if (xm) { openCancelMeeting(xm.dataset.xm); return; }
+  if (xm) { openCancelMeeting(xm.dataset.xm, xm.dataset.xmKind || 'meeting'); return; }
   const btn = e.target.closest('[data-mc]');
   if (!btn || !currentLead) return;
   const { data, error } = await db.from('prospect_contacts').select('id, outcome, follow_up_date, appointment_time, meeting_kind').eq('id', btn.dataset.mc).maybeSingle();
@@ -2609,24 +2623,37 @@ document.querySelectorAll('input[name="mc-kind"]').forEach(r => r.addEventListen
    calendar (past or future) and its reminders stop. Booking a new meeting
    puts the lead back on the calendar as usual. */
 let xmLeadId = null;
-async function openCancelMeeting(leadId) {
+// The same pop-up cancels a survey (Greg 2026-12-07): logs "Survey Cancelled".
+const XM_KINDS = {
+  meeting: { word: 'meeting', booked: 'Meeting Booked', cancelled: 'Meeting Cancelled',
+    sub: 'Takes the meeting off the calendar and stops its reminders. The lead stays open, so you can rebook it.' },
+  survey: { word: 'survey', booked: 'Survey Booked', cancelled: 'Survey Cancelled',
+    sub: 'Takes the survey off the calendar. The lead stays open, so you can rebook it.' },
+};
+let xmKind = XM_KINDS.meeting;
+async function openCancelMeeting(leadId, kindKey = 'meeting') {
   const lead = allLeads.find(l => l.id === leadId) || (currentLead?.id === leadId ? currentLead : null);
   if (!lead) return;
-  if (!canEditLead(lead)) { alert('Only the person this lead is assigned to, or a manager, can cancel its meeting.'); return; }
+  const k = XM_KINDS[kindKey] || XM_KINDS.meeting;
+  if (!canEditLead(lead)) { alert(`Only the person this lead is assigned to, or a manager, can cancel its ${k.word}.`); return; }
   const { data, error } = await db.from('prospect_contacts').select('id, follow_up_date, appointment_time, meeting_kind')
-    .eq('prospect_id', leadId).eq('outcome', 'Meeting Booked').is('deleted_at', null)
+    .eq('prospect_id', leadId).eq('outcome', k.booked).is('deleted_at', null)
     .order('contacted_at', { ascending: false }).limit(1);
-  if (error) { alert("Couldn't load the meeting. Refresh and try again."); return; }
+  if (error) { alert(`Couldn't load the ${k.word}. Refresh and try again.`); return; }
   const m = data?.[0];
   xmLeadId = leadId;
+  xmKind = k;
   const day = m?.follow_up_date ? new Date(m.follow_up_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
-  const kind = MEETING_KIND[m?.meeting_kind] || 'Meeting';
+  const kind = k === XM_KINDS.survey ? 'Survey' : (MEETING_KIND[m?.meeting_kind] || 'Meeting');
+  document.getElementById('xm-title').textContent = `Cancel ${k.word}`;
+  document.getElementById('xm-sub').textContent = k.sub;
+  document.getElementById('xm-keep').textContent = `Keep ${k.word}`;
   document.getElementById('xm-summary').innerHTML = `<b>${escapeHtml(lead.customer_name || 'Unnamed lead')}</b><br>` +
     escapeHtml(day ? `${kind} on ${day}${m.appointment_time ? ' at ' + shortTime(m.appointment_time) : ''}` : kind);
   document.querySelectorAll('input[name="xm-reason"]').forEach(r => { r.checked = false; });
   document.getElementById('xm-notes').value = '';
   const btn = document.getElementById('xm-submit');
-  btn.disabled = false; btn.textContent = 'Cancel meeting';
+  btn.disabled = false; btn.textContent = `Cancel ${k.word}`;
   document.getElementById('xm-modal-overlay').classList.add('open');
 }
 function closeCancelMeeting() { document.getElementById('xm-modal-overlay').classList.remove('open'); xmLeadId = null; }
@@ -2637,7 +2664,8 @@ document.getElementById('xm-submit').addEventListener('click', async () => {
   const leadId = xmLeadId;
   if (!leadId) return;
   const reason = document.querySelector('input[name="xm-reason"]:checked')?.value;
-  if (!reason) { alert('Please pick why the meeting is cancelled.'); return; }
+  const k = xmKind;
+  if (!reason) { alert(`Please pick why the ${k.word} is cancelled.`); return; }
   const extra = document.getElementById('xm-notes').value.trim();
   const btn = document.getElementById('xm-submit');
   btn.disabled = true; btn.textContent = 'Saving…';
@@ -2645,27 +2673,30 @@ document.getElementById('xm-submit').addEventListener('click', async () => {
     prospect_id: leadId,
     employee: currentUser ? getUserName(currentUser) : '',
     employee_email: currentUser?.email || null,
-    outcome: 'Meeting Cancelled',
+    outcome: k.cancelled,
     notes: extra ? `${reason}. ${extra}` : reason,
   }]).select('id, outcome, contacted_at, follow_up_date, appointment_time, install_end_date, meeting_kind').single();
-  btn.disabled = false; btn.textContent = 'Cancel meeting';
+  btn.disabled = false; btn.textContent = `Cancel ${k.word}`;
   if (error) { alert('Failed to save: ' + error.message); return; }
   closeCancelMeeting();
   const row = allLeads.find(l => l.id === leadId);
-  if (row) { row.latest_outcome = 'Meeting Cancelled'; row.latest_contact = inserted; applyListDate(row, inserted); bumpActivity(row, inserted.contacted_at); }
+  if (row) { row.latest_outcome = k.cancelled; row.latest_contact = inserted; applyListDate(row, inserted); bumpActivity(row, inserted.contacted_at); }
   calStale();
   renderSidebarFilters();
   renderLeadsTable();
   if (currentLead && currentLead.id === leadId) {
-    currentLead.latest_outcome = 'Meeting Cancelled';
-    document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml('Meeting Cancelled');
+    currentLead.latest_outcome = k.cancelled;
+    document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml(k.cancelled);
     loadActivity(leadId);
     renderInstallChecklist();
   }
-  document.querySelectorAll('#mtg-pops .mtg-pop').forEach(p => { if (p.querySelector(`[data-mtg-lead="${CSS.escape(leadId)}"]`)) p.remove(); });
-  checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
-  loadPocklaWaiting();
-  showToast(`Meeting cancelled for ${row?.customer_name || currentLead?.customer_name || 'the lead'}. The lead is still open.`);
+  if (k === XM_KINDS.meeting) {
+    document.querySelectorAll('#mtg-pops .mtg-pop').forEach(p => { if (p.querySelector(`[data-mtg-lead="${CSS.escape(leadId)}"]`)) p.remove(); });
+    checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
+    loadPocklaWaiting();
+  }
+  const who = row?.customer_name || currentLead?.customer_name || 'the lead';
+  showToast(`${k.word[0].toUpperCase() + k.word.slice(1)} cancelled for ${who}. The lead is still open.`);
 });
 document.getElementById('mc-close-btn').addEventListener('click', closeMcModal);
 document.getElementById('mc-cancel').addEventListener('click', closeMcModal);
@@ -2846,6 +2877,12 @@ function cancelMeetingHtml(c) {
   if (currentLead.latest_outcome !== 'Meeting Booked' || !canEditLead(currentLead)) return '';
   return `<button type="button" class="xm-btn" data-xm="${escapeHtml(currentLead.id)}">✕ Cancel meeting</button>`;
 }
+// "Cancel survey" on the newest Survey Booked, while it's still the lead's status (2026-12-07).
+function cancelSurveyHtml(c) {
+  if (c.outcome !== 'Survey Booked' || c.id !== mcState.surveyLatestId || !currentLead) return '';
+  if (currentLead.latest_outcome !== 'Survey Booked' || !canEditLead(currentLead)) return '';
+  return `<button type="button" class="xm-btn" data-xm="${escapeHtml(currentLead.id)}" data-xm-kind="survey">✕ Cancel survey</button>`;
+}
 function meetingConfirmHtml(c) {
   if (c.outcome !== 'Meeting Booked' || !currentLead || !isAdmin(currentUser)) return '';
   if (mcState.sent.has(c.id)) return '<div class="mc-note">✔ Confirmation email sent</div>';
@@ -2866,7 +2903,7 @@ function contactItemHtml(c) {
     <div class="tl-top">
       <span class="outcome-tag" style="background:${cfg.color}22;color:${cfg.color}"><span class="dot" style="background:${cfg.color}"></span>${escapeHtml(cfg.label)}</span>
       <span class="clog-meta">${escapeHtml(c.employee || '')} · ${formatDateTime(c.contacted_at)}</span>
-    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${cancelMeetingHtml(c)}</li>`;
+    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${cancelMeetingHtml(c)}${cancelSurveyHtml(c)}</li>`;
 }
 
 function enquiryItemHtml(r) {

@@ -37,6 +37,10 @@ const CONTACT_OUTCOME = {
   "Negotiating":       { stage: 2, color: "#a5834a", soft: "#efe5d2", label: "Negotiating", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Send the revised quote, then chase" },
   // 4 Survey
   "Survey Booked":     { stage: 3, color: "#2a9d9d", soft: "#d9f0ef", label: "Survey booked", requiresDate: true, dateLabel: "Survey date", next: "Carry out the site survey" },
+  // Greg 2026-12-07: a survey called off without closing the lead. Logged
+  // from "Cancel survey" on the calendar or the lead's activity; takes the
+  // survey off the calendar.
+  "Survey Cancelled":  { stage: 3, color: "#7a8597", soft: "#e6e9ee", label: "Survey cancelled", requiresDate: false, nextDays: 1, next: "Call them to rebook the survey, or log why they're not going ahead" },
   "Survey Completed":  { stage: 3, color: "#1f8282", soft: "#d3eaea", label: "Survey completed", requiresDate: false, nextDays: 2, next: "Update the quote if the survey changed anything, then get the customer's go-ahead" },
   // 5 Won
   "Converted":         { stage: 4, color: "#2ba45e", soft: "#e6f4ec", label: "Quote accepted", requiresDate: false, nextDays: 0, next: "Send the order contract to sign and invoice the £200 deposit" },

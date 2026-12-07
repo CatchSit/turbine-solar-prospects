@@ -721,7 +721,7 @@ const STAGES = [
   { key: 'quoted',    label: 'Quote sent',       outcomes: ['Quote Sent', 'Negotiating'] },
   // Survey comes after the quote (2026-10-14), so a surveyed lead still has
   // a quote awaiting a decision: counted with 'quoted' in the tiles below.
-  { key: 'surveyed',  label: 'Survey',           outcomes: ['Survey Booked', 'Survey Completed'] },
+  { key: 'surveyed',  label: 'Survey',           outcomes: ['Survey Booked', 'Survey Cancelled', 'Survey Completed'] },
   { key: 'won',       label: 'Won',              outcomes: ['Converted', 'Contract Signed', 'DNO Submitted', 'DNO Approved'] },
   { key: 'scheduled', label: 'Scheduled',        outcomes: ['Scheduled for Install'] },
   { key: 'completed', label: 'Completed',        outcomes: ['Completed', 'Job Closed'] },
