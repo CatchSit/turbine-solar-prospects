@@ -165,6 +165,56 @@ tbody tr:hover { background: var(--surface2); }
 .sec-act { margin-left: auto; background: none; border: none; color: var(--accent); font-size: 12.5px; font-weight: 600; padding: 4px 6px; border-radius: 6px; }
 .sec-act:hover { background: var(--surface2); }
 .sec-b { padding: 14px 16px; }
+/* Lead page sections (Greg 2026-12-08, agreed mock-up 4 Dec): colour down
+   the left side, tinted heading, a bit more space between sections, and a
+   bar of section names that stays visible while you scroll. */
+.zone { gap: 20px; }
+.sec { border-top-width: 1px; border-top-color: var(--border); border-left: 4px solid var(--sec-color); scroll-margin-top: var(--secbar-offset, 160px); }
+.sec-h { background: color-mix(in srgb, var(--sec-soft) 55%, var(--surface)); border-radius: 0 11px 0 0; }
+.secbar { position: sticky; z-index: 49; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--surface); border: 1px solid var(--border); border-top: 0; padding: 6px 12px; }
+.secbar::-webkit-scrollbar { display: none; }
+.secbar:empty { display: none; }
+.secbar button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid transparent; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; font-weight: 600; color: var(--text2); cursor: pointer; white-space: nowrap; }
+.secbar button:hover { background: var(--surface2); }
+.secbar button.on { background: var(--sec-soft); color: var(--text); border-color: var(--sec-color); }
+.secbar .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sec-color); }
+.secbar .sb-n { font-weight: 500; color: var(--text3); font-size: 11.5px; }
+/* Paperwork folders */
+.doc-folder { border: 1px solid var(--border); border-radius: 9px; margin-top: 8px; }
+.doc-folder > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+.doc-folder > summary::-webkit-details-marker { display: none; }
+.doc-folder > summary::before { content: "▸"; color: var(--text3); transition: transform .15s; }
+.doc-folder[open] > summary::before { transform: rotate(90deg); }
+.doc-folder > summary .n { color: var(--text3); font-weight: 500; }
+.doc-folder > summary .doc-internal { margin-left: auto; }
+.doc-folder-b { padding: 0 12px 6px; }
+/* Photos: folders of thumbnails */
+.ph-area { margin-top: 14px; }
+.ph-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ph-head h4 { font-size: 13px; font-weight: 700; margin-right: auto; }
+.ph-head button, .ph-tools button, .ph-tools select { font-size: 12px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
+.ph-tools { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; margin: 6px 0; border-radius: 9px; background: var(--accentDim, var(--surface2)); font-size: 12.5px; }
+.ph-area.selecting .ph-tools { display: flex; }
+.ph-tools .ph-del { color: var(--alert); }
+.ph-group { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text3); margin: 12px 0 2px; }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 4px 12px 12px; }
+.ph-tile { position: relative; min-width: 0; }
+.ph-tile .ph-img { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; border-radius: 8px; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); }
+.ph-tile .doc-thumb-icon { display: flex; width: 100%; aspect-ratio: 1; height: auto; border-radius: 8px; cursor: pointer; }
+.ph-cap { font-size: 11px; color: var(--text2); margin-top: 3px; display: flex; gap: 4px; align-items: flex-start; min-width: 0; }
+.ph-cap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.ph-cap button { background: none; border: 0; padding: 0 2px; color: var(--text3); cursor: pointer; font-size: 11px; }
+.ph-check { display: none; position: absolute; top: 5px; left: 5px; background: var(--surface); border-radius: 6px; padding: 3px; line-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.ph-check input { width: 18px; height: 18px; margin: 0; }
+.ph-area.selecting .ph-check { display: block; }
+.ph-tile.sel .ph-img, .ph-tile.sel .doc-thumb-icon { outline: 3px solid var(--accent); outline-offset: -1px; }
+/* Add documents pop-up */
+.da-drop { margin: 12px 0 10px; border: 2px dashed var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+.da-drop.over, .sec-docs .sec-b.over { border-color: var(--accent); background: var(--accentDim, var(--surface2)); }
+.da-drop-hint { font-size: 12px; color: var(--text3); margin-top: 6px; }
+.da-camera { display: none; width: 100%; }
+@media (hover: none) and (pointer: coarse) { .da-camera { display: block; } .ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 8px 10px; } }
+#doc-category-select { max-width: none; width: 100%; font-size: 13px; padding: 8px; }
 .sec-customer { --sec-color: #3b7dd8; --sec-soft: #dce7f7; }
 .sec-activity { --sec-color: #2ba45e; --sec-soft: rgba(43,164,94,0.12); }
 .sec-quotes { --sec-color: #8a6d3b; --sec-soft: #ede2cf; }
@@ -531,9 +581,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-detail-row:last-child td { border-bottom: none; }
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay, #fx-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal, #fx-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay, #fx-modal-overlay, #da-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open, #da-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal, #fx-modal, #da-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -974,6 +1024,7 @@ tbody tr:hover { background: var(--surface2); }
       </div>
       <div class="readonly-banner" id="readonly-banner" style="display:none"></div>
     </div>
+    <nav class="secbar" id="lead-secbar" aria-label="Sections"></nav>
 
     <div class="zones">
       <div class="zone zone-customer">
@@ -1109,17 +1160,14 @@ tbody tr:hover { background: var(--surface2); }
           <div class="sec-h">
             <span class="sec-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h6l2 2h10v10H3z"/></svg></span>
             <h3>Documents</h3>
+            <span class="sec-count" id="docs-count"></span>
+            <button class="sec-act" type="button" id="doc-add-btn">+ Add documents</button>
           </div>
-          <div class="sec-b">
-            <div class="quote-status" style="margin-bottom:10px">Job paperwork, sorted by type. Each quote's PDF, design and MCS estimate go inside that quote option above.</div>
+          <div class="sec-b" id="docs-drop">
+            <div class="quote-status" style="margin-bottom:10px">Photos and job paperwork, in folders. Each quote's PDF, design and MCS estimate go inside that quote option above. You can drop files anywhere on this box.</div>
             <div id="doc-paperwork"></div>
+            <div id="photo-area"></div>
             <div class="doc-list" id="doc-list">Loading…</div>
-            <div class="doc-upload">
-              <select class="doc-category-select" id="doc-category-select" title="What is this document?"></select>
-              <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,.doc,.docx,video/quicktime,video/mp4,.mov,.mp4" class="doc-file-input" id="doc-file-input" multiple>
-              <button type="button" class="doc-upload-btn" id="doc-upload-btn">Upload</button>
-            </div>
-            <div class="doc-upload-status" id="doc-upload-status"></div>
             <div style="margin-top:14px">
               <button class="btn-secondary" type="button" id="deleted-docs-toggle-btn" onclick="toggleDeletedLeadDocs()">Show recently deleted</button>
               <div id="deleted-docs-list" style="margin-top:8px; display:none"></div>
@@ -1308,6 +1356,35 @@ tbody tr:hover { background: var(--surface2); }
 </div>
 
 <!-- ── Cancel meeting (Greg 2026-12-04) or survey (2026-12-07): takes it off the calendar, lead stays open ── -->
+<!-- Add documents (Greg 2026-12-08): one button on the Documents section
+     opens this; pick the folder once for the whole batch. -->
+<div id="da-modal-overlay">
+  <div id="da-modal" role="dialog" aria-labelledby="da-title">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <h2 id="da-title">Add documents</h2>
+        <div class="modal-sub">Choose the folder, then add as many files as you like. Photos are made smaller before they upload.</div>
+      </div>
+      <button class="modal-close" id="da-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label for="doc-category-select">Folder <span class="required">*</span></label>
+      <select class="doc-category-select" id="doc-category-select" title="Which folder?"></select>
+      <div class="da-drop" id="da-drop">
+        <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp,.doc,.docx,video/quicktime,video/mp4,.mov,.mp4" class="doc-file-input" id="doc-file-input" multiple>
+        <div class="da-drop-hint">or drop files here</div>
+      </div>
+      <button type="button" class="btn-secondary da-camera" id="da-camera-btn">📷 Take photo</button>
+      <input type="file" accept="image/*" capture="environment" id="doc-camera-input" hidden>
+      <div class="doc-upload-status" id="doc-upload-status"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" type="button" id="da-cancel">Close</button>
+      <button class="btn-primary doc-upload-btn" type="button" id="doc-upload-btn">Upload</button>
+    </div>
+  </div>
+</div>
+
 <div id="xm-modal-overlay">
   <div id="xm-modal" role="dialog" aria-labelledby="xm-title">
     <div class="modal-header">
@@ -2617,6 +2694,7 @@ function openLeadDetail(lead) {
   renderEmailsDue();
   document.getElementById('leads-view').style.display = 'none';
   document.getElementById('detail-view').style.display = 'block';
+  requestAnimationFrame(() => { placeSecBar(); renderSecBar(); });
   window.scrollTo(0, 0);
 
   populateLeadFields(lead);
@@ -4451,8 +4529,12 @@ async function uploadDocuments({ prospectId, quoteOptionId = null, category = nu
   let done = 0;
   if (btn) btn.disabled = true;
   try {
-    for (const [i, file] of files.entries()) {
+    for (let [i, file] of files.entries()) {
       if (!isAllowedDocumentFile(file)) { skipped.push(`${file.name} (PDF, Word, image or video files only)`); continue; }
+      if (!isVideoFile(file)) {
+        statusEl.textContent = files.length > 1 ? `Preparing ${i + 1} of ${files.length}: ${file.name}…` : 'Preparing…';
+        file = await shrinkPhoto(file);
+      }
       const video = isVideoFile(file);
       if (video && file.size > MAX_VIDEO_BYTES) { skipped.push(`${file.name} (video over 45 MB: trim it, or send a smaller version from the phone)`); continue; }
       if (!video && file.size > MAX_DOCUMENT_BYTES) { skipped.push(`${file.name} (over 20 MB)`); continue; }
@@ -4489,6 +4571,33 @@ async function uploadDocuments({ prospectId, quoteOptionId = null, category = nu
   } else {
     statusEl.textContent = `Uploaded ${done} of ${files.length}. Not uploaded: ${skipped.join('; ')}`;
     statusEl.classList.add('error');
+  }
+  return done > 0 && !skipped.length;
+}
+
+// Phone photos are 3-6 MB each and storage is limited (Greg 2026-12-08):
+// photos are re-saved as a JPEG, longest side 1920 px, before upload. Small
+// files, and anything the browser can't open (e.g. HEIC outside Safari), go
+// up unchanged. The phone's rotation is applied by createImageBitmap.
+const PHOTO_MAX_SIDE = 1920, PHOTO_KEEP_BELOW = 700 * 1024;
+async function shrinkPhoto(file) {
+  const isImg = /^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+  if (!isImg || file.size < PHOTO_KEEP_BELOW || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);   // PNG transparency -> white
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified });
+  } catch (e) {
+    return file;
   }
 }
 
@@ -4580,7 +4689,7 @@ async function restoreLeadDocument(docId, reloadContext) {
    (they get linked from the proposal). Building Control was added
    2026-11-19 (migration 077). Null = Other. */
 const DOC_CATEGORIES = [
-  { key: 'survey',          label: 'Site survey and photos' },
+  { key: 'survey',          label: 'Site survey' },
   { key: 'bills',           label: 'Bills and usage' },
   // 'design' is not offered at lead level any more (Greg 2026-11-14): the
   // design / MCS estimate and the quote live inside each quote option,
@@ -4606,7 +4715,16 @@ const DOC_CATEGORIES = [
   // For the handover pack (migration 079, Greg 2026-11-23).
   { key: 'manuals',         label: 'Manuals and guides' },
   { key: 'warranties',      label: 'Warranty certificates' },
-  { key: 'install_photos',  label: 'Installation photos' },
+  // Old single photo type; 099 moved its rows to install_other. Kept so a
+  // stray row still shows (as Install: Other).
+  { key: 'install_photos',  label: 'Installation photos', leadUpload: false, photo: true },
+  // Photo folders (Greg 2026-12-08, migration 099), shown as a grid.
+  { key: 'survey_roof',        label: 'Survey: Roof',         photo: true, group: 'Survey' },
+  { key: 'survey_electrical',  label: 'Survey: Electrical',   photo: true, group: 'Survey' },
+  { key: 'survey_other',       label: 'Survey: Other',        photo: true, group: 'Survey' },
+  { key: 'install_roof',       label: 'Install: Roof',        photo: true, group: 'Install' },
+  { key: 'install_electrical', label: 'Install: Electrical',  photo: true, group: 'Install' },
+  { key: 'install_other',      label: 'Install: Other',       photo: true, group: 'Install' },
   { key: 'invoices',        label: 'Invoices and payments' },
   // A supplier's quote to us, on a quote option (Greg 2026-12-04, migration
   // 092). Internal: never goes in the customer's handover pack.
@@ -4622,35 +4740,189 @@ const INTERNAL_DOC_CATS = ['supplier_quote', 'invoices'];
 const MCS_PAPERWORK = ['design', 'contract', 'dno', 'commissioning', 'mcs_certificate', 'handover', 'hies'];
 const leadUploadCategories = () => DOC_CATEGORIES.filter(c => c.leadUpload !== false);
 
+const PHOTO_CATS = DOC_CATEGORIES.filter(c => c.photo && c.group);
+const isPhotoCat = k => DOC_CATEGORIES.some(c => c.key === k && c.photo);
 (function fillDocCategorySelect() {
   const sel = document.getElementById('doc-category-select');
-  sel.innerHTML = `<option value="">Choose type…</option>` +
-    leadUploadCategories().map(c => `<option value="${c.key}">${escapeHtml(c.label)}</option>`).join('');
+  const opts = list => list.map(c => `<option value="${c.key}">${escapeHtml(c.label)}</option>`).join('');
+  sel.innerHTML = `<option value="">Choose folder…</option>` +
+    `<optgroup label="Photos">${opts(PHOTO_CATS)}</optgroup>` +
+    `<optgroup label="Paperwork">${opts(leadUploadCategories().filter(c => !c.photo))}</optgroup>`;
 })();
 
+// Paperwork in folders that open and close (Greg 2026-12-08); the open
+// ones stay open when the list reloads. Photos go to renderPhotoArea.
+const docFoldersOpen = new Set();
 function renderGroupedDocuments(rows) {
+  const paper = rows.filter(r => !isPhotoCat(r.category));
   const groups = Object.fromEntries(DOC_CATEGORIES.map(c => [c.key, []]));
-  rows.forEach(r => groups[DOC_CATEGORY_LABEL[r.category] ? r.category : 'other'].push(r));
+  paper.forEach(r => groups[DOC_CATEGORY_LABEL[r.category] ? r.category : 'other'].push(r));
   // The viewer steps through documents in the order they are shown.
   const ordered = DOC_CATEGORIES.flatMap(c => groups[c.key]);
   docViewerLists.general = ordered;
   queueDocThumbs();
+  const moveOpts = p => DOC_CATEGORIES.filter(o => (o.leadUpload !== false && !(o.photo && !o.group)) || o.key === p.category)
+    .map(o => `<option value="${o.key}" ${o.key === (DOC_CATEGORY_LABEL[p.category] ? p.category : 'other') ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   const parts = DOC_CATEGORIES.filter(c => groups[c.key].length).map(c => `
-    <div class="doc-cat">
-      <div class="doc-cat-h"><span>${escapeHtml(c.label)}</span><span class="n">${groups[c.key].length}</span></div>
+    <details class="doc-folder" data-folder="${c.key}" ${docFoldersOpen.has(c.key) ? 'open' : ''} ontoggle="docFolderToggled(this)">
+      <summary>📁 ${escapeHtml(c.label)} <span class="n">(${groups[c.key].length})</span>${INTERNAL_DOC_CATS.includes(c.key) ? '<span class="doc-internal">🔒 Internal, never in the handover</span>' : ''}</summary>
+      <div class="doc-folder-b">
       ${groups[c.key].map(p => `
         <div class="doc-item">
           ${docMainHtml(p, 'general', ordered.indexOf(p))}
           <div class="doc-actions">
-            <select class="doc-cat-move" title="Move to another type" data-doc-id="${escapeHtml(p.id)}" onchange="moveLeadDocument(this)">
-              ${DOC_CATEGORIES.filter(o => o.leadUpload !== false || o.key === p.category).map(o => `<option value="${o.key}" ${o.key === (DOC_CATEGORY_LABEL[p.category] ? p.category : 'other') ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
-            </select>
+            <select class="doc-cat-move" title="Move to another folder" data-doc-id="${escapeHtml(p.id)}" onchange="moveLeadDocument(this)">${moveOpts(p)}</select>
             <span class="doc-open-link" onclick="openDocViewer('general', ${ordered.indexOf(p)})">View</span>
             <span class="doc-remove-link" data-doc-id="${escapeHtml(p.id)}" data-reload-context="general" onclick="removeLeadDocument(this)">Remove</span>
           </div>
         </div>`).join('')}
-    </div>`);
-  return parts.length ? parts.join('') : `<div class="doc-empty">No documents attached yet.</div>`;
+      </div>
+    </details>`);
+  return parts.length ? parts.join('') : (rows.length ? '' : `<div class="doc-empty">No documents attached yet.</div>`);
+}
+function docFolderToggled(el) { el.open ? docFoldersOpen.add(el.dataset.folder) : docFoldersOpen.delete(el.dataset.folder); }
+
+/* ── Photos (Greg 2026-12-08): folders of thumbnails, Survey and Install,
+   each split Roof / Electrical / Other (migration 099). Click a photo to
+   open the viewer, which steps through that folder. "Select" ticks several
+   to move, download (zip) or delete together. */
+const photoSel = new Set();
+let photoSelecting = false;
+function renderPhotoArea(rows) {
+  const area = document.getElementById('photo-area');
+  const photos = rows.filter(r => isPhotoCat(r.category));
+  // Ticks for photos that have gone (deleted elsewhere) are dropped.
+  [...photoSel].forEach(id => { if (!photos.some(p => p.id === id)) photoSel.delete(id); });
+  if (!photos.length) { area.innerHTML = ''; photoSelecting = false; return; }
+  const folderOf = r => r.category === 'install_photos' ? 'install_other' : r.category;
+  let html = '';
+  ['Survey', 'Install'].forEach(group => {
+    const folders = PHOTO_CATS.filter(c => c.group === group)
+      .map(c => ({ c, items: photos.filter(r => folderOf(r) === c.key) })).filter(f => f.items.length);
+    if (!folders.length) return;
+    html += `<div class="ph-group">${group} photos</div>`;
+    folders.forEach(({ c, items }) => {
+      const listKey = 'ph:' + c.key;
+      docViewerLists[listKey] = items;
+      const open = !docFoldersOpen.has('closed:' + c.key);
+      html += `<details class="doc-folder" data-folder="closed:${c.key}" ${open ? 'open' : ''} ontoggle="photoFolderToggled(this)">
+        <summary>🖼️ ${escapeHtml(c.label.replace(/^\w+: /, ''))} <span class="n">(${items.length})</span></summary>
+        <div class="ph-grid">${items.map((p, i) => photoTileHtml(p, listKey, i)).join('')}</div>
+      </details>`;
+    });
+  });
+  const moveTo = PHOTO_CATS.map(c => `<option value="${c.key}">${escapeHtml(c.label)}</option>`).join('');
+  area.innerHTML = `<div class="ph-area${photoSelecting ? ' selecting' : ''}" id="ph-area">
+      <div class="ph-head"><h4>Photos (${photos.length})</h4>
+        <button type="button" onclick="downloadPhotos(null)">Download all</button>
+        <button type="button" onclick="togglePhotoSelect()">${photoSelecting ? 'Done' : 'Select'}</button></div>
+      <div class="ph-tools"><b id="ph-sel-n">${photoSel.size} selected</b>
+        <select id="ph-move-to" onchange="movePhotos(this)"><option value="">Move to…</option>${moveTo}</select>
+        <button type="button" onclick="downloadPhotos([...photoSel])">Download</button>
+        <button type="button" class="ph-del" onclick="deletePhotos()">Delete</button>
+      </div>
+      ${html}
+    </div>`;
+  queueDocThumbs();
+}
+function photoFolderToggled(el) { el.open ? docFoldersOpen.delete(el.dataset.folder) : docFoldersOpen.add(el.dataset.folder); }
+function photoTileHtml(p, listKey, i) {
+  const kind = docKind(p.file_name);
+  const media = kind === 'image'
+    ? `<img class="doc-thumb ph-img" alt="${escapeHtml(p.caption || p.file_name)}" loading="lazy" data-thumb-path="${escapeHtml(p.storage_path)}" onclick="photoClicked('${escapeHtml(p.id)}', '${escapeHtml(listKey)}', ${i})">`
+    : `<span class="doc-thumb doc-thumb-icon" onclick="photoClicked('${escapeHtml(p.id)}', '${escapeHtml(listKey)}', ${i})">${kind === 'video' ? 'VIDEO' : kind === 'pdf' ? 'PDF' : 'FILE'}</span>`;
+  const sel = photoSel.has(p.id);
+  return `<div class="ph-tile${sel ? ' sel' : ''}" data-doc-id="${escapeHtml(p.id)}" title="${escapeHtml(p.file_name)} · ${escapeHtml(p.uploaded_by || '')} · ${escapeHtml(formatShortDate(p.uploaded_at))}">
+      <label class="ph-check"><input type="checkbox" ${sel ? 'checked' : ''} onchange="photoTicked('${escapeHtml(p.id)}', this.checked)"></label>
+      ${media}
+      <div class="ph-cap"><span>${escapeHtml(p.caption || '')}</span><button type="button" title="${p.caption ? 'Change caption' : 'Add a caption'}" onclick="editPhotoCaption('${escapeHtml(p.id)}')">✎</button></div>
+    </div>`;
+}
+function photoClicked(id, listKey, i) {
+  if (photoSelecting) { photoTicked(id, !photoSel.has(id)); return; }
+  openDocViewer(listKey, i);
+}
+function photoTicked(id, on) {
+  on ? photoSel.add(id) : photoSel.delete(id);
+  const tile = document.querySelector(`.ph-tile[data-doc-id="${CSS.escape(id)}"]`);
+  if (tile) { tile.classList.toggle('sel', on); const cb = tile.querySelector('.ph-check input'); if (cb) cb.checked = on; }
+  const n = document.getElementById('ph-sel-n');
+  if (n) n.textContent = `${photoSel.size} selected`;
+}
+function togglePhotoSelect() {
+  photoSelecting = !photoSelecting;
+  if (!photoSelecting) photoSel.clear();
+  renderPhotoArea(leadDocRows || []);
+}
+async function movePhotos(sel) {
+  const to = sel.value;
+  sel.value = '';
+  if (!to || !photoSel.size) { if (!photoSel.size) alert('Tick the photos to move first.'); return; }
+  const ids = [...photoSel];
+  const { data, error } = await db.from('lead_documents').update({ category: to }).in('id', ids).select('id');
+  if (error || (data || []).length < ids.length) {
+    alert(`Moved ${(data || []).length} of ${ids.length}.` + (error ? ' ' + error.message : ' You may not have permission for the rest.'));
+  }
+  photoSel.clear();
+  if (currentLead) loadLeadDocuments(currentLead.id);
+}
+async function deletePhotos() {
+  const ids = [...photoSel];
+  if (!ids.length) { alert('Tick the photos to delete first.'); return; }
+  if (!confirm(`Delete ${ids.length} photo${ids.length === 1 ? '' : 's'}? They can be restored from "Recently deleted".`)) return;
+  const { data, error } = await db.from('lead_documents')
+    .update({ deleted_at: new Date().toISOString(), deleted_by_email: currentUser?.email || null })
+    .in('id', ids).select('id');
+  if (error || (data || []).length < ids.length) {
+    alert(`Deleted ${(data || []).length} of ${ids.length}.` + (error ? ' ' + error.message : ' You may not have permission for the rest.'));
+  }
+  photoSel.clear();
+  if (currentLead) {
+    loadLeadDocuments(currentLead.id);
+    if (document.getElementById('deleted-docs-list').style.display !== 'none') loadDeletedLeadDocuments(currentLead.id);
+  }
+}
+async function editPhotoCaption(id) {
+  const row = (leadDocRows || []).find(r => r.id === id);
+  if (!row) return;
+  const text = prompt('Caption (for example: Isolator by the meter). Leave empty to remove it.', row.caption || '');
+  if (text === null) return;
+  const caption = text.trim().slice(0, 200) || null;
+  const { data, error } = await db.from('lead_documents').update({ caption }).eq('id', id).select('id');
+  if (error || !data?.length) { alert("Couldn't save the caption" + (error ? ': ' + error.message : ' - you may not have permission.')); return; }
+  row.caption = caption;
+  renderPhotoArea(leadDocRows);
+}
+// Zip of the chosen photos (or all of them), in folders, named after the customer.
+async function downloadPhotos(ids) {
+  const rows = (leadDocRows || []).filter(r => isPhotoCat(r.category) && (!ids || ids.includes(r.id)));
+  if (!rows.length) { alert(ids ? 'Tick the photos to download first.' : 'No photos to download.'); return; }
+  try {
+    showToast(`Preparing ${rows.length} photo${rows.length === 1 ? '' : 's'}…`);
+    const JSZip = await loadJsZip();
+    const { data: urls, error } = await db.storage.from('proposals').createSignedUrls(rows.map(r => r.storage_path), 600);
+    if (error) throw error;
+    const zip = new JSZip();
+    const used = new Set();
+    for (const [i, r] of rows.entries()) {
+      if (!urls[i]?.signedUrl) continue;
+      const blob = await (await fetch(urls[i].signedUrl)).blob();
+      const folder = (DOC_CATEGORY_LABEL[r.category === 'install_photos' ? 'install_other' : r.category] || 'Photos').replace(': ', ' - ');
+      let name = `${folder}/${r.file_name}`;
+      for (let n = 2; used.has(name); n++) name = `${folder}/${n}-${r.file_name}`;
+      used.add(name);
+      zip.file(name, blob);
+    }
+    const out = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(out);
+    a.download = `${(currentLead?.customer_name || 'Lead').replace(/[^\w\- ]+/g, '').trim() || 'Lead'} photos.zip`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (e) {
+    console.error(e);
+    alert("Couldn't make the zip: " + (e.message || e));
+  }
 }
 
 // selected: { label, docCount, hasContract } for the quote option marked Selected, or null.
@@ -4723,9 +4995,9 @@ async function setHiesRegistered(box) {
    pack" zips them in the browser with a summary page for the customer;
    the zip is downloaded and emailed by hand. Customer passwords are never
    stored here (Greg's choice): only the app and the login email. */
-const HANDOVER_DOC_CATS = ['mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'hies', 'warranties', 'manuals', 'handover', 'install_photos'];
+const HANDOVER_DOC_CATS = ['mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'hies', 'warranties', 'manuals', 'handover', 'install_roof', 'install_electrical', 'install_other', 'install_photos'];
 const HANDOVER_NEEDED = ['mcs_certificate', 'commissioning', 'eic', 'dno'];
-const HANDOVER_UPLOAD_CATS = ['manuals', 'warranties', 'install_photos', 'mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'handover'];
+const HANDOVER_UPLOAD_CATS = ['manuals', 'warranties', 'install_roof', 'install_electrical', 'install_other', 'mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'handover'];
 const HANDOVER_QUOTE_GROUP = 'Your quote and design', HANDOVER_CONTRACT_GROUP = 'Signed contract';
 const HANDOVER_EMAIL_LIMIT = 20 * 1024 * 1024;
 let currentHandover = null, hoEditing = false, hoQuoteDocs = [], hoQuoteLabel = '';
@@ -5153,15 +5425,17 @@ async function loadLeadDocuments(prospectId) {
   // General documents only — anything tied to a specific quote option
   // (quote_option_id not null) shows in that option's own card instead.
   const { data, error } = await db.from('lead_documents')
-    .select('id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes')
+    .select('id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes, caption')
     .eq('prospect_id', prospectId)
     .is('quote_option_id', null)
     .is('deleted_at', null)
     .order('uploaded_at', { ascending: false });
   if (!currentLead || currentLead.id !== prospectId) return; // detail view moved on while this was in flight
   if (error) { list.innerHTML = `<div class="doc-empty">Couldn't load documents.</div>`; return; }
-  list.innerHTML = renderGroupedDocuments(data || []);
   leadDocRows = data || [];
+  list.innerHTML = renderGroupedDocuments(leadDocRows);
+  renderPhotoArea(leadDocRows);
+  document.getElementById('docs-count').textContent = leadDocRows.length ? `${leadDocRows.length} file${leadDocRows.length === 1 ? '' : 's'}` : '';
   refreshPaperwork();
   renderHandover();
 }
@@ -5190,24 +5464,134 @@ function toggleDeletedLeadDocs() {
   if (list.dataset.loaded !== 'true') { list.dataset.loaded = 'true'; loadDeletedLeadDocuments(currentLead.id); }
 }
 
-document.getElementById('doc-upload-btn').addEventListener('click', async () => {
+/* ── Section bar (Greg 2026-12-08, agreed mock-up 4 Dec): the lead page's
+   sections as a bar under the header that stays visible while scrolling.
+   Click a name to jump there; the section you're in is highlighted. Counts
+   come from each section's own heading, so they never disagree. ── */
+const SECBAR_ITEMS = [
+  { sel: '.sec-activity', label: 'Activity', count: 'activity-count' },
+  { sel: '.sec-quotes', label: 'Quotes', count: 'quotes-count' },
+  { sel: '#costs-sec', label: 'Final costs' },
+  { sel: '.sec-docs', label: 'Documents', count: 'docs-count' },
+  { sel: '#install-sec', label: 'Install', note: 'ic-progress' },
+  { sel: '#handover-sec', label: 'Handover', note: 'ho-progress' },
+  { sel: '#complaints-sec', label: 'Complaints', count: 'complaints-count' },
+];
+let secBarOn = null;
+function secBarSections() {
+  const view = document.getElementById('detail-view');
+  return SECBAR_ITEMS.map(it => ({ it, el: view.querySelector(it.sel) }))
+    .filter(x => x.el && x.el.offsetParent !== null);
+}
+function renderSecBar() {
+  const bar = document.getElementById('lead-secbar');
+  if (!bar || document.getElementById('detail-view').style.display === 'none') return;
+  const html = secBarSections().map(({ it, el }, i) => {
+    const countText = it.count ? (document.getElementById(it.count)?.textContent || '') : '';
+    const n = (countText.match(/\d+/) || [''])[0];
+    const note = it.note ? (document.getElementById(it.note)?.textContent || '').trim() : '';
+    const cs = getComputedStyle(el);
+    return `<button type="button" data-sb="${i}" class="${secBarOn === it.sel ? 'on' : ''}" title="${escapeHtml(note || countText)}"
+      style="--sec-color:${cs.getPropertyValue('--sec-color')};--sec-soft:${cs.getPropertyValue('--sec-soft')}">
+      <span class="sb-dot"></span>${it.label}${n ? ` <span class="sb-n">${n}</span>` : ''}</button>`;
+  }).join('');
+  if (bar.innerHTML !== html) bar.innerHTML = html;
+}
+function placeSecBar() {
+  const bar = document.getElementById('lead-secbar'), head = document.querySelector('.lead-head'), nav = document.getElementById('top-nav');
+  if (!bar || !head) return;
+  const navH = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
+  const headH = getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0;
+  bar.style.top = (navH + headH) + 'px';
+  document.getElementById('detail-view').style.setProperty('--secbar-offset', (navH + headH + bar.offsetHeight + 10) + 'px');
+}
+document.getElementById('lead-secbar').addEventListener('click', e => {
+  const b = e.target.closest('[data-sb]');
+  if (!b) return;
+  const target = secBarSections()[Number(b.dataset.sb)];
+  if (!target) return;
+  secBarOn = target.it.sel;
+  target.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderSecBar();
+});
+let secBarRaf = 0;
+window.addEventListener('scroll', () => {
+  if (secBarRaf || document.getElementById('detail-view').style.display === 'none') return;
+  secBarRaf = requestAnimationFrame(() => {
+    secBarRaf = 0;
+    const line = parseFloat(getComputedStyle(document.getElementById('detail-view')).getPropertyValue('--secbar-offset')) || 160;
+    // The section whose top most recently passed under the bar.
+    let best = null, bestTop = -Infinity;
+    secBarSections().forEach(({ it, el }) => {
+      const t = el.getBoundingClientRect().top;
+      if (t <= line + 4 && t > bestTop) { best = it.sel; bestTop = t; }
+    });
+    if (best !== secBarOn) { secBarOn = best; renderSecBar(); }
+  });
+}, { passive: true });
+window.addEventListener('resize', () => { placeSecBar(); renderSecBar(); });
+// Counts and shown/hidden sections change as the lead's parts load.
+let secBarTimer = 0;
+new MutationObserver(() => { clearTimeout(secBarTimer); secBarTimer = setTimeout(() => { placeSecBar(); renderSecBar(); }, 120); })
+  .observe(document.querySelector('#detail-view .zones'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
+if (window.ResizeObserver) new ResizeObserver(() => placeSecBar()).observe(document.querySelector('.lead-head'));
+
+// "+ Add documents" (Greg 2026-12-08): one pop-up, folder chosen once for
+// the batch. Files can also be dropped on the Documents section, or (on a
+// phone) taken with the camera straight into the chosen folder.
+function openAddDocuments(files) {
+  if (!currentLead) return;
+  const st = document.getElementById('doc-upload-status');
+  st.textContent = ''; st.classList.remove('error');
+  const input = document.getElementById('doc-file-input');
+  input.value = '';
+  if (files?.length) {
+    try { const dt = new DataTransfer(); [...files].forEach(f => dt.items.add(f)); input.files = dt.files; } catch (e) { /* old browser: pick again */ }
+    st.textContent = `${files.length} file${files.length === 1 ? '' : 's'} ready. Choose the folder, then Upload.`;
+  }
+  document.getElementById('da-modal-overlay').classList.add('open');
+}
+function closeAddDocuments() { document.getElementById('da-modal-overlay').classList.remove('open'); }
+document.getElementById('doc-add-btn').addEventListener('click', () => openAddDocuments());
+document.getElementById('da-close-btn').addEventListener('click', closeAddDocuments);
+document.getElementById('da-cancel').addEventListener('click', closeAddDocuments);
+document.getElementById('da-modal-overlay').addEventListener('click', e => { if (e.target.id === 'da-modal-overlay') closeAddDocuments(); });
+async function uploadToChosenFolder(fileInput) {
   if (!currentLead) return;
   const prospectId = currentLead.id;
   const catSel = document.getElementById('doc-category-select');
   const statusEl = document.getElementById('doc-upload-status');
   if (!catSel.value) {
-    statusEl.textContent = 'Choose what type of document it is first.';
+    statusEl.textContent = 'Choose the folder first.';
     statusEl.classList.add('error');
     catSel.focus();
     return;
   }
-  await uploadDocuments({
+  const ok = await uploadDocuments({
     prospectId,
     category: catSel.value,
-    fileInput: document.getElementById('doc-file-input'),
-    statusEl: document.getElementById('doc-upload-status'),
+    fileInput,
+    statusEl,
     btn: document.getElementById('doc-upload-btn'),
     reload: () => loadLeadDocuments(prospectId),
+  });
+  if (ok && fileInput.id === 'doc-file-input') setTimeout(closeAddDocuments, 600);
+}
+document.getElementById('doc-upload-btn').addEventListener('click', () => uploadToChosenFolder(document.getElementById('doc-file-input')));
+document.getElementById('da-camera-btn').addEventListener('click', () => {
+  const catSel = document.getElementById('doc-category-select');
+  if (!catSel.value) { const st = document.getElementById('doc-upload-status'); st.textContent = 'Choose the folder first.'; st.classList.add('error'); catSel.focus(); return; }
+  document.getElementById('doc-camera-input').click();
+});
+document.getElementById('doc-camera-input').addEventListener('change', e => { if (e.target.files.length) uploadToChosenFolder(e.target); });
+[['da-drop', false], ['docs-drop', true]].forEach(([id, opensModal]) => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('over'); } });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault(); el.classList.remove('over');
+    openAddDocuments(e.dataTransfer.files);
   });
 });
 
@@ -5332,7 +5716,7 @@ async function showViewedDoc() {
   const kind = docKind(doc.file_name);
   document.getElementById('dv-name').textContent = doc.file_name;
   document.getElementById('dv-meta').textContent =
-    [DOC_CATEGORY_LABEL[doc.category], doc.uploaded_by, formatShortDate(doc.uploaded_at)].filter(Boolean).join(' · ');
+    [doc.caption, DOC_CATEGORY_LABEL[doc.category], doc.uploaded_by, formatShortDate(doc.uploaded_at)].filter(Boolean).join(' · ');
   document.getElementById('dv-count').textContent = docViewer.list.length > 1 ? `${docViewer.idx + 1} of ${docViewer.list.length}` : '';
   document.getElementById('dv-prev').disabled = docViewer.idx === 0;
   document.getElementById('dv-next').disabled = docViewer.idx === docViewer.list.length - 1;
