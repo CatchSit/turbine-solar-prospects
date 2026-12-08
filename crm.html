@@ -2082,7 +2082,10 @@ function calSurveyCardHtml(d, dateKey, todayKey) {
     <div class="bc-meta">${meta}</div>
     ${flag}
   </button>`;
-  return stillBooked && canEditLead(d)
+  // Cancel any survey still on the calendar (Greg 2026-12-08), even when
+  // something else (e.g. a meeting) was logged after it; not once it's done.
+  const surveyDone = !stillBooked && typeof stage === 'number' && stage >= 3;
+  return !surveyDone && (stillBooked || dateKey >= todayKey) && canEditLead(d)
     ? `<div class="cal-mtg">${card}<button type="button" class="cal-cancel" data-cancel-survey="${escapeHtml(d.id)}">✕ Cancel survey</button></div>`
     : card;
 }
@@ -2121,7 +2124,7 @@ function calMeetingCardHtml(d, dateKey, todayKey) {
     <div class="bc-meta">${meta}</div>
     ${flag}
   </button>`;
-  return stillBooked && canEditLead(d)
+  return (stillBooked || dateKey >= todayKey) && canEditLead(d)
     ? `<div class="cal-mtg">${card}<button type="button" class="cal-cancel" data-cancel-meeting="${escapeHtml(d.id)}">✕ Cancel meeting</button></div>`
     : card;
 }
@@ -2572,6 +2575,10 @@ async function loadActivity(prospectId) {
     // Meetings with a "Meeting cancelled" logged after them (2026-12-04).
     cancelled: new Set(contacts.filter(c => c.outcome === 'Meeting Booked' && contacts.some(x => x.outcome === 'Meeting Cancelled' && x.contacted_at > c.contacted_at)).map(c => c.id)),
     surveyLatestId: contacts.find(c => c.outcome === 'Survey Booked')?.id || null,   // "Cancel survey" (2026-12-07)
+    // The newest booking not cancelled since (Greg 2026-12-08): it can be
+    // cancelled even when something else was logged after it.
+    meetingOpenId: (c => c?.outcome === 'Meeting Booked' ? c.id : null)(contacts.find(c => ['Meeting Booked', 'Meeting Cancelled'].includes(c.outcome))),
+    surveyOpenId: (c => c?.outcome === 'Survey Booked' ? c.id : null)(contacts.find(c => ['Survey Booked', 'Survey Cancelled'].includes(c.outcome))),
   };
   const items = [
     ...contacts.map(c => ({ at: c.contacted_at, html: contactItemHtml(c) })),
@@ -2631,16 +2638,24 @@ const XM_KINDS = {
     sub: 'Takes the survey off the calendar. The lead stays open, so you can rebook it.' },
 };
 let xmKind = XM_KINDS.meeting;
+let xmBooking = null;
 async function openCancelMeeting(leadId, kindKey = 'meeting') {
   const lead = allLeads.find(l => l.id === leadId) || (currentLead?.id === leadId ? currentLead : null);
   if (!lead) return;
   const k = XM_KINDS[kindKey] || XM_KINDS.meeting;
   if (!canEditLead(lead)) { alert(`Only the person this lead is assigned to, or a manager, can cancel its ${k.word}.`); return; }
-  const { data, error } = await db.from('prospect_contacts').select('id, follow_up_date, appointment_time, meeting_kind')
-    .eq('prospect_id', leadId).eq('outcome', k.booked).is('deleted_at', null)
-    .order('contacted_at', { ascending: false }).limit(1);
-  if (error) { alert(`Couldn't load the ${k.word}. Refresh and try again.`); return; }
+  const [{ data, error }, latest] = await Promise.all([
+    db.from('prospect_contacts').select('id, follow_up_date, appointment_time, meeting_kind, contacted_at')
+      .eq('prospect_id', leadId).eq('outcome', k.booked).is('deleted_at', null)
+      .order('contacted_at', { ascending: false }).limit(1),
+    db.from('prospect_contacts').select('id').eq('prospect_id', leadId).is('deleted_at', null)
+      .order('contacted_at', { ascending: false }).limit(1),
+  ]);
+  if (error || latest.error) { alert(`Couldn't load the ${k.word}. Refresh and try again.`); return; }
   const m = data?.[0];
+  // Something logged after the booking (Greg 2026-12-08): cancel it without
+  // changing the lead's status (see the submit handler).
+  xmBooking = m ? { contacted_at: m.contacted_at, isLatest: latest.data?.[0]?.id === m.id } : null;
   xmLeadId = leadId;
   xmKind = k;
   const day = m?.follow_up_date ? new Date(m.follow_up_date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : '';
@@ -2669,17 +2684,37 @@ document.getElementById('xm-submit').addEventListener('click', async () => {
   const extra = document.getElementById('xm-notes').value.trim();
   const btn = document.getElementById('xm-submit');
   btn.disabled = true; btn.textContent = 'Saving…';
+  // When something was logged after the booking (Greg 2026-12-08), the
+  // cancellation is filed straight after the booking, so it takes the booking
+  // off the calendar but the lead's status (its newest entry) stays as it is.
+  // The note records when it was really cancelled.
+  const behind = xmBooking && !xmBooking.isLatest;
+  const name = currentUser ? getUserName(currentUser) : '';
+  const stamp = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const note = extra ? `${reason}. ${extra}` : reason;
   const { data: inserted, error } = await db.from('prospect_contacts').insert([{
     prospect_id: leadId,
-    employee: currentUser ? getUserName(currentUser) : '',
+    employee: name,
     employee_email: currentUser?.email || null,
     outcome: k.cancelled,
-    notes: extra ? `${reason}. ${extra}` : reason,
+    notes: behind ? `Cancelled on ${stamp}${name ? ' by ' + name : ''}. ${note}` : note,
+    ...(behind ? { contacted_at: new Date(Date.parse(xmBooking.contacted_at) + 1).toISOString() } : {}),
   }]).select('id, outcome, contacted_at, follow_up_date, appointment_time, install_end_date, meeting_kind').single();
   btn.disabled = false; btn.textContent = `Cancel ${k.word}`;
   if (error) { alert('Failed to save: ' + error.message); return; }
   closeCancelMeeting();
   const row = allLeads.find(l => l.id === leadId);
+  if (behind) {
+    calStale();
+    renderLeadsTable();
+    if (currentLead && currentLead.id === leadId) loadActivity(leadId);
+    if (k === XM_KINDS.meeting) {
+      document.querySelectorAll('#mtg-pops .mtg-pop').forEach(p => { if (p.querySelector(`[data-mtg-lead="${CSS.escape(leadId)}"]`)) p.remove(); });
+      checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
+    }
+    showToast(`${k.word[0].toUpperCase() + k.word.slice(1)} cancelled for ${row?.customer_name || currentLead?.customer_name || 'the lead'}. The lead's status hasn't changed.`);
+    return;
+  }
   if (row) { row.latest_outcome = k.cancelled; row.latest_contact = inserted; applyListDate(row, inserted); bumpActivity(row, inserted.contacted_at); }
   calStale();
   renderSidebarFilters();
@@ -2872,15 +2907,17 @@ function waMeetingButton(c) {
 // on the newest Meeting Booked entry, once per entry. Set by loadActivity.
 let mcState = { latestId: null, sent: new Set(), cancelled: new Set() };
 // "Cancel meeting" on the newest Meeting Booked, while it's still the lead's status.
+// Booked entries whose date has passed and the lead moved on aren't offered (Greg 2026-12-08).
+const bookingStillAhead = (c, booked) => currentLead.latest_outcome === booked || !c.follow_up_date || c.follow_up_date >= calDayKey(new Date());
 function cancelMeetingHtml(c) {
-  if (c.outcome !== 'Meeting Booked' || c.id !== mcState.latestId || !currentLead) return '';
-  if (currentLead.latest_outcome !== 'Meeting Booked' || !canEditLead(currentLead)) return '';
+  if (c.outcome !== 'Meeting Booked' || c.id !== mcState.meetingOpenId || !currentLead) return '';
+  if (!bookingStillAhead(c, 'Meeting Booked') || !canEditLead(currentLead)) return '';
   return `<button type="button" class="xm-btn" data-xm="${escapeHtml(currentLead.id)}">✕ Cancel meeting</button>`;
 }
 // "Cancel survey" on the newest Survey Booked, while it's still the lead's status (2026-12-07).
 function cancelSurveyHtml(c) {
-  if (c.outcome !== 'Survey Booked' || c.id !== mcState.surveyLatestId || !currentLead) return '';
-  if (currentLead.latest_outcome !== 'Survey Booked' || !canEditLead(currentLead)) return '';
+  if (c.outcome !== 'Survey Booked' || c.id !== mcState.surveyOpenId || !currentLead) return '';
+  if (!bookingStillAhead(c, 'Survey Booked') || !canEditLead(currentLead)) return '';
   return `<button type="button" class="xm-btn" data-xm="${escapeHtml(currentLead.id)}" data-xm-kind="survey">✕ Cancel survey</button>`;
 }
 function meetingConfirmHtml(c) {
