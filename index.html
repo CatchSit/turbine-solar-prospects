@@ -1261,7 +1261,7 @@ function buildPopup(d) {
       <div class="popup-facts">${addr}${contactInfo}${facts}</div>
       ${assignRow}
       <div class="enrich-panel" id="enrich-panel-${escapeHtml(d.id)}">
-        <button class="enrich-toggle-btn" type="button" onclick="toggleEnrichPanel(${escapeHtml(JSON.stringify(d.id))})">🔍 Find more info</button>
+        <button class="enrich-toggle-btn" type="button" onclick="toggleEnrichPanel(${escapeHtml(JSON.stringify(d.id))})">🔍 Find contact details</button>
         <div class="enrich-options" style="display:none"></div>
       </div>
       <div class="popup-tabs">
@@ -1295,32 +1295,46 @@ function switchPopupTab(btn, tab) {
   popup.querySelectorAll('.popup-tab-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
 }
 
-/* ── Contact enrichment (Apollo/Hunter, manual per-prospect) ─────────── */
-// Self-imposed monthly budgets — must match MONTHLY_CAPS in
-// supabase/functions/contact-enrichment/index.ts (the actual enforcement
-// lives server-side; this copy is only for the "N left" labels shown here
-// before a rep picks a provider).
-const ENRICH_CAPS = { apollo: 50, hunter: 50 };
-const ENRICH_API_NAMES = { apollo: 'apollo_search', hunter: 'hunter_search' };
+/* ── Contact enrichment (Lusha; Apollo/Hunter kept but hidden) ─────── */
+// Lusha added 2026-12-08 (migration 097). The real limits are enforced in
+// supabase/functions/contact-enrichment/index.ts; this only shows what's left.
+// Lusha is counted in credits (about 1 per email, 5 per phone) against
+// app_settings.lusha_monthly_credits; app_settings.lusha_enabled = 'false'
+// hides the button. Apollo/Hunter have no API keys (parked), so they're hidden.
+const ENRICH_SHOWN = ['lusha'];
+const ENRICH_LABEL = { apollo: 'Apollo', hunter: 'Hunter', lusha: 'Lusha' };
+const ENRICH_CAPS = { apollo: 50, hunter: 50, lusha: 40 };
+const ENRICH_API_NAMES = { apollo: 'apollo_search', hunter: 'hunter_search', lusha: 'lusha_credits' };
 
 async function fetchEnrichRemaining() {
   const period = new Date().toISOString().slice(0, 7); // 'YYYY-MM', matches the Edge Function's UTC-based currentPeriod()
-  const { data, error } = await window.db
-    .from('api_usage')
-    .select('api_name, request_count')
-    .in('api_name', Object.values(ENRICH_API_NAMES))
-    .eq('period', period);
-  const used = { apollo: 0, hunter: 0 };
-  if (!error && data) {
-    data.forEach(row => {
-      const provider = Object.keys(ENRICH_API_NAMES).find(p => ENRICH_API_NAMES[p] === row.api_name);
-      if (provider) used[provider] = row.request_count;
-    });
-  }
-  return {
-    apollo: Math.max(0, ENRICH_CAPS.apollo - used.apollo),
-    hunter: Math.max(0, ENRICH_CAPS.hunter - used.hunter),
-  };
+  const [usage, settings] = await Promise.all([
+    window.db.from('api_usage').select('api_name, request_count')
+      .in('api_name', Object.values(ENRICH_API_NAMES)).eq('period', period),
+    window.db.from('app_settings').select('key, value').in('key', ['lusha_enabled', 'lusha_monthly_credits']),
+  ]);
+  const set = Object.fromEntries((settings.data || []).map(r => [r.key, r.value]));
+  const caps = { ...ENRICH_CAPS, lusha: Number(set.lusha_monthly_credits) || ENRICH_CAPS.lusha };
+  const used = { apollo: 0, hunter: 0, lusha: 0 };
+  (usage.data || []).forEach(row => {
+    const provider = Object.keys(ENRICH_API_NAMES).find(p => ENRICH_API_NAMES[p] === row.api_name);
+    if (provider) used[provider] = row.request_count;
+  });
+  const left = Object.fromEntries(Object.keys(caps).map(p => [p, Math.max(0, caps[p] - used[p])]));
+  return { left, off: { lusha: set.lusha_enabled === 'false' } };
+}
+
+function enrichButtonsHtml(id, remaining) {
+  const shown = ENRICH_SHOWN.filter(p => !remaining.off[p]);
+  if (!shown.length) return '<div class="enrich-result">Contact lookups are switched off.</div>';
+  return shown.map(p => {
+    const n = remaining.left[p];
+    const empty = p === 'lusha' ? n < 2 : n <= 0;
+    const sub = p === 'lusha'
+      ? `${n} credit${n === 1 ? '' : 's'} left this month${!empty && n < 6 ? ' (email only)' : ''}`
+      : `${n} left this month`;
+    return `<button class="enrich-provider-btn" type="button" ${empty ? 'disabled' : ''} onclick="runEnrichment(${escapeHtml(JSON.stringify(id))}, '${p}')">Find contact (${ENRICH_LABEL[p]})<span class="enrich-remaining">${sub}</span></button>`;
+  }).join('');
 }
 
 async function toggleEnrichPanel(id) {
@@ -1333,17 +1347,14 @@ async function toggleEnrichPanel(id) {
     return;
   }
   options.style.display = 'flex';
-  options.innerHTML = `<div class="enrich-result">Checking remaining searches…</div>`;
+  options.innerHTML = `<div class="enrich-result">Checking remaining credits…</div>`;
   const remaining = await fetchEnrichRemaining();
   // The panel may have closed (or a different one opened) while that fetch was in flight.
   const stillOpen = document.getElementById(`enrich-panel-${id}`)?.querySelector('.enrich-options');
   if (!stillOpen || stillOpen.style.display === 'none') return;
   stillOpen.innerHTML = `
-    <div class="enrich-provider-row">
-      <button class="enrich-provider-btn" type="button" ${remaining.apollo <= 0 ? 'disabled' : ''} onclick="runEnrichment(${escapeHtml(JSON.stringify(id))}, 'apollo')">Apollo<span class="enrich-remaining">${remaining.apollo} left this month</span></button>
-      <button class="enrich-provider-btn" type="button" ${remaining.hunter <= 0 ? 'disabled' : ''} onclick="runEnrichment(${escapeHtml(JSON.stringify(id))}, 'hunter')">Hunter<span class="enrich-remaining">${remaining.hunter} left this month</span></button>
-    </div>
-    <div class="enrich-result"></div>`;
+    <div class="enrich-provider-row">${enrichButtonsHtml(id, remaining)}</div>
+    <div class="enrich-result">Looks up the director (or the lead's named contact) at this company. A phone uses 5 credits, an email 1. Nothing is charged if no one is found.</div>`;
 }
 
 async function runEnrichment(id, provider) {
@@ -1351,9 +1362,10 @@ async function runEnrichment(id, provider) {
   if (!panel) return;
   const options = panel.querySelector('.enrich-options');
   const resultEl = options.querySelector('.enrich-result');
+  const label = ENRICH_LABEL[provider] || provider;
   options.querySelectorAll('.enrich-provider-btn').forEach(b => b.disabled = true);
   resultEl.classList.remove('enrich-error');
-  resultEl.textContent = `Searching ${provider === 'apollo' ? 'Apollo' : 'Hunter'}…`;
+  resultEl.textContent = `Searching ${label}…`;
 
   try {
     const { data, error } = await window.db.functions.invoke('contact-enrichment', { body: { prospect_id: id, provider } });
@@ -1362,13 +1374,13 @@ async function runEnrichment(id, provider) {
       try {
         const body = await error.context.clone().json();
         if (body?.error) message = body.error;
-      } catch { /* response body wasn't JSON — fall back to error.message */ }
+      } catch { /* response body wasn't JSON, fall back to error.message */ }
       resultEl.classList.add('enrich-error');
       resultEl.textContent = message;
       options.querySelectorAll('.enrich-provider-btn').forEach(b => b.disabled = false);
       return;
     }
-    if (data?.error) {
+    if (data?.error && data.status !== 'error') {
       resultEl.classList.add('enrich-error');
       resultEl.textContent = data.error;
       options.querySelectorAll('.enrich-provider-btn').forEach(b => b.disabled = false);
@@ -1377,25 +1389,32 @@ async function runEnrichment(id, provider) {
 
     const who = [data.target_name, data.target_company].filter(Boolean).join(' · ');
     if (data.status === 'found') {
-      resultEl.textContent = `Found via ${provider === 'apollo' ? 'Apollo' : 'Hunter'} (${who}): ${[data.email, data.phone].filter(Boolean).join(' · ')}`;
+      const bits = [];
+      if (data.job_title) bits.push(escapeHtml(data.job_title));
+      if (data.phone) bits.push(`📞 ${escapeHtml(data.phone)}${data.phone_type ? ` (${escapeHtml(data.phone_type)})` : ''}`);
+      if (data.email) bits.push(`✉ ${escapeHtml(data.email)}`);
+      resultEl.innerHTML = `<b>Found via ${escapeHtml(label)}${data.cached ? ' (already looked up, no charge)' : ''}</b>: ${escapeHtml(who)}<br>${bits.join(' · ')}`
+        + (data.do_not_call ? `<br><span style="color:var(--alert)">⚠ This number is on a do-not-call list, so it hasn't been saved to the lead. Don't cold call it.</span>` : '')
+        + (data.phones_skipped ? '<br>Not enough credits left this month for a phone number, so only the email was looked up.' : '');
       const marker = allMarkers.find(m => m._d.id === id);
       if (marker) {
         if (data.email && !marker._d.contact_email) marker._d.contact_email = data.email;
-        if (data.phone && !marker._d.contact_phone) marker._d.contact_phone = data.phone;
+        if (data.phone && !data.do_not_call && !marker._d.contact_phone) marker._d.contact_phone = data.phone;
         const infoEl = document.getElementById(`contact-info-${id}`);
         if (infoEl) infoEl.innerHTML = contactInfoHtml(marker._d);
       }
+    } else if (data.status === 'error') {
+      resultEl.classList.add('enrich-error');
+      resultEl.textContent = `${label} search failed: ${data.error || 'unknown error'}`;
     } else {
-      resultEl.textContent = `No email/phone found via ${provider === 'apollo' ? 'Apollo' : 'Hunter'}${who ? ` (searched: ${who})` : ''}.`;
+      resultEl.textContent = `No email or phone found via ${label}${who ? ` (searched: ${who})` : ''}.`;
     }
-    // Refresh the "N left" counts now that this search has been spent.
+    // Refresh the "left" counts now that this search has been spent.
     const remaining = await fetchEnrichRemaining();
-    options.querySelector(`.enrich-provider-row`).innerHTML = `
-      <button class="enrich-provider-btn" type="button" ${remaining.apollo <= 0 ? 'disabled' : ''} onclick="runEnrichment(${escapeHtml(JSON.stringify(id))}, 'apollo')">Apollo<span class="enrich-remaining">${remaining.apollo} left this month</span></button>
-      <button class="enrich-provider-btn" type="button" ${remaining.hunter <= 0 ? 'disabled' : ''} onclick="runEnrichment(${escapeHtml(JSON.stringify(id))}, 'hunter')">Hunter<span class="enrich-remaining">${remaining.hunter} left this month</span></button>`;
+    options.querySelector('.enrich-provider-row').innerHTML = enrichButtonsHtml(id, remaining);
   } catch (e) {
     resultEl.classList.add('enrich-error');
-    resultEl.textContent = 'Search failed — try again.';
+    resultEl.textContent = 'Search failed. Try again.';
     options.querySelectorAll('.enrich-provider-btn').forEach(b => b.disabled = false);
     console.error(e);
   }
