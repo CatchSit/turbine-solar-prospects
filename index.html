@@ -1391,10 +1391,15 @@ async function runEnrichment(id, provider) {
     if (data.status === 'found') {
       const bits = [];
       if (data.job_title) bits.push(escapeHtml(data.job_title));
-      if (data.phone) bits.push(`📞 ${escapeHtml(data.phone)}${data.phone_type ? ` (${escapeHtml(data.phone_type)})` : ''}`);
+      // Lusha (098) sends every number it has; older replies only the one.
+      const phoneList = Array.isArray(data.phones) && data.phones.length
+        ? data.phones
+        : (data.phone ? [{ number: data.phone, type: data.phone_type, doNotCall: !!data.do_not_call }] : []);
+      phoneList.forEach(ph => bits.push(`📞 ${escapeHtml(ph.number)}${ph.type ? ` (${escapeHtml(ph.type)})` : ''}`
+        + (ph.doNotCall ? ' <span style="color:var(--alert)">do-not-call</span>' : '')));
       if (data.email) bits.push(`✉ ${escapeHtml(data.email)}`);
       resultEl.innerHTML = `<b>Found via ${escapeHtml(label)}${data.cached ? ' (already looked up, no charge)' : ''}</b>: ${escapeHtml(who)}<br>${bits.join(' · ')}`
-        + (data.do_not_call ? `<br><span style="color:var(--alert)">⚠ This number is on a do-not-call list, so it hasn't been saved to the lead. Don't cold call it.</span>` : '')
+        + (phoneList.some(ph => ph.doNotCall) ? `<br><span style="color:var(--alert)">⚠ Lusha flags ${phoneList.filter(ph => ph.doNotCall).length > 1 ? 'these numbers' : 'a number'} as do-not-call. Flagged numbers aren't saved to the lead. Don't cold call them.</span>` : '')
         + (data.phones_skipped ? '<br>Not enough credits left this month for a phone number, so only the email was looked up.' : '');
       const marker = allMarkers.find(m => m._d.id === id);
       if (marker) {

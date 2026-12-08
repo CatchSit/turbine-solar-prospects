@@ -113,6 +113,9 @@ type EnrichResult = {
   email: string | null; phone: string | null
   jobTitle?: string | null; phoneType?: string | null; doNotCall?: boolean | null
   credits?: number | null; foundCompany?: string | null
+  // Lusha only: every phone returned, plus the raw list as Lusha sent it (098).
+  phones?: { number: string; type: string | null; doNotCall: boolean }[] | null
+  rawPhones?: unknown[] | null
 }
 
 // Lusha v3 search-and-enrich (v2 /person was retired 30 Nov 2026). Matches
@@ -143,12 +146,21 @@ async function searchLusha(firstName: string, lastName: string, company: string 
   // deno-lint-ignore no-explicit-any
   const phoneList = (r.phones ?? []) as any[]
   const rank = (t: string) => ({ mobile: 0, direct: 1, work: 2 } as Record<string, number>)[String(t || '').toLowerCase()] ?? 3
-  const phone = [...phoneList].sort((a, b) => rank(a.type) - rank(b.type))[0] ?? null
+  // Do-not-call ONLY when Lusha's doNotCall is a real boolean true (Greg
+  // 2026-12-08): text, numbers or a missing field never count as a flag.
+  const phones = phoneList
+    .filter(p => p && p.number)
+    .map(p => ({ number: String(p.number), type: p.type ? String(p.type) : null, doNotCall: p.doNotCall === true }))
+    .sort((a, b) => rank(a.type ?? '') - rank(b.type ?? ''))
+  // The main number: best-ranked one that isn't flagged, else the best flagged one.
+  const phone = phones.find(p => !p.doNotCall) ?? phones[0] ?? null
   return {
     email: emails.find(e => String(e.type).toLowerCase() === 'work')?.email ?? emails[0]?.email ?? null,
     phone: phone?.number ?? null,
     phoneType: phone?.type ?? null,
-    doNotCall: phone ? !!phone.doNotCall : null,
+    doNotCall: phone ? phone.doNotCall : null,
+    phones,
+    rawPhones: phoneList,
     jobTitle: r.jobTitle?.title ?? null,
     foundCompany: r.company?.name ?? null,
     credits,
@@ -306,13 +318,19 @@ Deno.serve(async (req) => {
   // Lusha: never pay twice for the same person on the same lead.
   if (provider === 'lusha') {
     const { data: prev } = await db.from('contact_enrichment_log')
-      .select('found_email, found_phone, found_job_title, found_phone_type, phone_do_not_call')
+      .select('found_email, found_phone, found_job_title, found_phone_type, phone_do_not_call, lusha_phones')
       .eq('prospect_id', prospect_id).eq('provider', 'lusha').eq('status', 'found').eq('target_name', targetName)
+      // Rows from before 098 have no phone list and may carry a misread
+      // do-not-call flag, so they aren't reused: that lookup runs fresh once.
+      .not('lusha_phones', 'is', null)
       .order('requested_at', { ascending: false }).limit(1)
     if (prev?.[0]) {
       const p = prev[0]
+      // deno-lint-ignore no-explicit-any
+      const phones = ((p.lusha_phones ?? []) as any[]).filter(x => x && x.number)
+        .map(x => ({ number: String(x.number), type: x.type ? String(x.type) : null, doNotCall: x.doNotCall === true }))
       return jsonResponse({ provider, status: 'found', cached: true, email: p.found_email, phone: p.found_phone,
-        job_title: p.found_job_title, phone_type: p.found_phone_type, do_not_call: p.phone_do_not_call,
+        job_title: p.found_job_title, phone_type: p.found_phone_type, do_not_call: p.phone_do_not_call, phones,
         target_name: targetName, target_company: targetCompany }, 200)
     }
   }
@@ -380,6 +398,7 @@ Deno.serve(async (req) => {
       found_phone_type: result.phoneType ?? null,
       phone_do_not_call: result.doNotCall ?? null,
       credits_charged: spent,
+      lusha_phones: result.rawPhones ?? null,
     } : {}),
   })
 
@@ -403,6 +422,7 @@ Deno.serve(async (req) => {
     job_title: result.jobTitle ?? null,
     phone_type: result.phoneType ?? null,
     do_not_call: result.doNotCall ?? null,
+    phones: result.phones ?? null,
     phones_skipped: provider === 'lusha' && !lushaPhones,
     used: used + spent,
     cap,
