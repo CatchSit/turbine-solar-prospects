@@ -669,6 +669,201 @@ tbody tr:hover { background: var(--surface2); }
   #ih-send-btn, .doc-remove-link, .doc-cat-move,
   .row-action-link, .email-due-actions, [id^="qo-save-"], [id^="qo-cancel-"], .qo-detail-row .btn-secondary) { display: none !important; }
 #detail-view.lead-readonly :is(#install-unlocked, .qo-detail-row, #ho-unlocked) :is(input:not(.doc-file-input), select, textarea) { pointer-events: none; opacity: .7; }
+
+/* ── Phones (Greg 2026-11-30: "optimise the CRM for mobile"). Everything
+   below only applies at 760px wide or less, so desktop is unchanged. ── */
+#filters-btn, .sidebar-phone-head, .sidebar-phone-foot { display: none; }
+.sidebar-phone-head + h4 { margin-top: 0; }
+@media (max-width: 760px) {
+  /* Bigger text in form fields so iOS doesn't zoom in on tap */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; }
+  .btn-primary, .btn-secondary, .btn-blue, .btn-ghost, .log-contact-btn, .doc-upload-btn, #back-btn { min-height: 42px; }
+
+  /* Top bar: brand on the left, links scroll sideways in their own strip */
+  #top-nav { height: auto; min-height: 52px; padding: 8px 12px; gap: 10px; }
+  #top-nav > div:first-child { flex-shrink: 0; white-space: nowrap; }
+  .nav-brand-sub { display: none; }
+  .nav-right { min-width: 0; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .nav-right::-webkit-scrollbar { display: none; }
+  .nav-link, #sign-out-btn { white-space: nowrap; padding: 9px 11px; flex-shrink: 0; }
+  #wrap { padding: 12px; }
+  #live-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+
+  /* Leads: filters open full screen from the Filters button */
+  .leads-layout { display: block; }
+  .leads-sidebar { display: none; }
+  body.filters-open { overflow: hidden; }
+  body.filters-open .leads-sidebar { display: block; position: fixed; inset: 0; z-index: 2100; width: auto; max-height: none; border: 0; border-radius: 0; padding: 0 16px; overflow-y: auto; }
+  .sidebar-phone-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 12px 0; margin-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 16px; }
+  .sidebar-phone-head .modal-close { font-size: 20px; padding: 6px 12px; }
+  .leads-sidebar h4, .leads-sidebar h4:first-child { margin: 18px 0 6px; }
+  .sidebar-chip { padding: 11px 8px; font-size: 15px; }
+  .sidebar-chip-count { font-size: 13px; }
+  .sidebar-reset-btn { font-size: 14px; padding: 10px 0; }
+  .sidebar-phone-foot { display: block; position: sticky; bottom: 0; background: var(--surface); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); margin-top: 10px; }
+  .sidebar-phone-foot .btn-primary { width: 100%; min-height: 48px; font-size: 15px; }
+
+  .table-header { flex-direction: column; align-items: stretch; padding: 12px; gap: 10px; }
+  .table-header-tools { justify-content: flex-start; gap: 8px; }
+  .view-toggle { width: 100%; }
+  .view-toggle button { flex: 1; padding: 9px 6px; font-size: 13.5px; }
+  #leads-search { order: -1; width: 100%; max-width: none; padding: 10px 12px; }
+  #filters-btn { display: inline-block; flex: 1; }
+  .sort-by { flex: 1 1 100%; }
+  .sort-by select { flex: 1; }
+  .table-header-tools > button { flex: 1 1 auto; }
+
+  /* Leads table becomes one card per lead. Column order is the <thead>:
+     1 Customer, 2 Type, 3 Origin, 4 Status, 5 Quote, 6 Contact, 7 Address,
+     8 Postcode, 9 Install-hub, 10 Assigned to, 11 Last activity, 12 Added. */
+  #leads-table-scroll { overflow-x: visible; }
+  #leads-table-scroll table, #leads-table-scroll tbody, #leads-table-scroll td { display: block; }
+  #leads-table-scroll thead { display: none; }
+  #leads-table-scroll tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 14px; border-bottom: 1px solid var(--border); }
+  #leads-table-scroll td, #leads-table-scroll td:first-child { padding: 0; border: 0; min-width: 0; font-size: 13px; }
+  #leads-table-scroll td:nth-child(1) { grid-column: 1 / -1; order: 1; font-size: 16px; font-weight: 600; }
+  #leads-table-scroll td:nth-child(4) { grid-column: 1 / -1; order: 2; }
+  #leads-table-scroll td:nth-child(2) { order: 3; }
+  #leads-table-scroll td:nth-child(3) { order: 4; }
+  #leads-table-scroll td:nth-child(5) { order: 5; }
+  #leads-table-scroll td:nth-child(10) { order: 6; }
+  #leads-table-scroll td:nth-child(6) { grid-column: 1 / -1; order: 7; }
+  #leads-table-scroll td:nth-child(7) { grid-column: 1 / -1; order: 8; }
+  #leads-table-scroll td:nth-child(8) { order: 9; }
+  #leads-table-scroll td:nth-child(9) { order: 10; }
+  #leads-table-scroll td:nth-child(9):not(:has(.tag)) { display: none; }   /* only show Install-hub once sent */
+  #leads-table-scroll td:nth-child(11) { order: 11; }
+  #leads-table-scroll td:nth-child(12) { order: 12; }
+  #leads-table-scroll td:is(:nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(10), :nth-child(11), :nth-child(12))::before { display: block; font-size: 11px; color: var(--text3); margin-bottom: 1px; }
+  #leads-table-scroll td:nth-child(5)::before { content: "Quote"; }
+  #leads-table-scroll td:nth-child(6)::before { content: "Contact"; }
+  #leads-table-scroll td:nth-child(7)::before { content: "Address"; }
+  #leads-table-scroll td:nth-child(8)::before { content: "Postcode"; }
+  #leads-table-scroll td:nth-child(9)::before { content: "Install-hub"; }
+  #leads-table-scroll td:nth-child(10)::before { content: "Assigned to"; }
+  #leads-table-scroll td:nth-child(11)::before { content: "Last activity"; }
+  #leads-table-scroll td:nth-child(12)::before { content: "Added"; }
+  td.status-cell, td.contact-cell { min-width: 0; }
+
+  /* Stages: swipe between stage columns inside the board */
+  .board { grid-auto-columns: 84%; padding: 12px; scroll-snap-type: x mandatory; scroll-padding: 0 12px; overscroll-behavior-x: contain; }
+  .board-col { scroll-snap-align: start; max-height: calc(100vh - 230px); }
+  .board-card { padding: 11px 12px; }
+
+  /* Calendar: one day under another, days with nothing on are left out */
+  .cal-wrap { padding: 12px; }
+  .cal-nav .cal-range { flex: 1 1 100%; }
+  .cal-nav button { flex: 1; padding: 9px 6px; }
+  .cal-scroll { overflow-x: visible; }
+  .cal-week { grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; margin-bottom: 18px; }
+  .cal-week-label { font-size: 14px; color: var(--text); padding: 4px 0 0; display: flex; align-items: baseline; gap: 8px; }
+  .cal-week-label small { display: inline; font-size: 12px; margin: 0; }
+  .cal-week:not(:has(.board-card)) .cal-week-label::after { content: "Nothing booked"; font-size: 12px; font-weight: 500; color: var(--text3); margin-left: auto; }
+  .cal-day { min-height: 0; padding: 8px; }
+  .cal-day:not(.today):not(:has(.board-card)) { display: none; }
+  .cal-day-h { font-size: 12.5px; }
+  .cal-side .board-col-b { max-height: none; }
+
+  /* Lead page */
+  .lead-head { padding: 12px 14px 0; }
+  .lh-row { gap: 8px; }
+  .lh-name { flex: 1 1 100%; font-size: 19px; order: 1; }
+  #back-btn { order: 0; }
+  .lh-pills { order: 2; }
+  .lh-actions { order: 3; width: 100%; }
+  .lh-actions button { flex: 1; min-height: 44px; font-size: 14px; }
+  .nextstep { gap: 6px 10px; }
+  .ns-text { flex: 1 1 100%; order: -1; }
+  .ns-label { order: -2; }
+  .ns-status { margin-left: 0; }
+  .zones { padding-top: 12px; gap: 12px; }
+  .zone { gap: 12px; }
+  .sec-h { padding: 12px 14px; flex-wrap: wrap; }
+  .sec-b { padding: 12px 14px; }
+  .sec-act { min-height: 36px; }
+  .fields { gap: 12px 20px; }
+  .fields .f { font-size: 14px; }
+  /* Phone and email become big Call / Email buttons */
+  #ld-view a[href^="tel:"], #ld-view a[href^="mailto:"] { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; margin-top: 2px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accentDim); color: var(--accentDk); font-weight: 600; max-width: 100%; }
+  #ld-view a[href^="tel:"]::before { content: "Call\00a0"; font-weight: 500; }
+  #ld-view a[href^="mailto:"]::before { content: "Email\00a0"; font-weight: 500; }
+  .cust-acts { gap: 4px; }
+  .cust-acts #lead-map-link, .cust-acts .sec-act, .cust-acts .btn-link-danger { min-height: 40px; display: inline-flex; align-items: center; padding: 6px 10px; }
+  .wa-btn { min-height: 40px; padding: 8px 14px; font-size: 13.5px; }
+  .wa-btn svg { width: 16px; height: 16px; }
+  .composer .log-contact-btn { width: 100%; }
+  .timeline-scroll { max-height: 70vh; }
+  .email-due-actions > *, .email-sugg-actions > * { min-height: 40px; }
+
+  /* Quote options: one card per option instead of a wide table */
+  .qo-table-wrap { overflow-x: visible; }
+  .qo-table, .qo-table tbody, .qo-table td { display: block; }
+  .qo-table thead { display: none; }
+  .qo-summary-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .qo-summary-row.is-selected-row { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
+  .qo-summary-row td, .qo-summary-row.is-selected-row td:first-child { padding: 0; border: 0; box-shadow: none; }
+  .qo-summary-row:hover td { background: none; }
+  .qo-summary-row td.row-name { grid-column: 1 / -1; font-size: 15px; }
+  .qo-table td.num-col { text-align: left; }
+  .qo-summary-row td.num-col::before { display: block; font-size: 11px; color: var(--text3); font-weight: 500; }
+  .qo-summary-row td:nth-child(2)::before { content: "Cost"; }
+  .qo-summary-row td:nth-child(3)::before { content: "Quote price"; }
+  .qo-summary-row td:nth-child(4)::before { content: "Margin"; }
+  .qo-summary-row td.row-actions { grid-column: 1 / -1; text-align: left; }
+  .qo-summary-row:not(:has(.row-action-link)) td.row-actions { display: none; }
+  .row-action-link { display: inline-block; margin: 0 20px 0 0; padding: 8px 0; font-size: 14px; font-weight: 600; }
+  .qo-detail-row td { padding: 12px 0; }
+  .quote-footer { flex-wrap: wrap; gap: 10px; }
+  .quote-footer > div { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .quote-footer > div button { flex: 1; }
+  .selected-badge { margin-left: 0; }
+
+  /* Documents: name on its own line, actions underneath */
+  .doc-item { flex-wrap: wrap; gap: 6px 12px; }
+  .doc-main { flex: 1 1 100%; }
+  .doc-name { font-size: 13.5px; overflow-wrap: anywhere; }
+  .doc-actions { flex-wrap: wrap; gap: 6px 18px; width: 100%; min-width: 0; }
+  .doc-actions select { flex: 1 1 100%; }
+  .doc-open-link, .doc-remove-link { font-size: 14px; padding: 6px 0; }
+  .doc-cat-move, .qo-doc-type { max-width: 100%; }
+  .doc-upload { flex-wrap: wrap; }
+  .doc-upload .doc-category-select { flex: 1 1 100%; max-width: none; }
+  .doc-file-input { flex: 1 1 100%; font-size: 14px; }
+  .doc-upload-btn { flex: 1 1 100%; font-size: 14px; }
+
+  /* Install checklist: tick and N/A on one line, the name box under them */
+  .ic-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .ic-row input[type=text] { grid-column: 1 / -1; order: 3; }
+  .ic-row .ic-meta { order: 4; margin-top: 0; }
+  .ic-row label.ic-na { font-size: 13px; padding: 6px 0; }
+  .ic-type { flex-wrap: wrap; gap: 4px 12px; }
+  .ic-actions button { flex: 1; }
+  #ih-not-sent .quote-field { max-width: none !important; }
+
+  /* Modals fill the screen; footer buttons stay in reach */
+  #contact-modal, #lead-modal, #origins-modal, #fuel-modal { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  #lead-modal, #origins-modal, #fuel-modal { display: flex; flex-direction: column; overflow: hidden; }
+  #lead-modal .modal-body, #origins-modal .modal-body, #fuel-modal .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .modal-header { padding: 14px 16px 12px; }
+  .modal-close { font-size: 20px; padding: 6px 12px; }
+  .modal-body { padding: 14px 16px; }
+  #contact-modal .cm-body { gap: 16px; }
+  #contact-modal .outcome-chip { font-size: 14px; padding: 8px 12px 8px 9px; }
+  .modal-footer { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); gap: 10px; flex-wrap: wrap; }
+  .modal-footer > .quote-status { flex: 1 1 100%; }
+  .modal-shortcuts { display: none; }
+  .modal-btns { flex: 1; }
+  .modal-btns button { flex: 1; min-height: 46px; font-size: 15px; }
+  .fuel-settings-grid, .pm-grid { grid-template-columns: minmax(0, 1fr); }
+  .origin-row { grid-template-columns: minmax(0, 1fr) 100px; }
+  .origin-add { grid-template-columns: minmax(0, 1fr) 100px; }
+  .origin-add button { grid-column: 1 / -1; }
+  .pk-wait, .pockla-warn { margin-left: 0; margin-right: 0; }
+}
+@media (max-width: 760px) and (hover: none) and (pointer: coarse) {
+  /* Create proposal opens the Proposal Generator app on a Windows PC, so it can't work on a phone. */
+  #create-proposal-btn { display: none; }
+}
 </style>
 </head>
 <body>
@@ -688,7 +883,8 @@ tbody tr:hover { background: var(--surface2); }
 
   <div id="leads-view">
     <div class="leads-layout">
-      <aside class="leads-sidebar">
+      <aside class="leads-sidebar" id="leads-sidebar" aria-label="Filters">
+        <div class="sidebar-phone-head"><strong>Filters</strong><button class="modal-close" type="button" id="filters-close-btn" aria-label="Close filters">✕</button></div>
         <h4>Type</h4>
         <div id="sidebar-type-list"></div>
         <h4>Job</h4>
@@ -702,6 +898,7 @@ tbody tr:hover { background: var(--surface2); }
         <h4>Origin</h4>
         <div id="sidebar-source-list"></div>
         <button class="sidebar-reset-btn" id="sidebar-reset-btn">Reset filters</button>
+        <div class="sidebar-phone-foot"><button class="btn-primary" type="button" id="filters-done-btn">Show leads</button></div>
       </aside>
 
       <div class="table-card">
@@ -724,6 +921,7 @@ tbody tr:hover { background: var(--surface2); }
               </select>
             </label>
             <input type="text" id="leads-search" placeholder="Search by name, address, phone, email…"/>
+            <button class="btn-secondary" type="button" id="filters-btn" aria-controls="leads-sidebar" aria-expanded="false">Filters</button>
             <button class="btn-secondary" type="button" id="refresh-leads-btn" title="Reload the leads list">↻ Refresh</button>
             <button class="btn-secondary" type="button" id="show-deleted-leads-btn" style="display:none">Recently deleted</button>
             <button class="btn-secondary" type="button" id="lead-suppliers-btn" style="display:none">Lead suppliers</button>
@@ -1627,6 +1825,17 @@ document.getElementById('sidebar-reset-btn').addEventListener('click', () => {
   renderLeadsTable();
 });
 
+/* Phones (2026-11-30): the filter sidebar opens full screen from a Filters
+   button. On wider screens the button is hidden and the sidebar stays put. */
+function setFiltersOpen(open) {
+  document.body.classList.toggle('filters-open', open);
+  document.getElementById('filters-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+document.getElementById('filters-btn').addEventListener('click', () => setFiltersOpen(true));
+document.getElementById('filters-close-btn').addEventListener('click', () => setFiltersOpen(false));
+document.getElementById('filters-done-btn').addEventListener('click', () => { setFiltersOpen(false); window.scrollTo(0, 0); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('filters-open')) setFiltersOpen(false); });
+
 function renderLeadsTable() {
   const term = document.getElementById('leads-search').value.trim().toLowerCase();
   const leads = allLeads.filter(d => {
@@ -1640,6 +1849,7 @@ function renderLeadsTable() {
     return true;
   });
   document.getElementById('empty-state').style.display = leads.length ? 'none' : 'block';
+  document.getElementById('filters-done-btn').textContent = `Show ${leads.length} lead${leads.length === 1 ? '' : 's'}`;
   const board = leadsView === 'board';
   const calendar = leadsView === 'calendar';
   document.getElementById('leads-board').style.display = board ? '' : 'none';
@@ -2478,6 +2688,11 @@ function renderProgress() {
     }
     return `<div class="stage ${cls}"><small>Stage ${i + 1}</small>${escapeHtml(label)}</div>`;
   }).join('');
+  // On a narrow screen the stage bar scrolls sideways: bring the lead's stage into view.
+  const here = bar.querySelector('.current, .closed, .parked');
+  if (here && bar.scrollWidth > bar.clientWidth) {
+    bar.scrollLeft = here.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft - (bar.clientWidth - here.offsetWidth) / 2;
+  }
 
   const textEl = document.getElementById('ns-text');
   const dueEl = document.getElementById('ns-due');
@@ -5253,6 +5468,8 @@ async function openLeadDocument(linkEl) {
         chip.style.borderColor = cfg.color;
         selectEl.value = name;
         selectEl.dispatchEvent(new Event('change'));
+        // Phones: the details are under the outcome list, so move down to them.
+        if (window.matchMedia('(max-width: 760px)').matches) document.getElementById('cm-selected').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       rowEl.appendChild(chip);
 
