@@ -52,7 +52,7 @@ async function fetchAll(select, filter) {
   return rows;
 }
 
-const prospects = await fetchAll('id, uprn, lat, lng, solar_status, source, geocode_source', q => q.not('uprn', 'is', null));
+const prospects = await fetchAll('id, uprn, lat, lng, solar_status, source, geocode_source', q => q.not('uprn', 'is', null).or('geocode_source.is.null,geocode_source.neq.os-open-uprn'));
 const byUprn = new Map();
 for (const p of prospects) {
   const u = String(p.uprn).trim().replace(/\.0+$/, '');

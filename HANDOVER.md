@@ -481,9 +481,9 @@ Filters to Yorkshire & Humber (by local authority name, cross-checked against po
 
 ### Step 3 — geocode
 ```
-SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run geocode
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... OS_UPRN_ZIP=/path/to/osopenuprn.zip npm run geocode
 ```
-Fills `lat`/`lng` via postcodes.io's bulk endpoint for any row missing them.
+Fills `lat`/`lng` for any row missing them. **Since 2026-12-08, rows with a UPRN go on the exact building** from the free OS Open UPRN download (`geocode_source = 'os-open-uprn'`); the postcodes.io middle point is only the fallback (`'postcodes.io'`), because it can sit on a neighbour's roof and the roof check uses the pin. Always pass `OS_UPRN_ZIP` (the download lives outside this repo, with the domestic-solar files). Without it the script warns and places by postcode; fix those afterwards with `scripts/relocate-by-uprn.mjs` (test run by default, `APPLY=1` to write; re-queues roof checks for pins that move 30 m+). That script ran on 2026-12-08: 31,727 existing pins moved, 5,525 roof checks re-queued. VOA rows and manual leads have no UPRN, stay at the postcode point, and the map popup marks them "Approximate location (postcode)".
 
 ### Step 4 — solar enrichment
 Deploy and invoke the Edge Function repeatedly until no `pending` rows remain (each invocation processes a bounded batch, ~300 rows, to stay inside the function timeout):
