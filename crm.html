@@ -281,12 +281,6 @@ tbody tr:hover { background: var(--surface2); }
 .ho-grid input:disabled, .ho-grid textarea:disabled { opacity: .75; }
 .ho-group { margin: 8px 0 4px; font-size: 11.5px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .03em; }
 .ho-doc { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
-.ho-ph-sum { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
-.ho-ph-folder { border: 1px solid var(--border); border-radius: 9px; padding: 4px 10px; margin-top: 6px; }
-.ho-ph-folder .ho-choose { margin-left: auto; }
-.ho-ph-grid { padding: 6px 0 8px; }
-.ho-ph-check { display: block; }
-.ph-tile.ho-out .ph-img, .ph-tile.ho-out .doc-thumb-icon { opacity: .35; }
 .ho-doc .muted { color: var(--text3); font-size: 11.5px; }
 .ho-missing { margin-top: 8px; font-size: 12.5px; color: var(--alert); }
 .ho-build { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -5001,9 +4995,10 @@ async function setHiesRegistered(box) {
    pack" zips them in the browser with a summary page for the customer;
    the zip is downloaded and emailed by hand. Customer passwords are never
    stored here (Greg's choice): only the app and the login email. */
-const HANDOVER_DOC_CATS = ['mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'hies', 'warranties', 'manuals', 'handover', 'install_roof', 'install_electrical', 'install_other', 'install_photos'];
+// No photos in the pack (Greg 2026-12-08: checked, customers don't need them).
+const HANDOVER_DOC_CATS = ['mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'hies', 'warranties', 'manuals', 'handover'];
 const HANDOVER_NEEDED = ['mcs_certificate', 'commissioning', 'eic', 'dno'];
-const HANDOVER_UPLOAD_CATS = ['manuals', 'warranties', 'install_roof', 'install_electrical', 'install_other', 'mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'handover'];
+const HANDOVER_UPLOAD_CATS = ['manuals', 'warranties', 'mcs_certificate', 'commissioning', 'eic', 'building_control', 'dno', 'handover'];
 const HANDOVER_QUOTE_GROUP = 'Your quote and design', HANDOVER_CONTRACT_GROUP = 'Signed contract';
 const HANDOVER_EMAIL_LIMIT = 20 * 1024 * 1024;
 let currentHandover = null, hoEditing = false, hoQuoteDocs = [], hoQuoteLabel = '';
@@ -5025,38 +5020,18 @@ async function loadHandover(prospectId) {
 
 function handoverPackDocs() {
   const groups = [];
-  const add = (group, d, key) => {
+  const add = (group, d) => {
     let g = groups.find(x => x.name === group);
-    if (!g) { g = { name: group, docs: [], key }; groups.push(g); }
+    if (!g) { g = { name: group, docs: [] }; groups.push(g); }
     g.docs.push(d);
   };
   hoQuoteDocs.filter(d => d.category !== 'contract').forEach(d => add(HANDOVER_QUOTE_GROUP, d));
   hoQuoteDocs.filter(d => d.category === 'contract').forEach(d => add(HANDOVER_CONTRACT_GROUP, d));
   (leadDocRows || []).filter(d => d.category === 'contract').forEach(d => add(HANDOVER_CONTRACT_GROUP, d));
-  HANDOVER_DOC_CATS.forEach(k => (leadDocRows || []).filter(d => d.category === k).forEach(d => {
-    const photoKey = hoPhotoFolderKey(k);
-    // Folder names become folders in the zip, so no colons (Windows).
-    add(photoKey ? HO_PHOTO_FOLDER_NAMES[photoKey] : DOC_CATEGORY_LABEL[k], d, photoKey || k);
-  }));
+  HANDOVER_DOC_CATS.forEach(k => (leadDocRows || []).filter(d => d.category === k).forEach(d => add(DOC_CATEGORY_LABEL[k], d)));
   return groups;
 }
 function hoExcluded() { return new Set(currentHandover?.pack_excluded || []); }
-/* Pack photos by folder (Greg 2026-12-08, migration 100): one tick per
-   Install folder, then single photos can be left out inside a ticked folder
-   (pack_excluded). Never changed = Roof and Electrical in, Other out. */
-const HO_PHOTO_FOLDERS = ['install_roof', 'install_electrical', 'install_other'];
-const HO_PHOTO_FOLDER_NAMES = { install_roof: 'Installation photos - Roof', install_electrical: 'Installation photos - Electrical', install_other: 'Installation photos - Other' };
-const HO_PHOTO_DEFAULT = ['install_roof', 'install_electrical'];
-const hoPhotoFolderKey = k => k === 'install_photos' ? 'install_other' : (HO_PHOTO_FOLDERS.includes(k) ? k : null);
-function hoFoldersOn() { return new Set(currentHandover?.photo_folders_included ?? HO_PHOTO_DEFAULT); }
-// Is this document going in the pack?
-function hoIncluded(d, ex = hoExcluded(), on = hoFoldersOn()) {
-  if (ex.has(d.id)) return false;
-  const f = hoPhotoFolderKey(d.category);
-  return !f || on.has(f);
-}
-let hoPhotosOpen = false;            // the "Change" list under the photos summary
-const hoChoosing = new Set();        // folders showing their thumbnails
 function hoMb(bytes) { return (bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0) + ' MB'; }
 
 function renderHandover() {
@@ -5098,50 +5073,14 @@ function renderHandover() {
   const have = new Set((leadDocRows || []).map(d => d.category));
   const missing = HANDOVER_NEEDED.filter(k => !have.has(k)).map(k => DOC_CATEGORY_LABEL[k]);
   if (!hoQuoteDocs.some(d => d.category === 'contract') && !have.has('contract')) missing.unshift('Signed contract (in the selected quote)');
-  const on = hoFoldersOn();
   let bytes = 0, count = 0;
-  groups.forEach(g => g.docs.forEach(d => { if (hoIncluded(d, ex, on)) { bytes += d.file_size_bytes || 0; count++; } }));
-  const paperGroups = groups.filter(g => !HO_PHOTO_FOLDERS.includes(g.key));
-  const photoGroups = HO_PHOTO_FOLDERS.map(k => groups.find(g => g.key === k)).filter(Boolean);
-  const dis = canEdit ? '' : 'disabled';
-  const paperHtml = paperGroups.map(g => `
+  groups.forEach(g => g.docs.forEach(d => { if (!ex.has(d.id)) { bytes += d.file_size_bytes || 0; count++; } }));
+  document.getElementById('ho-pack').innerHTML = (groups.length ? groups.map(g => `
     <div class="ho-group">${escapeHtml(g.name)}</div>
-    ${g.docs.map(d => `<label class="ho-doc"><input type="checkbox" class="ho-inc" data-id="${escapeHtml(d.id)}" ${ex.has(d.id) ? '' : 'checked'} ${dis}>
-      <span>${escapeHtml(d.file_name)}</span>${d.file_size_bytes ? `<span class="muted">${hoMb(d.file_size_bytes)}</span>` : ''}</label>`).join('')}`).join('');
-  let photoHtml = '';
-  if (photoGroups.length) {
-    const inc = photoGroups.flatMap(g => g.docs.filter(d => hoIncluded(d, ex, on)));
-    const all = photoGroups.reduce((n, g) => n + g.docs.length, 0);
-    const mb = inc.reduce((t, d) => t + (d.file_size_bytes || 0), 0);
-    photoHtml = `<div class="ho-group">Photos</div>
-      <div class="ho-ph-sum">${inc.length} of ${all} photo${all === 1 ? '' : 's'} included${inc.length ? ` <span class="muted">${hoMb(mb)}</span>` : ''}
-        <button type="button" class="sec-act" id="ho-ph-change">${hoPhotosOpen ? 'Done' : 'Change'}</button></div>`;
-    if (hoPhotosOpen) {
-      photoHtml += photoGroups.map(g => {
-        const folderOn = on.has(g.key);
-        const n = g.docs.filter(d => !ex.has(d.id)).length;
-        const choosing = hoChoosing.has(g.key) && folderOn;
-        const label = HO_PHOTO_FOLDER_NAMES[g.key].replace('Installation photos - ', 'Install: ');
-        return `<div class="ho-ph-folder">
-          <label class="ho-doc"><input type="checkbox" class="ho-folder" data-folder="${g.key}" ${folderOn ? 'checked' : ''} ${dis} data-partial="${folderOn && n < g.docs.length ? '1' : ''}">
-            <span><b>${escapeHtml(label)}</b></span><span class="muted">${folderOn ? (n < g.docs.length ? `${n} of ${g.docs.length}` : `${g.docs.length}`) : g.docs.length} photo${g.docs.length === 1 ? '' : 's'}${folderOn ? '' : ', not included'}</span>
-            ${folderOn ? `<button type="button" class="sec-act ho-choose" data-folder="${g.key}">${choosing ? 'Hide' : 'Choose…'}</button>` : ''}</label>
-          ${choosing ? `<div class="ph-grid ho-ph-grid">${g.docs.map(d => {
-            const kind = docKind(d.file_name);
-            const media = kind === 'image' ? `<img class="doc-thumb ph-img" alt="" loading="lazy" data-thumb-path="${escapeHtml(d.storage_path)}">`
-              : `<span class="doc-thumb doc-thumb-icon">${kind === 'video' ? 'VIDEO' : 'FILE'}</span>`;
-            return `<label class="ph-tile${ex.has(d.id) ? ' ho-out' : ''}" title="${escapeHtml(d.caption || d.file_name)}">
-              <span class="ph-check ho-ph-check"><input type="checkbox" class="ho-inc" data-id="${escapeHtml(d.id)}" ${ex.has(d.id) ? '' : 'checked'} ${dis}></span>${media}</label>`;
-          }).join('')}</div>` : ''}
-        </div>`;
-      }).join('');
-    }
-  }
-  document.getElementById('ho-pack').innerHTML = (groups.length ? paperHtml + photoHtml
+    ${g.docs.map(d => `<label class="ho-doc"><input type="checkbox" class="ho-inc" data-id="${escapeHtml(d.id)}" ${ex.has(d.id) ? '' : 'checked'} ${canEdit ? '' : 'disabled'}>
+      <span>${escapeHtml(d.file_name)}</span>${d.file_size_bytes ? `<span class="muted">${hoMb(d.file_size_bytes)}</span>` : ''}</label>`).join('')}`).join('')
     : '<div class="doc-empty">Nothing for the pack yet. Upload the certificates and paperwork below, or in Documents.</div>')
     + (missing.length ? `<div class="ho-missing">Not uploaded yet: ${missing.map(escapeHtml).join(', ')}</div>` : '');
-  document.querySelectorAll('#ho-pack .ho-folder[data-partial="1"]').forEach(b => { b.indeterminate = true; });
-  queueDocThumbs();
   const buildStatus = document.getElementById('ho-build-status');
   if (!buildStatus.dataset.busy) {
     buildStatus.textContent = count ? `${count} document${count === 1 ? '' : 's'}, about ${hoMb(bytes)}${bytes > HANDOVER_EMAIL_LIMIT ? '. Too big for most email: share it with a OneDrive link instead.' : ''}` : '';
@@ -5212,22 +5151,7 @@ document.getElementById('ho-dno').addEventListener('change', async e => {
   if (!saved) { box.checked = !on; return; }
   renderHandover();
 });
-document.getElementById('ho-pack').addEventListener('click', e => {
-  if (e.target.closest('#ho-ph-change')) { hoPhotosOpen = !hoPhotosOpen; renderHandover(); return; }
-  const ch = e.target.closest('.ho-choose');
-  if (ch) { e.preventDefault(); hoChoosing.has(ch.dataset.folder) ? hoChoosing.delete(ch.dataset.folder) : hoChoosing.add(ch.dataset.folder); renderHandover(); }
-});
 document.getElementById('ho-pack').addEventListener('change', async e => {
-  const folderBox = e.target.closest('.ho-folder');
-  if (folderBox) {
-    const on = hoFoldersOn();
-    folderBox.checked ? on.add(folderBox.dataset.folder) : on.delete(folderBox.dataset.folder);
-    folderBox.disabled = true;
-    const saved = await saveHandover({ photo_folders_included: HO_PHOTO_FOLDERS.filter(k => on.has(k)) });
-    if (!saved) folderBox.checked = !folderBox.checked;
-    renderHandover();
-    return;
-  }
   const box = e.target.closest('.ho-inc');
   if (!box) return;
   const ex = hoExcluded();
@@ -5297,8 +5221,7 @@ document.getElementById('ho-build-btn').addEventListener('click', async () => {
   if (!lead || blockedReadOnly()) return;
   const statusEl = document.getElementById('ho-build-status');
   const ex = hoExcluded();
-  const on = hoFoldersOn();
-  const groups = handoverPackDocs().map(g => ({ name: g.name, docs: g.docs.filter(d => hoIncluded(d, ex, on)) })).filter(g => g.docs.length);
+  const groups = handoverPackDocs().map(g => ({ name: g.name, docs: g.docs.filter(d => !ex.has(d.id)) })).filter(g => g.docs.length);
   const docs = groups.flatMap(g => g.docs);
   if (!docs.length) { alert('Nothing is ticked for the pack yet.'); return; }
   const bytes = docs.reduce((t, d) => t + (d.file_size_bytes || 0), 0);
