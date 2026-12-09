@@ -284,6 +284,46 @@ tbody tr:hover { background: var(--surface2); }
 .ho-doc .muted { color: var(--text3); font-size: 11.5px; }
 .ho-missing { margin-top: 8px; font-size: 12.5px; color: var(--alert); }
 .ho-build { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ho-build-block { margin-top: 6px; font-size: 12.5px; color: var(--alert); flex-basis: 100%; }
+/* Solar MCS forms (migration 101) */
+.pv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.pv-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.pv-card b { display: block; margin-bottom: 3px; }
+.pv-card .pv-st { font-size: 12px; color: var(--text2); }
+.pv-card .pv-st.ok { color: var(--accentDk); font-weight: 600; }
+.pv-card .pv-st.todo { color: var(--alert); }
+.pv-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+#pv-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#pv-modal-overlay.open { display: flex; }
+#pv-modal { width: min(860px, 96vw); max-height: 92vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#pv-modal .modal-body { overflow-y: auto; flex: 1; min-height: 0; }
+.pv-h { font-size: 15px; margin: 4px 0 2px; }
+.pv-sub { font-size: 12.5px; color: var(--text2); margin-bottom: 10px; }
+.pv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.pv-grid .wide { grid-column: 1 / -1; }
+.pv-grid input, .pv-grid textarea { width: 100%; }
+.pv-grid textarea { min-height: 56px; }
+.pv-fixed { font-size: 13px; padding: 7px 0; color: var(--text); }
+.pv-missing input, .pv-missing textarea, input.pv-missing, textarea.pv-missing { border-color: var(--alert) !important; box-shadow: 0 0 0 2px rgba(220,38,38,.12); }
+.pv-sec-h { margin: 16px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text2); }
+.pv-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.pv-item > span { flex: 1; }
+.pv-item.pv-missing > span { color: var(--alert); }
+.pv-choice { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.pv-choice button { border: 0; background: var(--surface); padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--text2); }
+.pv-choice button + button { border-left: 1px solid var(--border); }
+.pv-choice button.on.pass { background: var(--accentDim); color: var(--accentDk); font-weight: 600; }
+.pv-choice button.on.na { background: #eef0f3; color: #374151; font-weight: 600; }
+.pv-choice button:disabled { cursor: default; }
+#pv-modal .pv-earth { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; margin: 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); font-weight: 400; }
+.pv-earth small { display: block; color: var(--text2); }
+.pv-divider { border: 0; border-top: 2px solid var(--border); margin: 22px 0 16px; }
+.pv-missing-list { color: var(--alert); font-size: 12.5px; }
+#pv-modal .modal-footer { gap: 8px; flex-wrap: wrap; }
+#pv-modal .modal-footer .pv-foot-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.pv-sig-preview { margin-top: 8px; border: 1px dashed var(--border); border-radius: 8px; padding: 8px; min-height: 50px; background: #fff; }
+.pv-sig-preview img { max-height: 70px; max-width: 100%; display: block; }
+@media (max-width: 760px) { .pv-grid { grid-template-columns: 1fr; } }
 .cp-item { border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; font-size: 13px; }
 .cp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text2); }
 .cp-pill { padding: 1px 8px; border-radius: 100px; font-size: 11px; font-weight: 600; }
@@ -1103,6 +1143,7 @@ tbody tr:hover { background: var(--surface2); }
                 <button class="btn-primary" type="button" id="ho-save-btn" style="display:none">Save</button>
               </div>
               <div class="quote-status" id="ho-details-status" style="margin-top:6px"></div>
+              <div id="ho-pv"></div>
               <h4 class="sub-h" style="margin-top:18px">What goes in the pack</h4>
               <div class="quote-status" style="margin-bottom:6px">Documents already on this lead and in the selected quote are added automatically. Untick anything the customer shouldn't get. Upload anything else here, e.g. manuals and warranty certificates.</div>
               <div id="ho-pack"></div>
@@ -1115,6 +1156,7 @@ tbody tr:hover { background: var(--surface2); }
               <div class="ho-build">
                 <button class="btn-blue" type="button" id="ho-build-btn">Build handover pack</button>
                 <span class="quote-status" id="ho-build-status"></span>
+                <div class="ho-build-block" id="ho-build-block" style="display:none"></div>
               </div>
             </div>
           </div>
@@ -1385,6 +1427,28 @@ tbody tr:hover { background: var(--surface2); }
   </div>
 </div>
 
+<div id="pv-modal-overlay">
+  <div id="pv-modal" role="dialog" aria-labelledby="pv-title">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <div class="modal-eyebrow">Solar handover</div>
+        <h2 id="pv-title">Solar MCS forms</h2>
+        <div class="modal-sub" id="pv-modal-sub">Every box must be filled in before the PDFs can be made. Customer, address and our details fill themselves in.</div>
+      </div>
+      <button class="modal-close" id="pv-close-btn" aria-label="Close">&#x2715;</button>
+    </div>
+    <div class="modal-body" id="pv-body"></div>
+    <div class="modal-footer">
+      <span class="quote-status" id="pv-status"></span>
+      <div class="pv-foot-btns">
+        <button class="btn-secondary" type="button" id="pv-cancel-btn">Close</button>
+        <button class="btn-secondary" type="button" id="pv-save-btn">Save draft</button>
+        <button class="btn-primary" type="button" id="pv-sign-btn">Sign and create PDFs</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="xm-modal-overlay">
   <div id="xm-modal" role="dialog" aria-labelledby="xm-title">
     <div class="modal-header">
@@ -1518,6 +1582,16 @@ tbody tr:hover { background: var(--surface2); }
       <div class="pm-ds-summary" id="pm-ds-summary"></div>
       <div class="pm-list" id="pm-list"><div class="quote-status" style="padding:10px">Loading…</div></div>
       <div class="pm-editor" id="pm-editor" style="display:none"></div>
+      </section>
+      <section class="settings-section" id="cs-section">
+      <h3 class="settings-h">Certificates</h3>
+      <div class="settings-sub">Who signs the solar MCS forms (Verification certificate and Commissioning checklist) on every job. The signature image is added to each PDF when a manager presses "Sign and create PDFs". Saves on its own.</div>
+      <div class="fuel-settings-grid">
+        <div><label for="cs-name">Signed by (full name)</label><input type="text" id="cs-name" maxlength="80" placeholder="e.g. Tim Smith"/></div>
+        <div><label for="cs-file">Signature image (PNG or JPG, signature on white)</label><input type="file" id="cs-file" accept="image/png,image/jpeg"/></div>
+      </div>
+      <div class="pv-sig-preview" id="cs-preview"><span class="quote-status">No signature saved yet.</span></div>
+      <div class="pv-actions"><button class="btn-secondary" type="button" id="cs-save-btn">Save signature</button><span class="quote-status" id="cs-status"></span></div>
       </section>
       <div class="quote-status" id="fm-status" style="margin-top:8px"></div>
     </div>
@@ -5081,6 +5155,12 @@ function renderHandover() {
       <span>${escapeHtml(d.file_name)}</span>${d.file_size_bytes ? `<span class="muted">${hoMb(d.file_size_bytes)}</span>` : ''}</label>`).join('')}`).join('')
     : '<div class="doc-empty">Nothing for the pack yet. Upload the certificates and paperwork below, or in Documents.</div>')
     + (missing.length ? `<div class="ho-missing">Not uploaded yet: ${missing.map(escapeHtml).join(', ')}</div>` : '');
+  renderPvForms();
+  const block = pvPackBlock();
+  const blockEl = document.getElementById('ho-build-block');
+  blockEl.style.display = block ? '' : 'none';
+  blockEl.textContent = block || '';
+  document.getElementById('ho-build-btn').disabled = !!block;
   const buildStatus = document.getElementById('ho-build-status');
   if (!buildStatus.dataset.busy) {
     buildStatus.textContent = count ? `${count} document${count === 1 ? '' : 's'}, about ${hoMb(bytes)}${bytes > HANDOVER_EMAIL_LIMIT ? '. Too big for most email: share it with a OneDrive link instead.' : ''}` : '';
@@ -5219,6 +5299,8 @@ ${row('Warranties registered', h.warranties_registered ? 'Yes' : '')}${row('Warr
 document.getElementById('ho-build-btn').addEventListener('click', async () => {
   const lead = currentLead;
   if (!lead || blockedReadOnly()) return;
+  const block = pvPackBlock();
+  if (block) { alert(block); return; }
   const statusEl = document.getElementById('ho-build-status');
   const ex = hoExcluded();
   const groups = handoverPackDocs().map(g => ({ name: g.name, docs: g.docs.filter(d => !ex.has(d.id)) })).filter(g => g.docs.length);
@@ -5274,6 +5356,510 @@ document.getElementById('ho-build-btn').addEventListener('click', async () => {
     btn.disabled = false;
     delete statusEl.dataset.busy;
   }
+});
+
+/* ── Solar MCS handover forms (migration 101, Greg 2026-12-09) ─────────
+   Every solar handover pack includes two Easy MCS forms, filled in:
+   F43A PV System Verification Certificate and F44A Inspection and
+   Commissioning Checklist. Managers fill them in here (office), every box
+   is required, then "Sign and create PDFs" makes both PDFs with the saved
+   signature (Settings > Certificates; Tim, Greg's choice) and files them
+   on the lead (Handover / Commissioning) so they go in the pack. The forms
+   then lock until a manager presses Reopen; signing again replaces the
+   PDFs. Solar jobs only (heat pumps will get their own forms). Not on the
+   PDFs, on purpose (Greg): the HIES/consumer code number, the form's
+   revision date, and the "(F43)"/"(F44)" form numbers next to the report
+   references. Answers live in handovers.pv_forms (json). */
+const PV_CONTRACTOR_EMAIL = 'tim@turbineenergyuk.co.uk';
+const PV_CHECK_SECTIONS = [
+  { key: 'gen', name: 'd.c. system - general', items: [
+    'General check to confirm system complies with relevant standards',
+    'PV voltage suitable for location',
+    'Components selected and erected to suit location and external influences',
+    'Roof and building penetrations weatherproof (where applicable)'] },
+  { key: 'shock', name: 'd.c. system - protection against shock', items: [
+    'Verification of protective measures against shock',
+    'Parts selected and erected so as to minimise the risk of earth faults and short circuits'] },
+  { key: 'ins', name: 'd.c. system - protection against insulation faults', items: [
+    'Identification if the inverter has at least simple separation',
+    'Identification of any functional earthing',
+    'Presence of earth insulation resistance detection and alarm system',
+    'Presence of earth residual current monitoring detection and alarm system'] },
+  { key: 'oc', name: 'd.c. system - protection against over current', items: [
+    'IMOD_MAX_OCPR > possible reverse current',
+    'String cables sized appropriately for prospective fault currents',
+    'String/array over current protective devices correctly specified and installed'] },
+  { key: 'earth', name: 'd.c. system - earthing and bonding', items: [
+    'Check of any functional earth connections',
+    'Check functional earth fault interrupters are fitted (where required)',
+    'Check of any earthing and/or equipotential bonding'] },
+  { key: 'light', name: 'd.c. system - lightning and overvoltage', items: [
+    'Verify wiring loops minimised',
+    'Measures in place to protect long cables',
+    'SPDs, where fitted, suitable selected and erected'] },
+  { key: 'equip', name: 'd.c. system - equipment selection and erection', items: [
+    'All d.c. components rated for d.c. and for voltage and current maxima',
+    'Wiring selected and erected to suit external influences (wind, UV etc.)',
+    'String/array isolation and disconnection devices correctly specified and located',
+    'Plug and sockets are of same type and correctly mated'] },
+  { key: 'ac', name: 'a.c. system', items: [
+    'Means of isolating inverter provided on a.c. side',
+    'Isolators correctly connected',
+    'Inverter parameters correctly specified',
+    'RCDs correctly selected and installed (where fitted)'] },
+  { key: 'label', name: 'Labelling', items: [
+    'All parts correctly labelled and suitably durable',
+    'Schematics and other signs suitably displayed'] },
+];
+const PV_CHECK_KEYS = PV_CHECK_SECTIONS.flatMap(s => s.items.map((_, i) => `${s.key}_${'abcd'[i]}`));
+const PV_EARTHING = [
+  { k: 'a', q: 'Is the array frame an extraneous-conductive-part as defined in BS 7671?', r: 'Array frame equipotential bonding. Connect to protective earthing system as main protective bonding (Section 544 of BS 7671)' },
+  { k: 'b', q: 'Is the array frame an exposed-conductive-part as defined in BS 7671?', r: 'Array frame earthing. Connect to protective earthing via a protective earthing conductor or circuit protective conductor (Section 543 of BS 7671)' },
+  { k: 'c', q: 'Is lightning protection required, or is the array adjacent to a lightning protection system?', r: 'Array frame earthing for lightning protection. Connect to Earth according to BS EN 62305' },
+  { k: 'd', q: 'Neither a), b), nor c) apply', r: "Array frame functional earthing. Connect to Earth where required, for example, according to panel, inverter or DC power optimizer manufacturer's instructions, or as specified by the system designer (Chapter 54 and section 444 of BS 7671)" },
+];
+// Certificate fields typed by the office. [key, label, type, wide?]
+const PV_CERT_FIELDS = [
+  ['test_date', 'Test date (commissioning date)', 'date'],
+  ['rated_kw', 'Rated power (kW DC)', 'number'],
+  ['description', 'Description of installation (key components installed)', 'textarea', true],
+  ['location', 'Location (e.g. south-facing main roof)', 'text'],
+  ['est_kwh', 'Estimated system performance (kWh per year)', 'number'],
+  ['circuits', 'Circuits tested', 'text'],
+  ['iec_insp_ref', 'IEC 60364-6 inspection report reference', 'text'],
+  ['iec_test_ref', 'IEC 60364-6 test report reference', 'text'],
+  ['array_test_ref', 'PV array test report reference', 'text'],
+  ['next_years', 'Next inspection recommended after not more than (years)', 'number'],
+  ['comments', 'Comments (write "None" if there are none)', 'textarea', true],
+];
+let pvDraft = null, pvSigner = null, pvMissingKeys = new Set();
+
+function pvIsSolar(lead) { return !!lead && (lead.product || 'solar') === 'solar'; }
+function pvJobRef(lead) { return 'TE-' + String(lead?.id || '').replace(/-/g, '').slice(0, 8).toUpperCase(); }
+function pvBlank(lead) {
+  return { cert: { next_years: '1', description: hoQuoteLabel || '' }, checklist: { project_ref: pvJobRef(lead), items: {}, earthing: [] } };
+}
+function pvForms() {
+  const f = currentHandover?.pv_forms;
+  const b = pvBlank(currentLead);
+  if (!f) return b;
+  return { cert: { ...b.cert, ...(f.cert || {}) }, checklist: { ...b.checklist, ...(f.checklist || {}), items: { ...(f.checklist?.items || {}) }, earthing: [...(f.checklist?.earthing || [])] } };
+}
+// What is still empty: [{ key, label }]. key 'c:<field>', 'i:<item>', 'earth', 'ref'.
+function pvMissing(f) {
+  const out = [];
+  PV_CERT_FIELDS.forEach(([k, label]) => { if (!String(f.cert[k] ?? '').trim()) out.push({ key: 'c:' + k, label }); });
+  if (!String(f.checklist.project_ref || '').trim()) out.push({ key: 'ref', label: 'Project reference' });
+  const noAnswer = PV_CHECK_KEYS.filter(k => !['pass', 'na'].includes(f.checklist.items[k]));
+  noAnswer.forEach(k => out.push({ key: 'i:' + k, label: 'Check ' + k }));
+  if (!f.checklist.earthing.length) out.push({ key: 'earth', label: 'Array frame earthing (tick at least one)' });
+  return out;
+}
+function pvDocsPresent(h) {
+  const ids = new Set((leadDocRows || []).map(d => d.id));
+  return !!h?.pv_cert_doc_id && !!h?.pv_checklist_doc_id && ids.has(h.pv_cert_doc_id) && ids.has(h.pv_checklist_doc_id);
+}
+// Why the pack can't be built yet, or '' when it can.
+function pvPackBlock() {
+  if (!pvIsSolar(currentLead)) return '';
+  const h = currentHandover || {};
+  if (!h.pv_signed_at) return 'Solar job: fill in and sign the Solar MCS forms above before building the pack.';
+  if (!pvDocsPresent(h)) return 'Solar job: one of the signed MCS form PDFs has been deleted from Documents. A manager needs to Reopen the forms and sign again.';
+  return '';
+}
+
+function renderPvForms() {
+  const el = document.getElementById('ho-pv');
+  if (!el) return;
+  if (!pvIsSolar(currentLead)) { el.innerHTML = ''; return; }
+  const h = currentHandover || {};
+  const f = pvForms();
+  const miss = pvMissing(f);
+  const certLeft = miss.filter(m => m.key.startsWith('c:')).length;
+  const checksDone = PV_CHECK_KEYS.filter(k => ['pass', 'na'].includes(f.checklist.items[k])).length;
+  const signed = !!h.pv_signed_at;
+  const mgr = isAdmin(currentUser);
+  const st = (left, doneText, todoText) => signed ? `<span class="pv-st ok">✔ Signed ${escapeHtml(formatShortDate(h.pv_signed_at))}</span>`
+    : left ? `<span class="pv-st todo">${escapeHtml(todoText)}</span>` : `<span class="pv-st">${escapeHtml(doneText)}</span>`;
+  const certTotal = PV_CERT_FIELDS.length;
+  const checkLeft = PV_CHECK_KEYS.length - checksDone + (f.checklist.earthing.length ? 0 : 1) + (String(f.checklist.project_ref || '').trim() ? 0 : 1);
+  el.innerHTML = `<h4 class="sub-h" style="margin-top:18px">Solar MCS forms</h4>
+    <div class="quote-status" style="margin-bottom:6px">Both go in the handover pack as PDFs. Managers fill them in; every box is required.</div>
+    <div class="pv-cards">
+      <div class="pv-card"><b>Verification certificate</b>${st(certLeft, 'All filled in, ready to sign', `${certTotal - certLeft} of ${certTotal} filled in`)}</div>
+      <div class="pv-card"><b>Commissioning checklist</b>${st(checkLeft, 'All filled in, ready to sign', `${checksDone} of ${PV_CHECK_KEYS.length} checks done${f.checklist.earthing.length ? '' : ', earthing not ticked'}`)}</div>
+    </div>
+    <div class="pv-actions">
+      <button class="btn-secondary" type="button" id="pv-open-btn">${signed || !mgr ? 'View forms' : 'Fill in forms'}</button>
+      ${signed && mgr ? '<button class="btn-secondary" type="button" id="pv-reopen-btn">Reopen</button>' : ''}
+      ${signed && h.pv_signed_by ? `<span class="quote-status">Made by ${escapeHtml(repName(h.pv_signed_by))}</span>` : ''}
+      ${!mgr && !signed ? '<span class="quote-status">Only managers can fill these in.</span>' : ''}
+    </div>`;
+}
+
+document.getElementById('ho-pv').addEventListener('click', async e => {
+  if (e.target.closest('#pv-open-btn')) openPvModal();
+  if (e.target.closest('#pv-reopen-btn')) {
+    if (!confirm('Reopen the solar MCS forms so they can be changed?\n\nThe current PDFs stay in Documents until you sign again, then they are replaced. The pack can\'t be built until then.')) return;
+    const saved = await saveHandover({ pv_signed_at: null });
+    if (saved) renderHandover();
+  }
+});
+
+function pvEditable() { return isAdmin(currentUser) && !currentHandover?.pv_signed_at; }
+
+function openPvModal() {
+  pvDraft = pvForms();
+  pvMissingKeys = new Set();
+  document.getElementById('pv-status').textContent = '';
+  renderPvModal();
+  document.getElementById('pv-modal-overlay').classList.add('open');
+}
+function closePvModal() { document.getElementById('pv-modal-overlay').classList.remove('open'); }
+
+function renderPvModal() {
+  const lead = currentLead, f = pvDraft, e = escapeHtml;
+  const edit = pvEditable();
+  const dis = edit ? '' : 'disabled';
+  const miss = k => pvMissingKeys.has(k) ? ' pv-missing' : '';
+  const addr = [lead.address, lead.postcode].filter(Boolean).join(', ');
+  const field = ([k, label, type, wide]) => `<div class="quote-field${wide ? ' wide' : ''}${miss('c:' + k)}"><label for="pv-c-${k}">${e(label)}</label>${type === 'textarea'
+    ? `<textarea id="pv-c-${k}" data-cert="${k}" maxlength="1500" ${dis}>${e(f.cert[k] || '')}</textarea>`
+    : `<input type="${type}" id="pv-c-${k}" data-cert="${k}" ${type === 'number' ? 'step="any" min="0"' : 'maxlength="200"'} value="${e(f.cert[k] || '')}" ${dis}>`}</div>`;
+  const choice = (k, v) => `<div class="pv-choice" data-item="${k}">
+      <button type="button" class="pass${v === 'pass' ? ' on' : ''}" data-v="pass" ${dis}>Pass</button>
+      <button type="button" class="na${v === 'na' ? ' on' : ''}" data-v="na" ${dis}>N/A</button></div>`;
+  document.getElementById('pv-modal-sub').textContent = edit
+    ? 'Every box must be filled in before the PDFs can be made. Customer, address and our details fill themselves in.'
+    : currentHandover?.pv_signed_at ? 'Signed and locked. A manager can press Reopen on the Handover section to change it.' : 'Only managers can fill these in.';
+  document.getElementById('pv-save-btn').style.display = edit ? '' : 'none';
+  document.getElementById('pv-sign-btn').style.display = edit ? '' : 'none';
+  document.getElementById('pv-body').innerHTML = `
+    <h3 class="pv-h">1. PV System Verification Certificate</h3>
+    <div class="pv-sub">The "Solar PV Handover Document" (Easy MCS F43A). Initial verification.</div>
+    <div class="pv-grid">
+      <div class="quote-field"><label>Client name</label><div class="pv-fixed">${e(lead.customer_name || '')}</div></div>
+      <div class="quote-field"><label>Installation address</label><div class="pv-fixed">${e(addr)}</div></div>
+      ${PV_CERT_FIELDS.slice(0, 8).map(field).join('')}
+      <div class="quote-field"><label>PV array inspection report reference</label><div class="pv-fixed">The checklist below (project reference)</div></div>
+      ${PV_CERT_FIELDS.slice(8).map(field).join('')}
+      <div class="quote-field wide"><label>Signed by</label><div class="pv-fixed" id="pv-signer-line">Loading…</div></div>
+    </div>
+    <hr class="pv-divider">
+    <h3 class="pv-h">2. Inspection and Commissioning Checklist</h3>
+    <div class="pv-sub">Easy MCS F44A, d.c. side. Completed by and date come from the certificate above.</div>
+    <div class="pv-grid">
+      <div class="quote-field${miss('ref')}"><label for="pv-ref">Project reference</label><input type="text" id="pv-ref" maxlength="40" value="${e(f.checklist.project_ref || '')}" ${dis}></div>
+      <div class="quote-field" style="align-self:end">${edit ? '<button class="btn-secondary" type="button" id="pv-all-pass">Mark all as Pass</button>' : ''}</div>
+    </div>
+    ${PV_CHECK_SECTIONS.map(s => `<div class="pv-sec-h">${e(s.name)}</div>` + s.items.map((t, i) => {
+      const k = `${s.key}_${'abcd'[i]}`;
+      return `<div class="pv-item${miss('i:' + k)}"><span>(${'abcd'[i]}) ${e(t)}</span>${choice(k, f.checklist.items[k])}</div>`;
+    }).join('')).join('')}
+    <div class="pv-sec-h${miss('earth')}" ${pvMissingKeys.has('earth') ? 'style="color:var(--alert)"' : ''}>Array frame earthing: tick every one that applies</div>
+    ${PV_EARTHING.map(x => `<label class="pv-earth"><input type="checkbox" data-earth="${x.k}" ${f.checklist.earthing.includes(x.k) ? 'checked' : ''} ${dis}>
+      <span>${x.k}) ${e(x.q)}<small>${e(x.r)}</small></span></label>`).join('')}
+    <div class="pv-missing-list" id="pv-missing-list"></div>`;
+  loadPvSigner().then(s => {
+    const line = document.getElementById('pv-signer-line');
+    if (!line) return;
+    line.innerHTML = s?.name && s?.signature
+      ? `${e(s.name)} <span class="quote-status">(saved signature, Settings &gt; Certificates)</span>`
+      : `<span style="color:var(--alert)">No signature saved yet. A manager needs to add it in Settings &gt; Certificates.</span>`;
+  });
+}
+
+function pvReadForm() {
+  if (!pvEditable()) return;
+  document.querySelectorAll('#pv-body [data-cert]').forEach(i => { pvDraft.cert[i.dataset.cert] = i.value.trim(); });
+  const ref = document.getElementById('pv-ref');
+  if (ref) pvDraft.checklist.project_ref = ref.value.trim();
+  pvDraft.checklist.earthing = [...document.querySelectorAll('#pv-body [data-earth]:checked')].map(i => i.dataset.earth);
+}
+
+document.getElementById('pv-body').addEventListener('click', e => {
+  if (!pvEditable()) return;
+  const btn = e.target.closest('.pv-choice button');
+  if (btn) {
+    pvReadForm();
+    const k = btn.parentElement.dataset.item;
+    pvDraft.checklist.items[k] = btn.dataset.v;
+    pvMissingKeys.delete('i:' + k);
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+    btn.closest('.pv-item').classList.remove('pv-missing');
+    return;
+  }
+  if (e.target.closest('#pv-all-pass')) {
+    pvReadForm();
+    PV_CHECK_KEYS.forEach(k => { pvDraft.checklist.items[k] = 'pass'; pvMissingKeys.delete('i:' + k); });
+    renderPvModal();
+    document.getElementById('pv-status').textContent = 'All 29 checks marked Pass. Change any that should be N/A.';
+  }
+});
+
+async function loadPvSigner() {
+  const { data } = await db.from('app_settings').select('value').eq('key', 'crm_pv_signer').maybeSingle();
+  try { pvSigner = data?.value ? JSON.parse(data.value) : null; } catch { pvSigner = null; }
+  return pvSigner;
+}
+
+async function pvSaveDraft() {
+  pvReadForm();
+  const saved = await saveHandover({ pv_forms: pvDraft });
+  if (saved) renderHandover();
+  return saved;
+}
+document.getElementById('pv-save-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('pv-save-btn');
+  btn.disabled = true;
+  const saved = await pvSaveDraft();
+  btn.disabled = false;
+  if (saved) document.getElementById('pv-status').textContent = 'Draft saved.';
+});
+document.getElementById('pv-close-btn').addEventListener('click', closePvModal);
+document.getElementById('pv-cancel-btn').addEventListener('click', closePvModal);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('pv-modal-overlay').classList.contains('open')) closePvModal();
+});
+
+document.getElementById('pv-sign-btn').addEventListener('click', async () => {
+  const lead = currentLead;
+  if (!lead || !pvEditable()) return;
+  const statusEl = document.getElementById('pv-status');
+  pvReadForm();
+  const miss = pvMissing(pvDraft);
+  pvMissingKeys = new Set(miss.map(m => m.key));
+  if (miss.length) {
+    renderPvModal();
+    const items = miss.filter(m => m.key.startsWith('i:')).length;
+    const named = miss.filter(m => !m.key.startsWith('i:')).map(m => m.label);
+    if (items) named.push(`${items} checklist item${items === 1 ? '' : 's'} without Pass or N/A`);
+    document.getElementById('pv-missing-list').textContent = 'Still to fill in: ' + named.join('; ') + '.';
+    statusEl.textContent = `${miss.length} thing${miss.length === 1 ? '' : 's'} still to fill in (in red).`;
+    document.querySelector('#pv-body .pv-missing')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  const signer = await loadPvSigner();
+  if (!signer?.name || !signer?.signature) { alert('No signature saved yet. Add the name and signature image in Settings > Certificates first.'); return; }
+  if (!confirm(`Create both PDFs, signed by ${signer.name}?\n\nThey are filed on this lead and go in the handover pack. The forms lock afterwards (a manager can Reopen them).`)) return;
+  const btn = document.getElementById('pv-sign-btn');
+  btn.disabled = true;
+  try {
+    statusEl.textContent = 'Saving…';
+    if (!(await saveHandover({ pv_forms: pvDraft }))) throw new Error('Could not save the answers.');
+    statusEl.textContent = 'Making the PDFs…';
+    const [certBlob, checkBlob] = await pvMakePdfs(lead, pvDraft, signer);
+    const surname = (lead.customer_name || 'Customer').replace(/[^A-Za-z0-9 .'&-]+/g, ' ').trim().slice(0, 50) || 'Customer';
+    const files = [
+      { blob: certBlob, name: `PV Verification Certificate - ${surname}.pdf`, category: 'handover' },
+      { blob: checkBlob, name: `PV Inspection and Commissioning Checklist - ${surname}.pdf`, category: 'commissioning' },
+    ];
+    const ids = [];
+    for (const [i, f] of files.entries()) {
+      statusEl.textContent = `Filing ${i + 1} of 2…`;
+      const path = `${lead.id}/${Date.now()}-${f.name.replace(/[^\w.\- ]+/g, '_')}`;
+      const { error: upErr } = await db.storage.from('proposals').upload(path, f.blob, { contentType: 'application/pdf' });
+      if (upErr) throw new Error(upErr.message);
+      const { data: row, error: insErr } = await db.from('lead_documents').insert({
+        prospect_id: lead.id, file_name: f.name, storage_path: path, file_size_bytes: f.blob.size, category: f.category,
+        uploaded_by: currentUser ? getUserName(currentUser) : 'Unknown', uploaded_by_email: currentUser?.email || null,
+      }).select('id').single();
+      if (insErr) throw new Error(insErr.message);
+      ids.push(row.id);
+    }
+    const old = [currentHandover?.pv_cert_doc_id, currentHandover?.pv_checklist_doc_id].filter(Boolean);
+    const saved = await saveHandover({
+      pv_forms: { ...pvDraft, signed_name: signer.name }, pv_signed_at: new Date().toISOString(), pv_signed_by: currentUser?.email || null,
+      pv_cert_doc_id: ids[0], pv_checklist_doc_id: ids[1],
+    });
+    if (!saved) throw new Error('The PDFs are in Documents but the forms could not be marked as signed.');
+    if (old.length) {
+      await db.from('lead_documents').update({ deleted_at: new Date().toISOString(), deleted_by_email: currentUser?.email || null }).in('id', old);
+    }
+    if (currentLead?.id === lead.id) await loadLeadDocuments(lead.id);
+    closePvModal();
+    renderHandover();
+    showToast('Both PDFs made and added to Documents (Handover and Commissioning).');
+  } catch (err) {
+    statusEl.textContent = "Couldn't make the PDFs: " + (err.message || err);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* PDFs are drawn in the browser with pdfmake (cdnjs), laid out like the
+   Easy MCS Word forms: our logos at the top, the same tables and wording. */
+let pdfMakePromise = null;
+function loadPdfMake() {
+  if (window.pdfMake?.vfs) return Promise.resolve(window.pdfMake);
+  if (!pdfMakePromise) {
+    const load = src => new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = src; sc.onload = res;
+      sc.onerror = () => rej(new Error("Couldn't load the PDF tool. Check the internet connection and try again."));
+      document.head.appendChild(sc);
+    });
+    pdfMakePromise = load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js')
+      .then(() => load('https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js'))
+      .then(() => window.pdfMake)
+      .catch(err => { pdfMakePromise = null; throw err; });
+  }
+  return pdfMakePromise;
+}
+async function pvImage(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('Could not load ' + url);
+  const b = await r.blob();
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
+}
+function pvDate(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB') : ''; }
+
+async function pvMakePdfs(lead, f, signer) {
+  const pdfMake = await loadPdfMake();
+  const [logo, mcs, hies] = await Promise.all(['img/handover/turbine-logo.jpg', 'img/handover/mcs-certified.png', 'img/handover/hies-ctsi.png'].map(pvImage));
+  const c = f.cert, k = f.checklist;
+  const addr = [lead.address, lead.postcode].filter(Boolean).join(', ');
+  const date = pvDate(c.test_date);
+  const GREEN = '#1f8a52', SHADE = '#e8f3ec';
+  const box = on => ({ table: { widths: [7], heights: [7], body: [[{ text: on ? 'X' : ' ', fontSize: 7, bold: true, alignment: 'center', margin: [0, -1, 0, -1] }]] }, layout: { hLineWidth: () => .8, vLineWidth: () => .8, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 0, paddingBottom: () => 0 } });
+  const lbl = t => ({ text: t, bold: true, fontSize: 9 });
+  const head = (t, span) => ({ text: t, bold: true, fillColor: SHADE, colSpan: span, fontSize: 10, color: '#14532d' });
+  const header = title => ({
+    margin: [40, 18, 40, 0],
+    columns: [
+      { image: logo, width: 78 },
+      { text: title, fontSize: 14, bold: true, color: GREEN, alignment: 'center', margin: [0, 18, 0, 0] },
+      { stack: [{ columns: [{ image: mcs, width: 44 }, { image: hies, width: 120, margin: [6, 4, 0, 0] }] }], width: 170 },
+    ],
+  });
+  const companyLine = 'Turbine Marketing Limited. Registered in England and Wales: Wader Lodge, Cusworth, Doncaster, England, DN5 7TR. Company no. 08530306. VAT Registration No: 165491979. MCS Registration No: NAP 26625. TrustMark Registration No: 1917136.';
+  const footer = (form, withCompany) => (page, pages) => ({
+    margin: [40, 4, 40, 0], fontSize: 7, color: '#555',
+    stack: [
+      withCompany ? { text: companyLine, margin: [0, 0, 0, 3] } : '',
+      { columns: [{ text: '© Easy MCS™ 2026' }, { text: `${form}  Page ${page} of ${pages}`, alignment: 'right' }] },
+    ],
+  });
+  const base = { pageSize: 'A4', pageMargins: [40, 92, 40, 52], defaultStyle: { fontSize: 9, lineHeight: 1.15 } };
+  const sigImg = () => ({ image: signer.signature, fit: [150, 42] });   // fresh each time: pdfmake rewrites image nodes
+
+  const cert = {
+    ...base,
+    info: { title: 'PV System Verification Certificate', author: 'Turbine Energy' },
+    header: header('PV Handover Document'),
+    footer: footer('F43A', true),
+    content: [
+      { table: { widths: ['*', 150], body: [
+        [{ text: 'PV System Verification Certificate', bold: true, fontSize: 13, color: '#14532d', fillColor: SHADE, rowSpan: 2, margin: [0, 6, 0, 0] }, { columns: [{ ...box(true), width: 12 }, { text: 'Initial verification' }] }],
+        ['', { columns: [{ ...box(false), width: 12 }, { text: 'Periodic verification' }] }],
+      ] }, margin: [0, 0, 0, 8] },
+      { table: { widths: ['*', '*'], body: [
+        [{ text: [{ text: 'Installation address: ', bold: true }, addr], colSpan: 2 }, ''],
+        [{ text: [{ text: 'Client name: ', bold: true }, lead.customer_name || ''] }, { text: [{ text: 'Test date: ', bold: true }, date] }],
+      ] }, margin: [0, 0, 0, 8] },
+      { table: { widths: [110, '*', '*'], body: [
+        [lbl("Contractor's details"), 'Turbine Marketing Ltd T/A Turbine Energy\nWader Lodge\nBack Lane\nDoncaster\nSouth Yorkshire\nDN5 7TR', `01302 898508\n${PV_CONTRACTOR_EMAIL}`],
+        [lbl('MCS contact'), { text: 'Telephone: 0333 103 8130\nEmail: hello@mcscertified.com', colSpan: 2 }, ''],
+      ] }, margin: [0, 0, 0, 8] },
+      { table: { widths: [110, '*', 130, '*'], body: [
+        [lbl('Description of installation (key components installed)'), { text: c.description, colSpan: 3 }, '', ''],
+        [lbl('Rated power (kW DC)'), String(c.rated_kw), lbl('IEC 60364-6 inspection report reference:'), c.iec_insp_ref],
+        [lbl('Location'), c.location, lbl('IEC 60364-6 test report reference:'), c.iec_test_ref],
+        [lbl('Estimated system performance (kWh)'), String(c.est_kwh), lbl('PV array inspection report reference:'), k.project_ref],
+        [lbl('Circuits tested'), c.circuits, lbl('PV array test report reference:'), c.array_test_ref],
+      ] }, margin: [0, 0, 0, 8] },
+      { table: { widths: ['*', 170], body: [
+        [head('DESIGN, CONSTRUCTION, INSPECTION AND TESTING', 2), ''],
+        [{ text: 'I/we being the person(s) responsible for the design, construction, inspection and testing of the electrical installation (as indicated by the signatures below), particulars of which are described above, having exercised reasonable skill and care when carrying out the design, construction, inspection and testing, hereby certify that the said work for which I/we have been responsible is, to the best of my/our knowledge and belief, in accordance with MCS Installation Standard MIS 3002.', colSpan: 2 }, ''],
+        [{ stack: [{ text: 'Signature(s):', bold: true }, sigImg(), { text: [{ text: 'Name(s): ', bold: true }, signer.name] }, { text: [{ text: 'Date: ', bold: true }, date] }, { text: '(The extent of liability of the signatory(s) is limited to the work described above)', italics: true, fontSize: 8, margin: [0, 3, 0, 0] }] },
+         { text: [{ text: 'Next inspection recommended after not more than: ', bold: true }, `${c.next_years} year${String(c.next_years) === '1' ? '' : 's'}`] }],
+        [{ text: [{ text: 'Comments: ', bold: true }, c.comments], colSpan: 2 }, ''],
+      ] } },
+    ],
+  };
+
+  const itemRows = PV_CHECK_SECTIONS.flatMap(s => s.items.map((t, i) => {
+    const key = `${s.key}_${'abcd'[i]}`;
+    const v = k.items[key] === 'pass' ? 'Pass' : 'N/A';
+    return [i === 0 ? { text: s.name, bold: true, rowSpan: s.items.length } : '', `(${'abcd'[i]}) ${t}`, { text: v, alignment: 'center', bold: v === 'Pass', color: v === 'Pass' ? '#14532d' : '#444' }];
+  }));
+  const check = {
+    ...base,
+    info: { title: 'Solar PV Inspection and Commissioning Checklist', author: 'Turbine Energy' },
+    header: header('Solar PV Inspection and Commissioning Checklist'),
+    footer: footer('F44A', false),
+    content: [
+      { table: { widths: ['*', '*'], body: [
+        [{ text: [{ text: 'Project reference: ', bold: true }, k.project_ref], colSpan: 2 }, ''],
+        [{ text: [{ text: 'Installation address: ', bold: true }, addr], colSpan: 2 }, ''],
+        [{ text: [{ text: 'Completed by: ', bold: true }, signer.name] }, { text: [{ text: 'Date: ', bold: true }, date] }],
+      ] }, margin: [0, 0, 0, 8] },
+      { text: 'As per the Solar PV Code of Practice (IET), the below is a commissioning checklist for the d.c. circuit of a grid-connected PV system. The a.c. circuit should be inspected and tested in accordance with BS 7671 and supporting documents, in the same manner as any other a.c. circuit.', margin: [0, 0, 0, 8] },
+      { table: { headerRows: 2, widths: [120, '*', 45], body: [
+        [head('d.c. side – Inspection Requirements', 3), '', ''],
+        [lbl('Item'), lbl('Requirement'), { ...lbl('Result'), alignment: 'center' }],
+        ...itemRows,
+      ] }, margin: [0, 0, 0, 10] },
+      { table: { widths: ['*', '*', 45], body: [
+        [head('Array Frame Earthing Determination', 3), '', ''],
+        [{ text: 'Tick to confirm if a, b, c, or d apply and complete relevant earthing. Apply the most onerous requirements if more than one condition in this table applies.', colSpan: 3, italics: true }, '', ''],
+        ...PV_EARTHING.map(x => [`${x.k}) ${x.q}`, x.r, { ...box(k.earthing.includes(x.k)), margin: [14, 2, 0, 0] }]),
+      ] }, unbreakable: true, margin: [0, 0, 0, 6] },
+      { fontSize: 8, stack: [
+        'NOTE 1: BS EN 62305 Protection against lightning',
+        'NOTE 2: when considering a) and b) array frames cannot be both an extraneous-conductive-part and an exposed-conductive-part, because extraneous-conductive-parts are by definition not part of the electrical installation whereas exposed-conductive-parts are.',
+        { text: 'The requirements described in this diagram apply only to PV arrays constructed using electronically conducting and interconnected metallic frames. The following mounting structure do not require array frame earthing:', margin: [0, 4, 0, 2] },
+        { ul: ['Array mounting structure that are comprised wholly of non-conducting materials (for example, plastic, wood etc.) and', 'Array mounting assemblies that use discrete metallic elements (for example, brackets, bolts etc.) in such a manner that there is no electrical path from the frame of one module to another.'] },
+      ], margin: [0, 0, 0, 10] },
+      { table: { widths: ['*', '*'], body: [[{ stack: [{ text: 'Signed:', bold: true }, sigImg(), signer.name] }, { text: [{ text: 'Date: ', bold: true }, date] }]] }, unbreakable: true },
+    ],
+  };
+  const toBlob = def => new Promise((res, rej) => {
+    try { pdfMake.createPdf(def).getBlob(res); } catch (err) { rej(err); }
+  });
+  return Promise.all([toBlob(cert), toBlob(check)]);
+}
+
+/* Settings > Certificates: who signs the solar MCS forms (app_settings
+   crm_pv_signer = {"name", "signature": PNG data URL}). Managers only. */
+let csSignature = null;
+async function openCertSettings() {
+  document.getElementById('cs-status').textContent = '';
+  document.getElementById('cs-file').value = '';
+  const s = await loadPvSigner();
+  csSignature = s?.signature || null;
+  document.getElementById('cs-name').value = s?.name || '';
+  renderCsPreview();
+}
+function renderCsPreview() {
+  document.getElementById('cs-preview').innerHTML = csSignature
+    ? `<img src="${escapeHtml(csSignature)}" alt="Saved signature">` : '<span class="quote-status">No signature saved yet.</span>';
+}
+document.getElementById('cs-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  const status = document.getElementById('cs-status');
+  if (!file) return;
+  if (!/^image\/(png|jpeg)$/.test(file.type)) { status.textContent = 'PNG or JPG only.'; return; }
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 600 / bmp.width, 200 / bmp.height);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    csSignature = cv.toDataURL('image/png');
+    renderCsPreview();
+    status.textContent = 'Not saved yet: press Save signature.';
+  } catch { status.textContent = "Couldn't read that image."; }
+});
+document.getElementById('cs-save-btn').addEventListener('click', async () => {
+  const status = document.getElementById('cs-status');
+  const name = document.getElementById('cs-name').value.trim();
+  if (!name) { status.textContent = 'Enter the full name.'; return; }
+  if (!csSignature) { status.textContent = 'Choose the signature image.'; return; }
+  const { error } = await db.from('app_settings').upsert({ key: 'crm_pv_signer', value: JSON.stringify({ name, signature: csSignature }), updated_at: new Date().toISOString(), updated_by: currentUser?.email || null }, { onConflict: 'key' });
+  status.textContent = error ? 'Failed to save: ' + error.message : 'Saved.';
 });
 
 /* ── Complaints log (migration 079, Greg 2026-11-23) ───────────────────
@@ -6430,6 +7016,7 @@ async function openFuelModal() {
   closeProductEditor();
   document.getElementById('fuel-modal-overlay').classList.add('open');
   loadProducts();
+  openCertSettings();
 }
 function closeFuelModal() { document.getElementById('fuel-modal-overlay').classList.remove('open'); }
 document.getElementById('settings-btn').addEventListener('click', openFuelModal);
