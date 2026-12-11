@@ -25,16 +25,22 @@ button { cursor: pointer; }
 .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .nav-link, #sign-out-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; color: var(--text2); }
 .nav-link:hover, #sign-out-btn:hover { background: var(--surface2); color: var(--text); }
-#wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; display: none; }
+#wrap { margin: 0 auto; padding: 16px 16px 20px; display: none; }
+#wrap.editing { max-width: 860px; padding: 24px 16px 60px; }
 .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 h1 { font-size: 22px; letter-spacing: -0.01em; }
 .sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.site { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
-.site:last-child { border-bottom: 0; }
-.site h2 { font-size: 15px; overflow-wrap: anywhere; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 8px 16px; font-size: 13.5px; font-weight: 500; }
+.tab:hover { background: var(--surface2); }
+.tab[aria-pressed=true] { background: var(--accentDk); border-color: var(--accentDk); color: #fff; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.bar h2 { font-size: 15px; overflow-wrap: anywhere; }
 .muted { color: var(--text2); font-size: 12.5px; overflow-wrap: anywhere; }
 .note { font-size: 13px; margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.frames iframe { display: block; width: 100%; height: calc(100vh - 250px); min-height: 520px; border: 0; background: #fff; }
+.frames [hidden] { display: none; }
 .btn { display: inline-block; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 8px 15px; font-size: 13px; white-space: nowrap; }
 .btn:hover { background: var(--surface2); }
 .btn.primary { background: var(--accentDk); border-color: var(--accentDk); color: #fff; font-weight: 600; }
@@ -43,6 +49,8 @@ h1 { font-size: 22px; letter-spacing: -0.01em; }
 .edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: end; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .edit .wide { grid-column: 1 / -1; }
 .edit label { display: block; font-size: 12.5px; font-weight: 500; }
+.edit .tick { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.edit .tick input { width: 17px; height: 17px; margin: 0; accent-color: var(--accentDk); flex-shrink: 0; }
 .edit input, .edit textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--text); }
 .edit textarea { min-height: 56px; resize: vertical; }
 .foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 14px 16px; background: var(--surface2); }
@@ -54,6 +62,7 @@ h1 { font-size: 22px; letter-spacing: -0.01em; }
   #top-nav { padding: 8px 14px; }
   .nav-brand-sub { display: none; }
   .edit { grid-template-columns: minmax(0, 1fr); }
+  .tab { min-height: 42px; }
   /* 16px fields so iOS doesn't zoom in on tap */
   input, textarea { font-size: 16px; }
   .btn { min-height: 42px; }
@@ -88,19 +97,25 @@ const db = createClient(
 );
 
 /* ── Monitoring (Greg 2026-12-11) ──
-   Links to the websites we use to monitor installed kit. Managers edit the
+   The websites we use to monitor installed kit, shown inside this page
+   where the website allows it. Solis and Hoymiles send X-Frame-Options:
+   SAMEORIGIN (checked 2026-12-11), so browsers refuse to show them here and
+   they open in a new tab instead. Each site has an "embed" tick for this.
+   Frames are sandboxed without top navigation, so a website can't move the
+   CRM to another page. Once opened they stay loaded, so switching between
+   brands doesn't lose your place. Managers edit the
    list here; it is saved as JSON in app_settings (migration 060: every
    Turbine sign-in reads, managers write). Until it is first saved, the list
    below is shown. Never store passwords here: the whole team can read it. */
 const SETTING_KEY = 'crm_monitoring_sites';
 const DEFAULT_SITES = [
-  { name: 'Fox', url: 'https://www.foxesscloud.com', note: '' },
-  { name: 'Sofar', url: 'https://eu.sofarcloud.com', note: '' },
-  { name: 'Sig Energy', url: 'https://web-eu.sigencloud.com', note: '' },
-  { name: 'Solis', url: 'https://www.soliscloud.com', note: '' },
-  { name: 'Hoymiles', url: 'https://global.hoymiles.com', note: '' },
+  { name: 'Fox', url: 'https://www.foxesscloud.com', note: '', embed: true },
+  { name: 'Sofar', url: 'https://eu.sofarcloud.com', note: '', embed: true },
+  { name: 'Sig Energy', url: 'https://web-eu.sigencloud.com', note: '', embed: true },
+  { name: 'Solis', url: 'https://www.soliscloud.com', note: '', embed: false },
+  { name: 'Hoymiles', url: 'https://global.hoymiles.com', note: '', embed: false },
 ];
-let currentUser = null, sites = [], draft = null, notice = null;
+let currentUser = null, sites = [], draft = null, notice = null, active = 0;
 const wrap = document.getElementById('wrap');
 
 // Only plain web addresses become links. Returns '' if it isn't one.
@@ -120,15 +135,38 @@ async function load() {
   if (error) throw error;
   const list = data?.value ? JSON.parse(data.value) : DEFAULT_SITES;
   if (!Array.isArray(list)) throw new Error('The saved list could not be read.');
-  sites = list;
+  // Lists saved before the embed tick existed: use the tick from the defaults.
+  sites = list.map(s => ({ ...s, embed: s.embed ?? DEFAULT_SITES.some(d => d.embed && cleanUrl(d.url) === cleanUrl(s.url)) }));
 }
 
-function siteRow(s) {
-  const url = cleanUrl(s.url);
-  return `<div class="site"><div><h2>${escapeHtml(s.name)}</h2>
-      <div class="muted">${url ? escapeHtml(hostOf(url)) : 'No web address yet'}</div>
+const canEmbed = s => s.embed && cleanUrl(s.url).startsWith('https:');
+
+// Show one website. Frames already opened are kept, only hidden.
+function show(i) {
+  active = i;
+  const s = sites[i], url = cleanUrl(s.url);
+  wrap.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-pressed', String(Number(t.dataset.tab) === i)));
+  document.getElementById('bar').innerHTML = `<div><h2>${escapeHtml(s.name)}</h2>
+      <div class="muted">${url ? escapeHtml(hostOf(url)) : 'No web address yet'}${canEmbed(s) ? ". If you can't sign in here, use Open in new tab." : ''}</div>
       ${s.note ? `<div class="note">${escapeHtml(s.note)}</div>` : ''}</div>
-    ${url ? `<a class="btn primary" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(s.name)} in a new tab">Open</a>` : ''}</div>`;
+    ${url ? `<a class="btn ${canEmbed(s) ? '' : 'primary'}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open in new tab</a>` : ''}`;
+  const frames = document.getElementById('frames');
+  [...frames.children].forEach(f => { f.hidden = Number(f.dataset.frame) !== i; });
+  if (frames.querySelector(`[data-frame="${i}"]`)) return;
+  let el;
+  if (canEmbed(s)) {
+    el = document.createElement('iframe');
+    el.title = s.name + ' monitoring website';
+    el.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals');
+    el.setAttribute('allow', 'fullscreen; clipboard-write');
+    el.src = url;
+  } else {
+    el = document.createElement('div');
+    el.className = 'empty';
+    el.textContent = url ? `${s.name} opens in a new tab, not inside the CRM.` : 'A manager can add the web address with Edit list.';
+  }
+  el.dataset.frame = i;
+  frames.appendChild(el);
 }
 function editRow(s, i) {
   return `<div class="edit" data-row="${i}">
@@ -136,30 +174,34 @@ function editRow(s, i) {
     <label>Web address<input data-f="url" type="url" maxlength="300" value="${escapeHtml(s.url)}"></label>
     <button class="btn" type="button" data-remove="${i}" aria-label="Remove ${escapeHtml(s.name || 'this website')}">Remove</button>
     <label class="wide">Note (optional)<textarea data-f="note" maxlength="500" placeholder="e.g. which kit it covers, or who to ask for access">${escapeHtml(s.note)}</textarea></label>
+    <label class="wide tick"><input type="checkbox" data-f="embed" ${s.embed ? 'checked' : ''}><span>Show inside the CRM. Untick if the website stays blank or won't load: some websites don't allow it.</span></label>
   </div>`;
 }
 
 function render() {
   const mgr = isAdmin(currentUser);
+  wrap.classList.toggle('editing', !!draft);
   wrap.innerHTML = `<div class="head"><div><h1>Monitoring</h1>
-      <p class="sub">${draft ? "Everyone on the team can see this list, so don't put passwords in it." : 'The websites we use to monitor installed kit. Each one opens in a new tab.'}</p></div>
+      <p class="sub">${draft ? "Everyone on the team can see this list, so don't put passwords in it." : 'The websites we use to monitor installed kit. Pick one to open it.'}</p></div>
       ${mgr && !draft ? '<button class="btn" type="button" id="edit-btn">Edit list</button>' : ''}</div>
     <div role="status">${notice ? `<div class="banner ${notice.good ? 'good' : ''}">${escapeHtml(notice.text)}</div>` : ''}</div>
+    ${!draft && sites.length ? `<div class="tabs">${sites.map((s, i) => `<button class="tab" type="button" data-tab="${i}" aria-pressed="false">${escapeHtml(s.name)}</button>`).join('')}</div>` : ''}
     <div class="card">${draft
       ? draft.map(editRow).join('') + `<div class="foot"><button class="btn" type="button" id="add-btn">Add website</button><span class="sp"></span>
           <button class="btn" type="button" id="cancel-btn">Cancel</button><button class="btn primary" type="button" id="save-btn">Save list</button></div>`
-      : sites.length ? sites.map(siteRow).join('') : '<div class="empty">No websites in the list yet.</div>'}</div>`;
+      : sites.length ? '<div class="bar" id="bar"></div><div class="frames" id="frames"></div>' : '<div class="empty">No websites in the list yet.</div>'}</div>`;
+  if (!draft && sites.length) show(Math.min(active, sites.length - 1));
 }
 
 function readDraft() {
   wrap.querySelectorAll('[data-row]').forEach(row => {
-    row.querySelectorAll('[data-f]').forEach(f => { draft[row.dataset.row][f.dataset.f] = f.value; });
+    row.querySelectorAll('[data-f]').forEach(f => { draft[row.dataset.row][f.dataset.f] = f.type === 'checkbox' ? f.checked : f.value; });
   });
 }
 
 async function save(btn) {
   readDraft();
-  const list = draft.map(s => ({ name: s.name.trim(), url: s.url.trim(), note: s.note.trim() })).filter(s => s.name || s.url || s.note);
+  const list = draft.map(s => ({ name: s.name.trim(), url: s.url.trim(), note: s.note.trim(), embed: !!s.embed })).filter(s => s.name || s.url || s.note);
   const bad = list.find(s => !s.name || !cleanUrl(s.url));
   if (bad) {
     notice = { text: bad.name ? `Check the web address for ${bad.name}.` : 'Every website needs a name.' };
@@ -179,14 +221,15 @@ async function save(btn) {
 wrap.addEventListener('click', async e => {
   const btn = e.target.closest('button');
   if (!btn) return;
-  if (btn.id === 'edit-btn') {
+  if (btn.dataset.tab !== undefined) show(Number(btn.dataset.tab));
+  else if (btn.id === 'edit-btn') {
     // Start from the latest saved list, in case another manager changed it.
     btn.disabled = true;
     try { await load(); } catch (err) { notice = { text: "Couldn't load the list: " + err.message }; render(); return; }
-    draft = sites.map(s => ({ name: s.name || '', url: s.url || '', note: s.note || '' }));
+    draft = sites.map(s => ({ name: s.name || '', url: s.url || '', note: s.note || '', embed: !!s.embed }));
     notice = null; render();
   } else if (btn.id === 'add-btn') {
-    readDraft(); draft.push({ name: '', url: '', note: '' }); render();
+    readDraft(); draft.push({ name: '', url: '', note: '', embed: false }); render();
     wrap.querySelector(`[data-row="${draft.length - 1}"] input`).focus();
   } else if (btn.dataset.remove !== undefined) {
     readDraft(); draft.splice(Number(btn.dataset.remove), 1); render();
