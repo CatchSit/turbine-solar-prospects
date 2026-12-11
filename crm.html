@@ -962,6 +962,7 @@ tbody tr:hover { background: var(--surface2); }
   <div><span class="nav-brand">Turbine Energy</span><span class="nav-brand-sub">CRM</span></div>
   <div class="nav-right">
     <a class="nav-link" href="index.html">Map</a>
+    <a class="nav-link" href="monitoring.html">Monitoring</a>
     <a class="nav-link" href="commission.html">My commission</a>
     <a class="nav-link" id="nav-prices-link" href="prices.html" style="display:none">Prices</a>
     <a class="nav-link" id="nav-home-link" href="home.html" style="display:none">Home</a>
@@ -5523,7 +5524,10 @@ function renderPvModal() {
   const dis = edit ? '' : 'disabled';
   const miss = k => pvMissingKeys.has(k) ? ' pv-missing' : '';
   const addr = [lead.address, lead.postcode].filter(Boolean).join(', ');
-  const field = ([k, label, type, wide]) => `<div class="quote-field${wide ? ' wide' : ''}${miss('c:' + k)}"><label for="pv-c-${k}">${e(label)}</label>${type === 'textarea'
+  const field = ([k, label, type, wide]) => k === 'iec_test_ref'
+    ? `<div class="quote-field${miss('c:' + k)}"><label for="pv-c-${k}">${e(label)}</label><input type="text" id="pv-c-${k}" data-cert="${k}" maxlength="200" value="${e(f.cert[k] || '')}" readonly>
+       <div class="quote-status" id="pv-eic-note" style="font-size:12px;margin-top:3px">${edit ? 'Reading the EIC certificate…' : 'From the EIC certificate'}</div></div>`
+    : `<div class="quote-field${wide ? ' wide' : ''}${miss('c:' + k)}"><label for="pv-c-${k}">${e(label)}</label>${type === 'textarea'
     ? `<textarea id="pv-c-${k}" data-cert="${k}" maxlength="1500" ${dis}>${e(f.cert[k] || '')}</textarea>`
     : `<input type="${type}" id="pv-c-${k}" data-cert="${k}" ${type === 'number' ? 'step="any" min="0"' : 'maxlength="200"'} value="${e(f.cert[k] || '')}" ${dis}>`}</div>`;
   const choice = (k, v) => `<div class="pv-choice" data-item="${k}">
@@ -5560,6 +5564,7 @@ function renderPvModal() {
     ${PV_EARTHING.map(x => `<label class="pv-earth"><input type="checkbox" data-earth="${x.k}" ${f.checklist.earthing.includes(x.k) ? 'checked' : ''} ${dis}>
       <span>${x.k}) ${e(x.q)}<small>${e(x.r)}</small></span></label>`).join('')}
     <div class="pv-missing-list" id="pv-missing-list"></div>`;
+  if (edit) pvFillEic();
   loadPvSigner().then(s => {
     const line = document.getElementById('pv-signer-line');
     if (!line) return;
@@ -5567,6 +5572,80 @@ function renderPvModal() {
       ? `${e(s.name)} <span class="quote-status">(saved signature, Settings &gt; Certificates)</span>`
       : `<span style="color:var(--alert)">No signature saved yet. A manager needs to add it in Settings &gt; Certificates.</span>`;
   });
+}
+
+/* The IEC 60364-6 test report reference is the EIC certificate number, read
+   from the EIC uploaded on the lead (Documents > EIC Certification) instead
+   of typed (Greg 2026-12-11: a digit was dropped by hand on Ho Yuk Kwan).
+   NAPIT FastTest names the file EIC-<scheme>-<name>-<cert no>-<n>.pdf, so
+   the file name is tried first; otherwise the PDF text is read (pdf.js) for
+   the number after "FT/EIC" or "Certificate No". If neither works the box
+   can be typed in. */
+const pvEicCache = {};   // lead_documents id -> number ('' = not found)
+function pvEicFromName(name) {
+  const m = String(name || '').match(/(?:^|[-_ ])(\d{10,16})(?=[-_ .])/);
+  return m ? m[1] : '';
+}
+let pdfJsPromise = null;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfJsPromise) {
+    pdfJsPromise = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        res(window.pdfjsLib);
+      };
+      sc.onerror = () => { pdfJsPromise = null; rej(new Error('Could not load the PDF reader.')); };
+      document.head.appendChild(sc);
+    });
+  }
+  return pdfJsPromise;
+}
+async function pvEicFromPdf(doc) {
+  const { data, error } = await db.storage.from('proposals').createSignedUrl(doc.storage_path, 300);
+  if (error || !data?.signedUrl) return '';
+  const lib = await loadPdfJs();
+  const pdf = await lib.getDocument({ url: data.signedUrl }).promise;
+  let text = '';
+  for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+    const c = await (await pdf.getPage(p)).getTextContent();
+    text += ' ' + c.items.map(i => i.str).join(' ');
+  }
+  const m = text.match(/FT\/EIC\s+(\d{6,20})/) || text.match(/certificate\s*(?:no\.?|number|ref(?:erence)?)\s*[:.]?\s*([A-Z0-9][A-Z0-9\/-]{5,})/i);
+  return m ? m[1] : '';
+}
+async function pvFillEic() {
+  const leadId = currentLead?.id;
+  const input = () => document.getElementById('pv-c-iec_test_ref');
+  const note = txt => { const n = document.getElementById('pv-eic-note'); if (n) n.textContent = txt; };
+  const docs = (leadDocRows || []).filter(d => d.category === 'eic' && /\.pdf$/i.test(d.file_name || ''));
+  if (!docs.length) {
+    if (input()) input().value = '';
+    pvDraft.cert.iec_test_ref = '';
+    note('Upload the EIC certificate PDF under Documents > EIC Certification, then open these forms again.');
+    return;
+  }
+  const doc = docs[0];   // newest
+  let num = pvEicCache[doc.id];
+  if (num === undefined) {
+    num = pvEicFromName(doc.file_name);
+    if (!num) { try { num = await pvEicFromPdf(doc); } catch (e) { num = ''; } }
+    pvEicCache[doc.id] = num;
+  }
+  if (currentLead?.id !== leadId || !input()) return;
+  if (num) {
+    input().value = num;
+    input().readOnly = true;
+    pvDraft.cert.iec_test_ref = num;
+    pvMissingKeys.delete('c:iec_test_ref');
+    input().closest('.quote-field')?.classList.remove('pv-missing');
+    note(`From the EIC certificate: ${doc.file_name}`);
+  } else {
+    input().readOnly = false;
+    note(`Couldn't read the number from ${doc.file_name}. Type it in from the certificate.`);
+  }
 }
 
 function pvReadForm() {
