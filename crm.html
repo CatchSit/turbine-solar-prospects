@@ -582,6 +582,8 @@ tbody tr:hover { background: var(--surface2); }
 #xm-submit { background: var(--alert); border-color: var(--alert); }
 /* Supplier quote: internal, never in the handover pack (Greg 2026-12-04) */
 .type-prod { font-size: 11.5px; font-weight: 600; margin: 4px 0 0 8px; white-space: nowrap; }
+.qo-up-type { font-size: 12px; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.doc-untyped { font-size: 11.5px; color: var(--alert); }
 .doc-internal { font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 #mc-summary { font-size: 13.5px; line-height: 1.6; color: var(--text); }
 #mc-summary b { color: var(--text); }
@@ -758,7 +760,7 @@ tbody tr:hover { background: var(--surface2); }
   #ho-edit-btn, #ho-upload-row, #ho-build-btn,
   #ih-send-btn, .doc-remove-link, .doc-cat-move,
   .row-action-link, .email-due-actions, [id^="qo-save-"], [id^="qo-cancel-"], .qo-detail-row .btn-secondary) { display: none !important; }
-#detail-view.lead-readonly :is(#install-unlocked, .qo-detail-row, #ho-unlocked) :is(input:not(.doc-file-input), select, textarea) { pointer-events: none; opacity: .7; }
+#detail-view.lead-readonly :is(#install-unlocked, .qo-detail-row, #ho-unlocked) :is(input:not(.doc-file-input), select:not(.qo-up-type), textarea) { pointer-events: none; opacity: .7; }
 
 /* ── Phones (Greg 2026-11-30: "optimise the CRM for mobile"). Everything
    below only applies at 760px wide or less, so desktop is unchanged. ── */
@@ -4138,6 +4140,7 @@ function quoteOptionDetailRowHtml(opt) {
       <div class="doc-list" id="qo-doc-list-${id}">Loading…</div>
       <div class="doc-upload">
         <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,.doc,.docx,video/quicktime,video/mp4,.mov,.mp4" class="doc-file-input" id="qo-doc-file-${id}" multiple>
+        <select class="qo-up-type" id="qo-doc-cat-${id}" aria-label="What are these files?"><option value="">What is it?</option>${QUOTE_DOC_TYPES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
         <button type="button" class="doc-upload-btn" id="qo-doc-btn-${id}" onclick="uploadOptionDocument('${id}')">Upload</button>
       </div>
       <div class="doc-upload-status" id="qo-doc-status-${id}"></div>
@@ -4548,9 +4551,18 @@ function toggleDeletedOptionDocs(optionId) {
 
 async function uploadOptionDocument(optionId) {
   if (!currentLead) return;
+  const typeSel = document.getElementById(`qo-doc-cat-${optionId}`);
+  if (!typeSel.value) {
+    const st = document.getElementById(`qo-doc-status-${optionId}`);
+    st.textContent = 'Choose what it is first: quote and design, signed contract or supplier quote.';
+    st.classList.add('error');
+    typeSel.focus();
+    return;
+  }
   await uploadDocuments({
     prospectId: currentLead.id,
     quoteOptionId: optionId,
+    category: typeSel.value,
     fileInput: document.getElementById(`qo-doc-file-${optionId}`),
     statusEl: document.getElementById(`qo-doc-status-${optionId}`),
     btn: document.getElementById(`qo-doc-btn-${optionId}`),
@@ -4630,7 +4642,7 @@ async function uploadDocuments({ prospectId, quoteOptionId = null, category = nu
         uploaded_by_email: currentUser ? currentUser.email : null,
       };
       if (quoteOptionId) row.quote_option_id = quoteOptionId;
-      if (category && !quoteOptionId) row.category = category;
+      if (category) row.category = category;
       const { error: insertError } = await db.from('lead_documents').insert(row);
       if (insertError) { skipped.push(`${file.name} (saved but not recorded: ${insertError.message || 'try again'})`); continue; }
       done++;
@@ -4688,10 +4700,10 @@ function renderDocumentsList(rows, reloadContext) {
       ${docMainHtml(p, reloadContext, i)}
       <div class="doc-actions">
         <select class="qo-doc-type" title="What is this document?" data-doc-id="${escapeHtml(p.id)}" data-option-id="${escapeHtml(reloadContext)}" onchange="setOptionDocType(this)">
-          <option value="" ${p.category === 'contract' || p.category === 'supplier_quote' ? '' : 'selected'}>Quote and design</option>
-          <option value="contract" ${p.category === 'contract' ? 'selected' : ''}>Signed contract</option>
-          <option value="supplier_quote" ${p.category === 'supplier_quote' ? 'selected' : ''}>Supplier quote</option>
+          ${quoteDocKind(p) ? '' : '<option value="" selected disabled>Choose type…</option>'}
+          ${QUOTE_DOC_TYPES.map(([k, l]) => `<option value="${k}" ${quoteDocKind(p) === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
+        ${quoteDocKind(p) ? '' : '<span class="doc-untyped">Not in the handover pack until you choose a type</span>'}
         ${p.category === 'supplier_quote' ? '<span class="doc-internal" title="Our own paperwork. Never goes in the customer\'s handover pack.">🔒 Internal</span>' : ''}
         <span class="doc-open-link" onclick="openDocViewer('${escapeHtml(reloadContext)}', ${i})">View</span>
         <span class="doc-remove-link" data-doc-id="${escapeHtml(p.id)}" data-reload-context="${escapeHtml(reloadContext)}" onclick="removeLeadDocument(this)">Remove</span>
@@ -4809,6 +4821,18 @@ const DOC_CATEGORIES = [
 const DOC_CATEGORY_LABEL = Object.fromEntries(DOC_CATEGORIES.map(c => [c.key, c.label]));
 // Our own paperwork: kept on the lead, never in the customer's handover pack.
 const INTERNAL_DOC_CATS = ['supplier_quote', 'invoices'];
+/* What a document on a quote option is. Uploads used to start as "Quote and
+   design" with no category, so a supplier's quote nobody re-typed went to the
+   customer in the handover pack (Greg 2026-12-11). Now the type is asked for
+   on upload, and an older file with no type only counts as ours if it has the
+   Proposal Generator's file name (<job>-Proposal-<date>.pdf and so on).
+   Anything else returns '' and stays out of the pack until typed. */
+const QUOTE_DOC_TYPES = [['design', 'Quote and design'], ['contract', 'Signed contract'], ['supplier_quote', 'Supplier quote']];
+const OWN_QUOTE_FILE_RE = /-(proposal|quote|contract)-20\d\d-\d\d-\d\d/i;
+function quoteDocKind(d) {
+  if (d.category) return d.category;
+  return OWN_QUOTE_FILE_RE.test(d.file_name || '') ? 'design' : '';
+}
 // MCS paperwork a won job should end up with (shown once a lead is Won or later).
 // 'design' is checked against the SELECTED quote option's documents, not
 // the lead's (see refreshPaperwork).
@@ -5100,7 +5124,7 @@ function handoverPackDocs() {
     if (!g) { g = { name: group, docs: [] }; groups.push(g); }
     g.docs.push(d);
   };
-  hoQuoteDocs.filter(d => d.category !== 'contract').forEach(d => add(HANDOVER_QUOTE_GROUP, d));
+  hoQuoteDocs.filter(d => quoteDocKind(d) === 'design').forEach(d => add(HANDOVER_QUOTE_GROUP, d));
   hoQuoteDocs.filter(d => d.category === 'contract').forEach(d => add(HANDOVER_CONTRACT_GROUP, d));
   (leadDocRows || []).filter(d => d.category === 'contract').forEach(d => add(HANDOVER_CONTRACT_GROUP, d));
   HANDOVER_DOC_CATS.forEach(k => (leadDocRows || []).filter(d => d.category === k).forEach(d => add(DOC_CATEGORY_LABEL[k], d)));
@@ -5145,6 +5169,7 @@ function renderHandover() {
 
   const ex = hoExcluded();
   const groups = handoverPackDocs();
+  const untyped = hoQuoteDocs.filter(d => !quoteDocKind(d));
   const have = new Set((leadDocRows || []).map(d => d.category));
   const missing = HANDOVER_NEEDED.filter(k => !have.has(k)).map(k => DOC_CATEGORY_LABEL[k]);
   if (!hoQuoteDocs.some(d => d.category === 'contract') && !have.has('contract')) missing.unshift('Signed contract (in the selected quote)');
@@ -5155,6 +5180,7 @@ function renderHandover() {
     ${g.docs.map(d => `<label class="ho-doc"><input type="checkbox" class="ho-inc" data-id="${escapeHtml(d.id)}" ${ex.has(d.id) ? '' : 'checked'} ${canEdit ? '' : 'disabled'}>
       <span>${escapeHtml(d.file_name)}</span>${d.file_size_bytes ? `<span class="muted">${hoMb(d.file_size_bytes)}</span>` : ''}</label>`).join('')}`).join('')
     : '<div class="doc-empty">Nothing for the pack yet. Upload the certificates and paperwork below, or in Documents.</div>')
+    + (untyped.length ? `<div class="ho-missing">Left out until you choose what they are (Documents on the quote): ${untyped.map(d => escapeHtml(d.file_name)).join(', ')}</div>` : '')
     + (missing.length ? `<div class="ho-missing">Not uploaded yet: ${missing.map(escapeHtml).join(', ')}</div>` : '');
   renderPvForms();
   const block = pvPackBlock();
@@ -6060,8 +6086,7 @@ function refreshPaperwork() {
   }, 150);
 }
 
-// Quote-option documents: "Quote and design" (no category) or "Signed
-// contract" (category 'contract', counted by the MCS paperwork check).
+// The type is chosen on upload and can be changed here (QUOTE_DOC_TYPES).
 async function setOptionDocType(sel) {
   const { data, error } = await db.from('lead_documents')
     .update({ category: sel.value || null })
