@@ -455,6 +455,39 @@ tbody tr:hover { background: var(--surface2); }
 .quote-total strong.margin-positive { color: var(--accent); }
 .quote-total strong.margin-negative { color: var(--alert); }
 .quote-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+/* Quote figures (Greg 2026-12-17): what the customer pays (blue), what the job
+   costs us (red), what we make (green), each labelled so they can't be mixed up. */
+:root { --qCost: #8c3a2f; --qCostSoft: #f7e6e2; --qCostLine: #ecc8c0; --qPrice: #1d4e89; --qPriceSoft: #e3ecf7; --qPriceLine: #c6d6ec; --qMarg: #17693e; --qMargSoft: #dff1e6; --qMargLine: #b9e0c7; }
+.qo-sum { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 8px; margin-top: 12px; }
+.qo-tile { border: 1px solid; border-radius: 10px; padding: 8px 11px; min-width: 0; }
+.qo-tile .k { font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.qo-tile .v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; overflow-wrap: anywhere; }
+.qo-tile .s { font-size: 11.5px; color: var(--text2); }
+.qo-tile.price { background: var(--qPriceSoft); border-color: var(--qPriceLine); color: var(--qPrice); }
+.qo-tile.cost { background: var(--qCostSoft); border-color: var(--qCostLine); color: var(--qCost); }
+.qo-tile.marg { background: var(--qMargSoft); border-color: var(--qMargLine); color: var(--qMarg); }
+.qo-tile.marg.neg { background: var(--alertSoft); border-color: var(--alert); color: var(--alert); }
+.qo-op { font-size: 20px; font-weight: 700; color: var(--text3); text-align: center; }
+.qo-blk { border: 1px solid; border-radius: 10px; padding: 12px; margin-top: 12px; }
+.qo-blk.price { background: var(--qPriceSoft); border-color: var(--qPriceLine); }
+.qo-blk.cost { background: var(--qCostSoft); border-color: var(--qCostLine); }
+.qo-blk-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 8px; }
+.qo-blk.price .qo-blk-h { color: var(--qPrice); }
+.qo-blk.cost .qo-blk-h { color: var(--qCost); }
+.qo-blk-h small { font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text2); }
+.qo-blk .quote-grid { margin-bottom: 0; }
+.qo-blk .quote-field input, .qo-blk .quote-field select { background: var(--surface); }
+.qo-blk.price .quote-field input { font-size: 16px; font-weight: 800; color: var(--qPrice); }
+.qo-blk-tot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.15); font-weight: 700; font-size: 13px; }
+.qo-blk-tot strong { font-size: 17px; color: var(--qCost); font-variant-numeric: tabular-nums; }
+.qo-files { margin-top: 20px; border: 1px solid var(--border); border-left: 4px solid #6f5b94; border-radius: 10px; background: #faf9fc; padding: 12px 14px; }
+.qo-files-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 13.5px; }
+.qo-files-h .n { font-size: 11.5px; font-weight: 600; color: #6f5b94; background: #e2dcec; padding: 1px 8px; border-radius: 999px; }
+.qo-files-h small { margin-left: auto; color: var(--text2); font-weight: 500; font-size: 12px; }
+.qo-files-sub { font-size: 12px; color: var(--text2); margin: 2px 0 6px; }
+.qo-table td.qo-c-cost { color: var(--qCost); }
+.qo-table td.qo-c-price { color: var(--qPrice); font-weight: 600; }
+@media (max-width: 760px) { .qo-sum { grid-template-columns: 1fr; } .qo-op { display: none; } }
 .quote-status { font-size: 11.5px; color: var(--text3); }
 .btn-primary { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 500; }
 .btn-primary:disabled { opacity: .6; cursor: default; }
@@ -898,9 +931,9 @@ tbody tr:hover { background: var(--surface2); }
   .qo-summary-row td.row-name { grid-column: 1 / -1; font-size: 15px; }
   .qo-table td.num-col { text-align: left; }
   .qo-summary-row td.num-col::before { display: block; font-size: 11px; color: var(--text3); font-weight: 500; }
-  .qo-summary-row td:nth-child(2)::before { content: "Cost"; }
-  .qo-summary-row td:nth-child(3)::before { content: "Quote price"; }
-  .qo-summary-row td:nth-child(4)::before { content: "Margin"; }
+  .qo-summary-row td:nth-child(2)::before { content: "Our costs"; }
+  .qo-summary-row td:nth-child(3)::before { content: "Customer pays"; }
+  .qo-summary-row td:nth-child(4)::before { content: "Our margin"; }
   .qo-summary-row td.row-actions { grid-column: 1 / -1; text-align: left; }
   .qo-summary-row:not(:has(.row-action-link)) td.row-actions { display: none; }
   .row-action-link { display: inline-block; margin: 0 20px 0 0; padding: 8px 0; font-size: 14px; font-weight: 600; }
@@ -967,6 +1000,7 @@ tbody tr:hover { background: var(--surface2); }
     <a class="nav-link" href="monitoring.html">Monitoring</a>
     <a class="nav-link" href="commission.html">My commission</a>
     <a class="nav-link" id="nav-prices-link" href="prices.html" style="display:none">Prices</a>
+    <a class="nav-link" id="nav-invoices-link" href="invoices.html" style="display:none">Invoices</a>
     <a class="nav-link" id="nav-home-link" href="home.html" style="display:none">Home</a>
     <button id="sign-out-btn">Sign out</button>
   </div>
@@ -1178,7 +1212,7 @@ tbody tr:hover { background: var(--surface2); }
             <div class="qo-table-wrap">
               <table class="qo-table">
                 <thead><tr>
-                  <th>Option</th><th class="num-col">Cost</th><th class="num-col">Quote price</th><th class="num-col">Margin</th><th></th>
+                  <th>Option</th><th class="num-col">Our costs</th><th class="num-col">Customer pays</th><th class="num-col">Our margin</th><th></th>
                 </tr></thead>
                 <tbody id="quote-options-list"></tbody>
               </table>
@@ -4027,12 +4061,13 @@ function readOptionCardValues(optionId) {
 }
 
 function updateOptionTotals(optionId) {
-  const { total, margin, marginPct } = quoteOptionTotals(readOptionCardValues(optionId));
+  const { total, price, margin, marginPct } = quoteOptionTotals(readOptionCardValues(optionId));
   document.getElementById(`qo-total-${optionId}`).textContent = `£${total.toLocaleString()}`;
-  const marginEl = document.getElementById(`qo-margin-${optionId}`);
-  marginEl.textContent = `£${margin.toLocaleString()} (${marginPct.toFixed(1)}%)`;
-  marginEl.classList.toggle('margin-positive', margin > 0);
-  marginEl.classList.toggle('margin-negative', margin < 0);
+  document.getElementById(`qo-sum-cost-${optionId}`).textContent = `£${total.toLocaleString()}`;
+  document.getElementById(`qo-sum-price-${optionId}`).textContent = `£${price.toLocaleString()}`;
+  document.getElementById(`qo-margin-${optionId}`).textContent = `£${margin.toLocaleString()}`;
+  document.getElementById(`qo-margin-pct-${optionId}`).textContent = `${marginPct.toFixed(1)}% of the price`;
+  document.getElementById(`qo-sum-margin-tile-${optionId}`).classList.toggle('neg', margin < 0);
 }
 
 // Table-row display (brainstormed with the user, 2026-09-17 — "table
@@ -4050,8 +4085,8 @@ function quoteOptionSummaryRowHtml(opt) {
   return `
     <tr class="qo-summary-row ${opt.is_selected ? 'is-selected-row' : ''}" id="qo-summary-${id}" data-option-id="${escapeHtml(id)}" onclick="editQuoteOption('${id}')">
       <td class="row-name">${escapeHtml(opt.label || 'Untitled option')}${opt.is_selected ? `<span class="selected-badge">✓ Selected</span>` : ''}</td>
-      <td class="num-col num" id="qo-row-cost-${id}">£${total.toLocaleString()}</td>
-      <td class="num-col num" id="qo-row-price-${id}">£${price.toLocaleString()}</td>
+      <td class="num-col num qo-c-cost" id="qo-row-cost-${id}">£${total.toLocaleString()}</td>
+      <td class="num-col num qo-c-price" id="qo-row-price-${id}">£${price.toLocaleString()}</td>
       <td class="num-col num ${marginClass(margin)}" id="qo-row-margin-${id}">£${margin.toLocaleString()} (${marginPct.toFixed(1)}%)</td>
       <td class="row-actions" onclick="event.stopPropagation()">
         ${!opt.is_selected ? `<span class="row-action-link" onclick="selectQuoteOption('${id}')">Select</span>` : `<span class="row-action-link" onclick="unselectQuoteOption('${id}')">Unselect</span>`}
@@ -4116,17 +4151,26 @@ function quoteOptionDetailRowHtml(opt) {
           ? `<span class="selected-badge">✓ Selected</span><button class="btn-secondary" type="button" onclick="unselectQuoteOption('${id}')">Unselect</button>`
           : `<button class="btn-secondary" type="button" onclick="selectQuoteOption('${id}')">Mark as selected</button>`}
       </div>
-      <div class="quote-grid" style="margin-top:12px">${costFieldsHtml}</div>
-      ${opt.fuel_breakdown ? `<div class="fuel-box" id="qo-fuel-${id}">${fuelBoxInnerHtml(id)}</div>` : ''}
-      <div class="quote-total"><span>Total cost</span><strong id="qo-total-${id}">£${total.toLocaleString()}</strong></div>
-      <div class="quote-grid" style="margin-top:12px">
-        <div class="quote-field"><label>Quote price (£)</label>
-          <input type="number" min="0" step="1" id="${qoFieldId(id, 'quote_price')}" value="${opt.quote_price ?? ''}" oninput="updateOptionTotals('${id}')" disabled/>
+      <div class="qo-sum" aria-label="Quote figures">
+        <div class="qo-tile price"><div class="k">Customer pays</div><div class="v" id="qo-sum-price-${id}">£${(Number(opt.quote_price) || 0).toLocaleString()}</div><div class="s">Quote price</div></div>
+        <div class="qo-op" aria-hidden="true">−</div>
+        <div class="qo-tile cost"><div class="k">Our costs</div><div class="v" id="qo-sum-cost-${id}">£${total.toLocaleString()}</div><div class="s">Kit, labour and fees</div></div>
+        <div class="qo-op" aria-hidden="true">=</div>
+        <div class="qo-tile marg${margin < 0 ? ' neg' : ''}" id="qo-sum-margin-tile-${id}"><div class="k">Our margin</div><div class="v" id="qo-margin-${id}">£${margin.toLocaleString()}</div><div class="s" id="qo-margin-pct-${id}">${marginPct.toFixed(1)}% of the price</div></div>
+      </div>
+      <div class="qo-blk price">
+        <div class="qo-blk-h">Customer pays <small>the price on the quote</small></div>
+        <div class="quote-grid">
+          <div class="quote-field"><label>Quote price (£)</label>
+            <input type="number" min="0" step="1" id="${qoFieldId(id, 'quote_price')}" value="${opt.quote_price ?? ''}" oninput="updateOptionTotals('${id}')" disabled/>
+          </div>
         </div>
       </div>
-      <div class="quote-total">
-        <span>Margin</span>
-        <strong id="qo-margin-${id}" class="${marginClass(margin)}">£${margin.toLocaleString()} (${marginPct.toFixed(1)}%)</strong>
+      <div class="qo-blk cost">
+        <div class="qo-blk-h">Our costs <small>what the job costs Turbine, never shown to the customer</small></div>
+        <div class="quote-grid">${costFieldsHtml}</div>
+        ${opt.fuel_breakdown ? `<div class="fuel-box" id="qo-fuel-${id}">${fuelBoxInnerHtml(id)}</div>` : ''}
+        <div class="qo-blk-tot"><span>Our costs total</span><strong id="qo-total-${id}">£${total.toLocaleString()}</strong></div>
       </div>
       <div class="quote-footer">
         <span class="quote-status" id="qo-status-${id}">${opt.updated_at ? 'Last saved ' + formatShortDate(opt.updated_at) : ''}</span>
@@ -4136,7 +4180,9 @@ function quoteOptionDetailRowHtml(opt) {
           ${isAdmin(currentUser) ? `<button class="btn-secondary" onclick="deleteQuoteOption('${id}')">Delete</button>` : ''}
         </div>
       </div>
-      <div class="quote-status" style="margin-top:16px;font-weight:600">Documents</div>
+      <div class="qo-files">
+      <div class="qo-files-h">Files for this quote <span class="n" id="qo-doc-count-${id}">…</span><small>Only this option, not the whole lead</small></div>
+      <div class="qo-files-sub">The quote's design, the signed contract and supplier quotes. Supplier quotes stay internal and never go in the handover pack.</div>
       <div class="doc-list" id="qo-doc-list-${id}">Loading…</div>
       <div class="doc-upload">
         <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,.doc,.docx,video/quicktime,video/mp4,.mov,.mp4" class="doc-file-input" id="qo-doc-file-${id}" multiple>
@@ -4144,6 +4190,7 @@ function quoteOptionDetailRowHtml(opt) {
         <button type="button" class="doc-upload-btn" id="qo-doc-btn-${id}" onclick="uploadOptionDocument('${id}')">Upload</button>
       </div>
       <div class="doc-upload-status" id="qo-doc-status-${id}"></div>
+      </div>
       <div style="margin-top:14px">
         <button class="btn-secondary" type="button" id="qo-deleted-docs-toggle-${id}" onclick="toggleDeletedOptionDocs('${id}')">Show recently deleted</button>
         <div id="qo-deleted-docs-${id}" style="margin-top:8px; display:none"></div>
@@ -4492,7 +4539,7 @@ async function loadOptionHistory(optionId) {
         <div class="clog-top">
           <span class="clog-meta">${escapeHtml(h.edited_by_email || 'Unknown')} · ${formatShortDate(h.edited_at)}</span>
         </div>
-        <div class="clog-notes">Total cost £${total.toLocaleString()} · Quote price £${price.toLocaleString()} · Margin £${margin.toLocaleString()}</div>
+        <div class="clog-notes">Customer pays £${price.toLocaleString()} · Our costs £${total.toLocaleString()} · Our margin £${margin.toLocaleString()}</div>
       </div>`;
   }).join('');
 }
@@ -4522,6 +4569,8 @@ async function loadOptionDocuments(optionId) {
     return true;
   });
   list.innerHTML = renderDocumentsList(docs, optionId);
+  const countEl = document.getElementById(`qo-doc-count-${optionId}`);
+  if (countEl) countEl.textContent = docs.length;
   refreshPaperwork();   // the selected quote's documents count towards MCS paperwork
 }
 
@@ -7473,6 +7522,12 @@ async function loadFinalCosts(prospectId) {
   renderFinalCosts();
 }
 
+function fcBillLink(line) {
+  return canDoCosts(currentUser)
+    ? `<a class="fc-link" href="invoices.html#${encodeURIComponent(line.supplier_invoice_id)}" target="_blank" rel="noopener" title="Change it on the Invoices page">From a bill</a>`
+    : '<span class="fc-sub-text">From a bill</span>';
+}
+
 function fcInvoiceCell(line, key, editable) {
   if (!editable) {
     const s = FC_INVOICE[line.invoice_status] || '';
@@ -7499,8 +7554,11 @@ function fcRowsHtml(o) {
         <td>${editable && !comm ? `<button type="button" class="fc-link" ${keyAttr} data-fc-split>Split</button>` : ''}</td></tr>`;
       return;
     }
+    const rowEditable = editable;
     r.lines.forEach((l, i) => {
       const id = escapeHtml(l.id);
+      // A line made by filing a supplier bill is changed on the Invoices page (102).
+      const editable = rowEditable && !l.supplier_invoice_id;
       html += `<tr class="${i < r.lines.length - 1 ? 'fc-sub' : ''}">
         <td>${i === 0 ? escapeHtml(r.label) : ''}${comm ? '' : editable ? `<br><input class="fc-sup" data-fc-line="${id}" data-f="supplier" value="${escapeHtml(l.supplier || '')}" placeholder="Supplier" maxlength="120" list="fx-suppliers"/>`
           : l.supplier ? `<span class="fc-sub-text">${escapeHtml(l.supplier)}</span>` : ''}</td>
@@ -7508,20 +7566,20 @@ function fcRowsHtml(o) {
         <td class="num">${editable ? `<input class="fc-amt${Math.abs(Number(l.amount) - (r.lines.length === 1 ? Number(r.quoted || 0) : Number(l.amount))) > 0.005 ? ' changed' : ''}" data-fc-line="${id}" data-f="amount" value="${l.amount}" inputmode="decimal"/>` : fcMoney(Number(l.amount))}</td>
         ${i === 0 ? fcDiffCell(r.actual - (r.quoted || 0)) : '<td></td>'}
         ${comm ? '<td></td>' : fcInvoiceCell(l, r.key, editable)}
-        <td>${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}" title="${comm ? 'Back to the quoted commission' : ''}">${comm ? 'Undo' : 'Remove'}</button>${i === r.lines.length - 1 && !comm ? ` · <button type="button" class="fc-link" ${keyAttr} data-fc-split>Split</button>` : ''}` : ''}</td></tr>`;
+        <td>${l.supplier_invoice_id ? fcBillLink(l) : ''}${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}" title="${comm ? 'Back to the quoted commission' : ''}">${comm ? 'Undo' : 'Remove'}</button>` : ''}${rowEditable && i === r.lines.length - 1 && !comm ? `${editable ? ' · ' : ' '}<button type="button" class="fc-link" ${keyAttr} data-fc-split>Split</button>` : ''}</td></tr>`;
     });
   });
   if (o.extras.length) {
     html += `<tr class="fc-section"><td colspan="6">Extras not on the quote</td></tr>`;
     o.extras.forEach(l => {
-      const editable = fcCanEdit(l.cost_key), id = escapeHtml(l.id);
+      const editable = fcCanEdit(l.cost_key) && !l.supplier_invoice_id, id = escapeHtml(l.id);
       const who = [l.supplier, l.created_by_email ? `added by ${repName(l.created_by_email)} ${formatShortDate(l.created_at)}` : ''].filter(Boolean).join(' · ');
       html += `<tr><td><span class="fc-type">${escapeHtml(FC_EXTRA[l.cost_key])}</span>${escapeHtml(l.description || '')}${who ? `<span class="fc-sub-text">${escapeHtml(who)}</span>` : ''}</td>
         <td class="num same">–</td>
         <td class="num">${editable ? `<input class="fc-amt" data-fc-line="${id}" data-f="amount" value="${l.amount}" inputmode="decimal"/>` : fcMoney(Number(l.amount))}</td>
         ${fcDiffCell(Number(l.amount))}
         ${fcInvoiceCell(l, l.cost_key, editable)}
-        <td>${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}">Remove</button>` : ''}</td></tr>`;
+        <td>${l.supplier_invoice_id ? fcBillLink(l) : ''}${editable ? `<button type="button" class="fc-link del" data-fc-remove="${id}">Remove</button>` : ''}</td></tr>`;
     });
   }
   html += `<tr class="fc-total"><td>Total</td><td class="num">${fcMoney(o.quotedTotal)}</td><td class="num">${fcMoney(o.actualTotal)}</td>${fcDiffCell(o.actualTotal - o.quotedTotal)}<td colspan="2"></td></tr>`;
@@ -7738,6 +7796,7 @@ async function boot(user) {
   document.getElementById('settings-btn').style.display = isAdmin(user) ? '' : 'none';
   // Cost prices are managers only (migration 075, Greg 2026-11-19).
   document.getElementById('nav-prices-link').style.display = canDoCosts(user) ? '' : 'none';
+  document.getElementById('nav-invoices-link').style.display = canDoCosts(user) ? '' : 'none';
   document.getElementById('wrap').style.display = 'block';
   await Promise.all([fetchLeadOrigins(), fetchFuelSettings()]);
   originFilterKeys().forEach(k => activeSourceFilters.add(k));

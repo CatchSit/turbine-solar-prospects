@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Turbine Energy: Invoices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #f8f9fa; --surface: #ffffff; --surface2: #eef1ec;
+  --border: rgba(17,24,39,0.12); --text: #111827; --text2: #6b7280; --text3: #737a86;
+  --accent: #2ba45e; --accentDim: rgba(43,164,94,0.12); --accentDk: #1f8a52;
+  --warn: #8a5a14; --warnSoft: #f3e3cb; --alert: #8c3a2f; --alertSoft: #f0d3ce;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+a { color: var(--accentDk); text-decoration: none; }
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accentDk); outline-offset: 2px; }
+#top-nav { background: var(--surface); border-bottom: 1px solid var(--border); min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 24px; position: sticky; top: 0; z-index: 60; }
+.nav-brand { font-weight: 600; font-size: 15px; }
+.nav-brand-sub { font-size: 11.5px; color: var(--text3); margin-left: 6px; }
+.nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.nav-link, #sign-out-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; color: var(--text2); }
+.nav-link:hover, #sign-out-btn:hover { background: var(--surface2); color: var(--text); }
+#wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; display: none; }
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font-size: 22px; letter-spacing: -0.01em; }
+.sub { font-size: 13px; color: var(--text2); margin-top: 4px; max-width: 700px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 8px 14px; font-size: 13px; white-space: nowrap; }
+.btn:hover { background: var(--surface2); }
+.btn.primary { background: var(--accentDk); border-color: var(--accentDk); color: #fff; font-weight: 600; }
+.btn.small { padding: 5px 10px; font-size: 12.5px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.drop { border: 2px dashed var(--border); border-radius: 12px; background: var(--surface); padding: 18px; text-align: center; color: var(--text2); margin-bottom: 14px; }
+.drop.over { border-color: var(--accentDk); background: var(--accentDim); }
+.drop b { color: var(--text); }
+#up-status { font-size: 12.5px; margin-top: 8px; color: var(--text2); white-space: pre-line; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.tab { border: 1px solid var(--border); background: var(--surface); color: var(--text2); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.tab[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #fff; }
+.tab .n { font-variant-numeric: tabular-nums; margin-left: 4px; opacity: .8; }
+.tabs .sp { flex: 1; }
+.tabs input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--surface); min-width: 220px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 110px 110px auto; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: 0; }
+.row.click { cursor: pointer; }
+.row.click:hover { background: var(--surface2); }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.muted { color: var(--text2); font-size: 12.5px; overflow-wrap: anywhere; }
+.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: var(--surface2); color: var(--text2); white-space: nowrap; }
+.chip.warn { background: var(--warnSoft); color: var(--warn); }
+.chip.bad { background: var(--alertSoft); color: var(--alert); }
+.chip.ok { background: var(--accentDim); color: #17693e; }
+.group { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #fbfcfb; border-bottom: 1px solid var(--border); font-weight: 600; }
+.group.month { font-weight: 500; font-size: 12.5px; color: var(--text2); padding: 7px 16px 7px 28px; }
+.empty { padding: 26px 16px; text-align: center; color: var(--text2); }
+.banner { border-radius: 10px; padding: 11px 14px; font-size: 13px; margin-bottom: 12px; background: var(--warnSoft); color: var(--warn); }
+.banner.bad { background: var(--alertSoft); color: var(--alert); }
+.banner.good { background: var(--accentDim); color: #17693e; }
+
+/* The bill pop-up: the file on the left, the form on the right */
+#panel { position: fixed; inset: 0; background: rgba(17,24,39,.45); z-index: 100; display: none; padding: 20px; }
+#panel.open { display: flex; }
+.pbox { background: var(--surface); border-radius: 14px; width: 100%; max-width: 1280px; margin: auto; height: calc(100vh - 40px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 520px); overflow: hidden; }
+.pview { background: #e9ece8; position: relative; }
+.pview iframe, .pview img { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; }
+.pview .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.pform { display: flex; flex-direction: column; min-height: 0; }
+.pform-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.pform-head h2 { font-size: 16px; overflow-wrap: anywhere; }
+.pform-body { overflow-y: auto; padding: 14px 16px; flex: 1; }
+.pform-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #fbfcfb; }
+.pform-foot .sp { flex: 1; }
+.x { background: none; border: 0; font-size: 20px; line-height: 1; color: var(--text2); padding: 2px 6px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.f label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 3px; }
+.f input, .f select, .f textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; background: var(--surface); color: var(--text); }
+.f.bad input, .f.bad select { border-color: var(--alert); background: #fff7f5; }
+.read { background: var(--surface2); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin: 12px 0; }
+.read summary { cursor: pointer; font-weight: 500; }
+.read table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.read td { padding: 3px 0; vertical-align: top; }
+.read td:last-child { text-align: right; white-space: nowrap; padding-left: 10px; font-variant-numeric: tabular-nums; }
+h3 { font-size: 13.5px; margin: 16px 0 8px; }
+.part { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; display: grid; gap: 8px; }
+.part-top { display: flex; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 5px 11px; font-size: 12.5px; color: var(--text2); }
+.seg button[aria-pressed=true] { background: var(--text); color: #fff; }
+.part-top .sp { flex: 1; }
+.left { display: flex; justify-content: space-between; font-weight: 600; padding: 8px 2px; font-variant-numeric: tabular-nums; }
+.left.bad { color: var(--alert); }
+.left.ok { color: #17693e; }
+.hint { font-size: 12px; color: var(--text2); margin-top: 3px; }
+@media (max-width: 860px) {
+  #top-nav { padding: 8px 14px; }
+  .nav-brand-sub { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .row > .c-from, .row > .c-date { display: none; }
+  #panel { padding: 0; }
+  .pbox { height: 100vh; border-radius: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0 minmax(0, 1fr); }
+  .pview { display: none; }
+  .grid2 { grid-template-columns: 1fr; }
+  input, select, textarea { font-size: 16px; }
+  .btn { min-height: 42px; }
+  .tabs input { min-width: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="top-nav">
+  <div><span class="nav-brand">Turbine Energy</span><span class="nav-brand-sub">Invoices</span></div>
+  <div class="nav-right">
+    <a class="nav-link" href="crm.html">CRM</a>
+    <a class="nav-link" href="prices.html">Prices</a>
+    <a class="nav-link" id="nav-home-link" href="home.html">Home</a>
+    <button id="sign-out-btn">Sign out</button>
+  </div>
+</div>
+
+<div id="wrap"></div>
+
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="p-title">
+  <div class="pbox">
+    <div class="pview" id="p-view"></div>
+    <div class="pform">
+      <div class="pform-head"><div><h2 id="p-title"></h2><div class="muted" id="p-sub"></div></div><button class="x" type="button" id="p-close" aria-label="Close">&times;</button></div>
+      <div class="pform-body" id="p-body"></div>
+      <div class="pform-foot" id="p-foot"></div>
+    </div>
+  </div>
+</div>
+
+<datalist id="supplier-list"></datalist>
+<datalist id="overhead-list"></datalist>
+
+<script src="shared/escape-html.js"></script>
+<script src="shared/manager-config.js"></script>
+<script src="shared/final-costs.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+
+/* ── Supabase ────────────────────────────────────────────── */
+const { createClient } = supabase;
+const db = createClient(
+  'https://gkvropheqktytghmiwgp.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrdnJvcGhlcWt0eXRnaG1pd2dwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5Mjg2NjAsImV4cCI6MjEwMTUwNDY2MH0.swu4sPPi2X9fS-DQEh-cW-ypWZqbWNHXLnGHaKWMxI8'
+);
+
+/* ── Invoices: our supplier bills (migration 102, Greg 2026-12-14) ──
+   Bills come in two ways: dropped here, or picked up from info@ and jackie@
+   every 10 minutes (supplier-mail-invoices). Claude reads each one and it
+   waits in "To check". Filing it says where it goes: one or more jobs (each
+   becomes a final-cost line on that job, invoice in) and/or overheads. The
+   parts must add up to the bill. Managers and accounts only; the database
+   enforces that. Amounts include VAT, as the quote costs do. No Xero yet. */
+const OVERHEADS = ['Vans and fuel', 'Tools and equipment', 'Office and software', 'Marketing', 'Stock', 'Insurance', 'Other'];
+const COST_CHOICES = [
+  ...FC_KEYS.filter(k => k.key !== 'commission_cost').map(k => [k.key, k.label]),
+  ...Object.entries(FC_EXTRA).map(([k, v]) => [k, 'Extra: ' + v.toLowerCase()]),
+];
+const COST_LABEL = Object.fromEntries(COST_CHOICES);
+const MAX_BYTES = 15 * 1024 * 1024;
+const FILE_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+
+let currentUser = null;
+let bills = [], parts = [], jobs = [], quotesByJob = {}, linesByOption = {};
+let tab = 'check', search = '', notice = null;
+let open = null;          // { bill, draft }
+const wrap = document.getElementById('wrap');
+const e = escapeHtml;
+
+const money = v => (Number(v) < 0 ? '−£' : '£') + Math.abs(Number(v) || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtDate = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }) : '';
+const monthKey = b => (b.invoice_date || b.received_at || b.created_at || '').slice(0, 7);
+const monthName = k => k ? new Date(k + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'No date';
+const r2 = n => Math.round(Number(n) * 100) / 100;
+const normPc = s => String(s || '').toUpperCase().replace(/\s+/g, '');
+
+async function fetchAll(build) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
+/* ── Loading ── */
+async function load() {
+  const [b, p, jc, q, l] = await Promise.all([
+    fetchAll(() => db.from('supplier_invoices').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => db.from('supplier_invoice_parts').select('*').order('position')),
+    fetchAll(() => db.from('job_costs').select('prospect_id, costs_final').order('prospect_id')),
+    fetchAll(() => db.from('job_cost_quotes').select('quote_option_id, prospect_id, label, fixed_at').order('fixed_at')),
+    fetchAll(() => db.from('job_cost_lines').select('id, prospect_id, quote_option_id, cost_key, description, supplier, amount, invoice_status, supplier_invoice_id').is('deleted_at', null).order('created_at')),
+  ]);
+  bills = b; parts = p;
+  quotesByJob = {};
+  q.forEach(x => { (quotesByJob[x.prospect_id] ||= []).push(x); });
+  linesByOption = {};
+  l.forEach(x => { (linesByOption[x.quote_option_id] ||= []).push(x); });
+  const ids = jc.map(j => j.prospect_id);
+  const people = {};
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data, error } = await db.from('prospects').select('id, customer_name, address, postcode').in('id', ids.slice(i, i + 150));
+    if (error) throw error;
+    data.forEach(x => { people[x.id] = x; });
+  }
+  jobs = jc.filter(j => people[j.prospect_id]).map(j => ({ ...people[j.prospect_id], final: j.costs_final }))
+    .sort((a, b) => (a.customer_name || '').localeCompare(b.customer_name || ''));
+  const suppliers = [...new Set(bills.map(x => (x.supplier || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  document.getElementById('supplier-list').innerHTML = suppliers.map(s => `<option value="${e(s)}">`).join('');
+  const heads = [...new Set([...OVERHEADS, ...parts.filter(x => x.overhead).map(x => x.overhead)])];
+  document.getElementById('overhead-list').innerHTML = heads.map(s => `<option value="${e(s)}">`).join('');
+}
+const jobById = id => jobs.find(j => j.id === id);
+const jobName = id => { const j = jobById(id); return j ? `${j.customer_name || 'Customer'}${j.postcode ? ', ' + j.postcode : ''}` : 'A job'; };
+
+/* ── Lists ── */
+const TABS = [
+  ['check', 'To check', b => ['reading', 'to_check', 'failed'].includes(b.status)],
+  ['filed', 'Filed', b => b.status === 'filed'],
+  ['other', 'Not bills', b => ['not_a_bill', 'duplicate'].includes(b.status)],
+];
+function matches(b) {
+  if (!search) return true;
+  const where = parts.filter(p => p.invoice_id === b.id).map(p => p.kind === 'job' ? jobName(p.prospect_id) : p.overhead).join(' ');
+  return [b.supplier, b.invoice_ref, b.file_name, b.sender, b.subject, where, String(b.gross_amount ?? '')]
+    .join(' ').toLowerCase().includes(search.toLowerCase());
+}
+function statusChip(b) {
+  if (b.status === 'reading') return '<span class="chip">Reading…</span>';
+  if (b.status === 'failed') return '<span class="chip bad">Couldn\'t read</span>';
+  if (b.status === 'duplicate') return '<span class="chip">Duplicate</span>';
+  if (b.status === 'not_a_bill') return '<span class="chip">Not a bill</span>';
+  if (b.doc_kind === 'credit note') return '<span class="chip warn">Credit note</span>';
+  if (b.status === 'filed') return '<span class="chip ok">Filed</span>';
+  const dupes = dupesOf(b);
+  return dupes.some(x => x.blocked) ? '<span class="chip bad">Already filed</span>'
+    : dupes.length ? '<span class="chip warn">Possible copy</span>' : '<span class="chip warn">To check</span>';
+}
+function fromText(b) {
+  return b.source === 'email' ? `Email to ${(b.mailbox || '').split('@')[0]}@${b.sender ? ' from ' + b.sender : ''}` : `Dropped here${b.created_by_email ? ' by ' + b.created_by_email.split('@')[0] : ''}`;
+}
+function whereText(b) {
+  const ps = parts.filter(p => p.invoice_id === b.id);
+  if (!ps.length) return '';
+  const names = [...new Set(ps.map(p => p.kind === 'job' ? jobName(p.prospect_id) : 'Overhead: ' + p.overhead))];
+  return names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');
+}
+function billRow(b) {
+  return `<div class="row click" data-open="${e(b.id)}" role="button" tabindex="0">
+    <div><div class="name">${e(b.supplier || b.file_name)}</div><div class="muted">${b.invoice_ref ? 'No. ' + e(b.invoice_ref) + ' · ' : ''}${e(b.status === 'filed' ? whereText(b) : b.supplier ? b.file_name : '')}</div></div>
+    <div class="c-from muted">${e(fromText(b))}${b.status === 'failed' && b.read_error ? `<br>${e(b.read_error)}` : ''}</div>
+    <div class="c-date muted">${e(fmtDate(b.invoice_date || b.received_at || b.created_at))}</div>
+    <div class="amt">${b.gross_amount != null ? money(b.gross_amount) : ''}</div>
+    <div>${statusChip(b)}</div>
+  </div>`;
+}
+
+function render() {
+  const counts = Object.fromEntries(TABS.map(([k, , f]) => [k, bills.filter(f).length]));
+  const list = bills.filter(TABS.find(t => t[0] === tab)[2]).filter(matches);
+  let body;
+  if (!list.length) {
+    body = `<div class="empty">${search ? 'Nothing matches that search.' : tab === 'check' ? 'Nothing to check. New bills from info@ and jackie@ show up here.' : tab === 'filed' ? 'No bills filed yet.' : 'Nothing here.'}</div>`;
+  } else if (tab === 'filed') {
+    // Suppliers, then months (Greg 2026-12-04).
+    const bySupplier = {};
+    list.forEach(b => { (bySupplier[(b.supplier || 'No supplier').trim()] ||= []).push(b); });
+    body = Object.keys(bySupplier).sort((a, b) => a.localeCompare(b)).map(s => {
+      const rows = bySupplier[s];
+      const byMonth = {};
+      rows.forEach(b => { (byMonth[monthKey(b)] ||= []).push(b); });
+      return `<div class="group"><span>${e(s)}</span><span class="amt">${money(rows.reduce((t, b) => t + Number(b.gross_amount || 0), 0))}</span></div>` +
+        Object.keys(byMonth).sort().reverse().map(m => `<div class="group month"><span>${e(monthName(m))}</span><span class="amt">${money(byMonth[m].reduce((t, b) => t + Number(b.gross_amount || 0), 0))}</span></div>` +
+          byMonth[m].sort((a, b) => String(b.invoice_date || '').localeCompare(String(a.invoice_date || ''))).map(billRow).join('')).join('');
+    }).join('');
+  } else {
+    body = list.map(billRow).join('');
+  }
+  wrap.innerHTML = `<div class="head"><div><h1>Invoices</h1>
+      <p class="sub">Our supplier bills. Bills emailed to info@ and jackie@ are picked up every 10 minutes and read for you. Check each one and say which job or overhead it's for. Amounts include VAT.</p></div>
+      <button class="btn" type="button" id="refresh-btn">Refresh</button></div>
+    <div role="status">${notice ? `<div class="banner ${notice.kind || ''}">${e(notice.text)}</div>` : ''}</div>
+    <label class="drop" id="drop"><input type="file" id="file-in" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple hidden>
+      <b>Drop bills here</b> or click to choose them. PDF, JPG or PNG, up to 15 MB each.<div id="up-status"></div></label>
+    <div class="tabs">${TABS.map(([k, label]) => `<button class="tab" type="button" data-tab="${k}" aria-pressed="${tab === k}">${label}<span class="n">${counts[k]}</span></button>`).join('')}
+      <span class="sp"></span><input type="search" id="search" placeholder="Search supplier, number, job…" value="${e(search)}" aria-label="Search bills"></div>
+    <div class="card">${body}</div>`;
+}
+
+/* ── Uploads ── */
+async function sha256(file) {
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function typeOf(file) {
+  if (FILE_TYPES[file.type]) return file.type;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  return { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' }[ext] || '';
+}
+async function uploadFiles(files) {
+  const status = document.getElementById('up-status');
+  const lines = [];
+  const say = t => { lines.push(t); status.textContent = lines.join('\n'); };
+  for (const [i, file] of [...files].entries()) {
+    const type = typeOf(file);
+    if (!type) { say(`${file.name}: PDF, JPG or PNG only.`); continue; }
+    if (file.size > MAX_BYTES) { say(`${file.name}: over 15 MB.`); continue; }
+    status.textContent = [...lines, `Adding ${i + 1} of ${files.length}: ${file.name}…`].join('\n');
+    try {
+      const hash = await sha256(file);
+      const { data: had } = await db.from('supplier_invoices').select('id, supplier, invoice_ref, status').eq('content_hash', hash).maybeSingle();
+      if (had) { say(`${file.name}: already here${had.supplier ? ` (${had.supplier}${had.invoice_ref ? ' ' + had.invoice_ref : ''})` : ''}.`); continue; }
+      const path = `upload/${hash.slice(0, 16)}/${file.name.replace(/[^\w.\- ]+/g, '_').slice(-120)}`;
+      const { error: upErr } = await db.storage.from('invoices').upload(path, file, { contentType: type });
+      if (upErr && !/exists/i.test(upErr.message || '')) throw new Error(upErr.message);
+      const { data: row, error } = await db.from('supplier_invoices').insert({
+        content_hash: hash, storage_path: path, file_name: file.name.slice(0, 200), file_size_bytes: file.size,
+        content_type: type, source: 'upload', status: 'reading', created_by_email: currentUser.email.toLowerCase(),
+      }).select('id').single();
+      if (error) throw new Error(error.code === '23505' ? 'already here' : error.message);
+      status.textContent = [...lines, `Reading ${file.name}…`].join('\n');
+      const { error: fnErr } = await db.functions.invoke('read-supplier-invoice', { body: { invoice_id: row.id } });
+      say(fnErr ? `${file.name}: added, but couldn't be read. Open it to fill it in or press Read again.` : `${file.name}: added to To check.`);
+    } catch (err) {
+      say(`${file.name}: couldn't add it (${err.message || err}).`);
+    }
+  }
+  tab = 'check';
+  await refresh();
+  document.getElementById('up-status').textContent = lines.join('\n');
+}
+
+/* ── Duplicates (Greg 2026-12-14) ──
+   The same file is refused when it's added (content_hash). A different copy of
+   the same bill is caught here by supplier and number, tidied the same way as
+   bill_norm_supplier / bill_norm_ref in migration 102: once one is filed, the
+   database refuses to file another. Same number from another supplier, or the
+   same total on the same date, is only a warning. */
+const billNormSupplier = v => String(v || '').toLowerCase().replace(/&/g, ' and ')
+  .replace(/\b(ltd|limited|plc|llp|the)\b/g, '').replace(/[^a-z0-9]/g, '');
+const billNormRef = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  .replace(/^(INVOICE|INV)(NO)?/, '').replace(/^0+/, '');
+function dupesOf(b, draft) {
+  const sup = billNormSupplier(draft ? draft.supplier : b.supplier);
+  const ref = billNormRef(draft ? draft.ref : b.invoice_ref);
+  const date = draft ? draft.date : b.invoice_date;
+  const gross = draft ? (draft.gross === '' ? NaN : Number(draft.gross)) : (b.gross_amount == null ? NaN : Number(b.gross_amount));
+  const credit = b.doc_kind === 'credit note';
+  const out = [];
+  bills.forEach(o => {
+    if (o.id === b.id || ['not_a_bill', 'duplicate', 'reading', 'failed'].includes(o.status)) return;
+    const oRef = billNormRef(o.invoice_ref);
+    const sameSup = sup && billNormSupplier(o.supplier) === sup;
+    if (sameSup && ref && oRef === ref && (o.doc_kind === 'credit note') === credit) {
+      out.push({ bill: o, blocked: o.status === 'filed', why: 'same supplier and invoice number' });
+    } else if (ref.length >= 4 && oRef === ref) {
+      out.push({ bill: o, blocked: false, why: 'same invoice number, different supplier' });
+    } else if (date && o.invoice_date === date && Number.isFinite(gross) && gross !== 0 && Number(o.gross_amount) === gross) {
+      out.push({ bill: o, blocked: false, why: 'same total on the same date' });
+    }
+  });
+  return out;
+}
+
+/* ── Which jobs the bill might be for: postcode, then name ── */
+function suggestedJobs(b) {
+  const hint = `${b.job_hint || ''} ${b.subject || ''}`;
+  const out = new Set();
+  const pcs = (hint.toUpperCase().match(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/g) || []).map(normPc);
+  jobs.forEach(j => { if (j.postcode && pcs.includes(normPc(j.postcode))) out.add(j.id); });
+  const words = new Set(hint.toLowerCase().split(/[^a-z']+/).filter(w => w.length >= 4));
+  jobs.forEach(j => {
+    const name = (j.customer_name || '').toLowerCase().split(/[^a-z']+/).filter(w => w.length >= 4);
+    const road = (j.address || '').toLowerCase().split(/[^a-z']+/).filter(w => w.length >= 5 && !['road', 'street', 'avenue', 'close', 'drive', 'lane'].includes(w));
+    if (name.some(w => words.has(w)) || road.filter(w => words.has(w)).length >= 1) out.add(j.id);
+  });
+  return [...out].slice(0, 6);
+}
+
+/* ── The bill pop-up ── */
+function draftFrom(b) {
+  const ps = parts.filter(p => p.invoice_id === b.id).sort((x, y) => x.position - y.position);
+  const sug = suggestedJobs(b);
+  return {
+    supplier: b.supplier || '', ref: b.invoice_ref || '', date: b.invoice_date || '',
+    gross: b.gross_amount != null ? String(b.gross_amount) : '',
+    parts: ps.length ? ps.map(p => ({ kind: p.kind, job: p.prospect_id || '', option: p.quote_option_id || '', cost: p.cost_key || '',
+      replace: 'new', amount: String(p.amount), description: p.description || '', overhead: p.overhead || '' }))
+      : [{ kind: 'job', job: sug.length === 1 ? sug[0] : '', option: '', cost: '', replace: '', amount: b.gross_amount != null ? String(b.gross_amount) : '', description: '', overhead: '' }],
+    suggested: sug,
+    tried: false,
+  };
+}
+async function openBill(id) {
+  const b = bills.find(x => x.id === id);
+  if (!b) return;
+  open = { bill: b, draft: draftFrom(b) };
+  document.getElementById('panel').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  renderPanel();
+  const view = document.getElementById('p-view');
+  view.innerHTML = '<div class="empty">Loading the file…</div>';
+  const { data } = await db.storage.from('invoices').createSignedUrl(b.storage_path, 900);
+  if (open?.bill.id !== id) return;
+  if (!data?.signedUrl) { view.innerHTML = '<div class="empty">Couldn\'t load the file.</div>'; return; }
+  open.url = data.signedUrl;
+  view.innerHTML = /^image\//.test(b.content_type || '') ? `<img src="${e(data.signedUrl)}" alt="The bill">`
+    : `<iframe src="${e(data.signedUrl)}" title="The bill"></iframe>`;
+  renderFoot();
+}
+function closePanel() {
+  open = null;
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('p-view').innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+function optionsFor(jobId) { return quotesByJob[jobId] || []; }
+// The quote a job part goes on: the one chosen, or the job's only quote.
+function optionOf(p) { const o = optionsFor(p.job); return p.option || (o.length === 1 ? o[0].quote_option_id : ''); }
+function replaceChoices(p) {
+  const opt = optionOf(p);
+  if (p.kind !== 'job' || !opt || !p.cost) return [];
+  return (linesByOption[opt] || []).filter(l => l.cost_key === p.cost && l.invoice_status === 'not_in' && !l.supplier_invoice_id);
+}
+function partTotal(d) { return r2(d.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0)); }
+
+function partHtml(p, i, d) {
+  const bad = k => d.tried && partProblem(p) === k ? ' bad' : '';
+  const sug = d.suggested.map(jobById).filter(Boolean);
+  const jobOpt = j => `<option value="${e(j.id)}" ${p.job === j.id ? 'selected' : ''} ${j.final ? 'disabled' : ''}>${e(j.customer_name || 'Customer')}${j.postcode ? ', ' + e(j.postcode) : ''}${j.final ? ' (costs Final)' : ''}</option>`;
+  const opts = optionsFor(p.job);
+  const reps = replaceChoices(p);
+  const head = `<div class="part-top"><div class="seg" role="group" aria-label="Job or overhead">
+      <button type="button" data-kind="job" data-i="${i}" aria-pressed="${p.kind === 'job'}">Job</button>
+      <button type="button" data-kind="overhead" data-i="${i}" aria-pressed="${p.kind === 'overhead'}">Overhead</button></div>
+      <span class="sp"></span>${d.parts.length > 1 ? `<button class="btn small" type="button" data-remove="${i}">Remove</button>` : ''}</div>`;
+  if (p.kind === 'overhead') {
+    return `<div class="part">${head}<div class="grid2">
+      <div class="f${bad('overhead')}"><label for="pp-o-${i}">Overhead</label><input id="pp-o-${i}" data-i="${i}" data-f="overhead" list="overhead-list" maxlength="60" value="${e(p.overhead)}" placeholder="e.g. Vans and fuel"></div>
+      <div class="f${bad('amount')}"><label for="pp-a-${i}">Amount inc VAT</label><input id="pp-a-${i}" data-i="${i}" data-f="amount" type="number" step="0.01" inputmode="decimal" value="${e(p.amount)}"></div></div>
+      <div class="f"><label for="pp-d-${i}">Note (optional)</label><input id="pp-d-${i}" data-i="${i}" data-f="description" maxlength="300" value="${e(p.description)}"></div></div>`;
+  }
+  return `<div class="part">${head}
+    <div class="f${bad('job')}"><label for="pp-j-${i}">Job</label><select id="pp-j-${i}" data-i="${i}" data-f="job">
+      <option value="">Choose the job…</option>
+      ${sug.length ? `<optgroup label="Suggested from the bill">${sug.map(jobOpt).join('')}</optgroup><optgroup label="All jobs">` : ''}
+      ${jobs.map(jobOpt).join('')}${sug.length ? '</optgroup>' : ''}</select>
+      ${!jobs.length ? '<div class="hint">No jobs yet. Costs can be entered once a contract is signed.</div>' : ''}</div>
+    ${opts.length > 1 ? `<div class="f${bad('option')}"><label for="pp-q-${i}">Which quote</label><select id="pp-q-${i}" data-i="${i}" data-f="option">
+      <option value="">Choose…</option>${opts.map(q => `<option value="${e(q.quote_option_id)}" ${p.option === q.quote_option_id ? 'selected' : ''}>${e(q.label || 'Quote')}</option>`).join('')}</select></div>` : ''}
+    <div class="grid2">
+      <div class="f${bad('cost')}"><label for="pp-c-${i}">Cost</label><select id="pp-c-${i}" data-i="${i}" data-f="cost">
+        <option value="">Choose…</option>${COST_CHOICES.map(([k, l]) => `<option value="${k}" ${p.cost === k ? 'selected' : ''}>${e(l)}</option>`).join('')}</select></div>
+      <div class="f${bad('amount')}"><label for="pp-a-${i}">Amount inc VAT</label><input id="pp-a-${i}" data-i="${i}" data-f="amount" type="number" step="0.01" inputmode="decimal" value="${e(p.amount)}"></div>
+    </div>
+    ${reps.length ? `<div class="f"><label for="pp-r-${i}">This cost already has a line waiting for its invoice</label><select id="pp-r-${i}" data-i="${i}" data-f="replace">
+      ${reps.map(l => `<option value="${e(l.id)}" ${p.replace === l.id ? 'selected' : ''}>Replace: ${e(l.description || l.supplier || COST_LABEL[l.cost_key])} ${money(l.amount)}, not in yet</option>`).join('')}
+      <option value="new" ${p.replace === 'new' ? 'selected' : ''}>Keep it and add this as another line</option></select></div>` : ''}
+    <div class="f${bad('description')}"><label for="pp-d-${i}">Description${/^extra_/.test(p.cost) ? '' : ' (optional)'}</label><input id="pp-d-${i}" data-i="${i}" data-f="description" maxlength="300" value="${e(p.description)}" placeholder="${/^extra_/.test(p.cost) ? 'What it was for, e.g. extra cable' : ''}"></div>
+  </div>`;
+}
+function partProblem(p) {
+  if (p.kind === 'overhead') return !p.overhead.trim() ? 'overhead' : p.amount === '' || !Number.isFinite(Number(p.amount)) ? 'amount' : '';
+  if (!p.job) return 'job';
+  if (optionsFor(p.job).length > 1 && !p.option) return 'option';
+  if (!p.cost) return 'cost';
+  if (p.amount === '' || !Number.isFinite(Number(p.amount))) return 'amount';
+  return '';
+}
+
+function renderPanel() {
+  const { bill: b, draft: d } = open;
+  const editable = !['reading'].includes(b.status);
+  document.getElementById('p-title').textContent = b.supplier || b.file_name;
+  document.getElementById('p-sub').textContent = `${fromText(b)}${b.received_at ? ', ' + fmtDate(b.received_at) : ''}${b.subject ? ' · ' + b.subject : ''}`;
+  const dupes = dupesOf(b, d);
+  const bad = k => d.tried && ((k === 'supplier' && !d.supplier.trim()) || (k === 'gross' && (d.gross === '' || !Number.isFinite(Number(d.gross))))) ? ' bad' : '';
+  const left = r2((Number(d.gross) || 0) - partTotal(d));
+  document.getElementById('p-body').innerHTML = `
+    ${b.status === 'reading' ? '<div class="banner">Still being read. Close this and press Refresh in a minute.</div>' : ''}
+    ${b.status === 'failed' ? `<div class="banner bad">Claude couldn't read this${b.read_error ? ': ' + e(b.read_error) : ''}. Press Read again, or fill it in yourself.</div>` : ''}
+    ${b.status === 'not_a_bill' ? '<div class="banner">Marked as not a bill. Put it back in To check if it is one.</div>' : ''}
+    ${b.status === 'duplicate' ? '<div class="banner">Marked as a duplicate. Put it back in To check if it isn\'t.</div>' : ''}
+    ${b.status === 'filed' ? `<div class="banner good">Filed${b.filed_at ? ' ' + e(fmtDate(b.filed_at)) : ''}${b.filed_by ? ' by ' + e(b.filed_by.split('@')[0]) : ''}. Change it below and press Save changes.</div>` : ''}
+    ${dupes.filter(x => x.blocked).map(x => `<div class="banner bad">Already filed: ${e(x.bill.supplier || '')} ${e(x.bill.invoice_ref || '')}${x.bill.invoice_date ? ', dated ' + e(fmtDate(x.bill.invoice_date)) : ''}. The same bill can't be filed twice. Press Duplicate.</div>`).join('')}
+    ${dupes.some(x => !x.blocked) ? `<div class="banner">Check this isn't a copy of: ${dupes.filter(x => !x.blocked).map(x => `${e(x.bill.supplier || x.bill.file_name)} ${e(x.bill.invoice_ref || '')} (${x.bill.status === 'filed' ? 'filed' : 'to check'}; ${x.why})`).join(', ')}. If it is, press Duplicate.</div>` : ''}
+    ${b.doc_kind === 'credit note' ? '<div class="banner">A credit note: money back. The total is minus, and so are the parts.</div>' : ''}
+    <div class="grid2">
+      <div class="f${bad('supplier')}"><label for="p-sup">Supplier</label><input id="p-sup" data-h="supplier" list="supplier-list" maxlength="120" value="${e(d.supplier)}" ${editable ? '' : 'disabled'}></div>
+      <div class="f"><label for="p-ref">Invoice number</label><input id="p-ref" data-h="ref" maxlength="60" value="${e(d.ref)}" ${editable ? '' : 'disabled'}></div>
+      <div class="f"><label for="p-date">Invoice date</label><input id="p-date" data-h="date" type="date" value="${e(d.date)}" ${editable ? '' : 'disabled'}></div>
+      <div class="f${bad('gross')}"><label for="p-gross">Total including VAT</label><input id="p-gross" data-h="gross" type="number" step="0.01" inputmode="decimal" value="${e(d.gross)}" ${editable ? '' : 'disabled'}></div>
+    </div>
+    ${b.doc_kind || b.job_hint || (b.lines || []).length ? `<details class="read"><summary>What Claude read${b.net_amount != null ? `: net ${money(b.net_amount)}, VAT ${money(b.vat_amount)}, total ${money(b.gross_amount)}` : ''}</summary>
+      ${b.due_date ? `<div>Due ${e(fmtDate(b.due_date))}</div>` : ''}${b.job_hint ? `<div>For: ${e(b.job_hint)}</div>` : ''}
+      ${(b.lines || []).length ? `<table>${b.lines.map(l => `<tr><td>${e(l.description)}</td><td>${money(l.amount)}</td></tr>`).join('')}</table>` : ''}
+      <div class="hint">Check against the bill itself: Claude can misread.</div></details>` : ''}
+    <h3>Where it goes</h3>
+    ${d.parts.map((p, i) => partHtml(p, i, d)).join('')}
+    <button class="btn small" type="button" id="p-add" ${editable ? '' : 'disabled'}>Split: add another part</button>
+    <div class="left ${Math.abs(left) < 0.005 ? 'ok' : 'bad'}" id="p-left"><span>${Math.abs(left) < 0.005 ? 'Parts add up to the total' : 'Left to put somewhere'}</span><span>${Math.abs(left) < 0.005 ? '✓' : money(left)}</span></div>
+    <div class="hint">Each job part goes on that job's Final costs with the invoice marked in. Jobs show here once their contract is signed.</div>`;
+  renderFoot();
+}
+function renderFoot() {
+  if (!open) return;
+  const b = open.bill;
+  const st = b.status;
+  document.getElementById('p-foot').innerHTML = `
+    ${['to_check', 'failed'].includes(st) ? '<button class="btn primary" type="button" data-act="file">File bill</button>' : ''}
+    ${st === 'filed' ? '<button class="btn primary" type="button" data-act="file">Save changes</button><button class="btn" type="button" data-act="unfile">Unfile</button>' : ''}
+    ${['to_check', 'failed'].includes(st) ? '<button class="btn" type="button" data-act="not_a_bill">Not a bill</button><button class="btn" type="button" data-act="duplicate">Duplicate</button>' : ''}
+    ${['not_a_bill', 'duplicate'].includes(st) ? '<button class="btn primary" type="button" data-act="to_check">Put back in To check</button>' : ''}
+    ${['failed', 'to_check'].includes(st) ? '<button class="btn" type="button" data-act="read">Read again</button>' : ''}
+    <span class="sp"></span>${open.url ? `<a class="btn" href="${e(open.url)}" target="_blank" rel="noopener noreferrer">Open file</a>` : ''}
+    <span class="muted" id="p-status" role="status"></span>`;
+}
+function updateLeft() {
+  const d = open.draft;
+  const left = r2((Number(d.gross) || 0) - partTotal(d));
+  const el = document.getElementById('p-left');
+  if (!el) return;
+  const ok = Math.abs(left) < 0.005;
+  el.className = 'left ' + (ok ? 'ok' : 'bad');
+  el.innerHTML = `<span>${ok ? 'Parts add up to the total' : 'Left to put somewhere'}</span><span>${ok ? '✓' : money(left)}</span>`;
+}
+
+async function fileBill() {
+  const { bill: b, draft: d } = open;
+  const dupes = dupesOf(b, d);
+  const filedTwin = dupes.find(x => x.blocked);
+  if (filedTwin) {
+    renderPanel();
+    document.getElementById('p-status').textContent = `Already filed: ${filedTwin.bill.supplier || ''} ${filedTwin.bill.invoice_ref || ''}. It can't be filed twice. If it's the same bill, press Duplicate.`;
+    return;
+  }
+  d.tried = true;
+  const left = r2((Number(d.gross) || 0) - partTotal(d));
+  const problem = !d.supplier.trim() ? 'Enter the supplier.'
+    : d.gross === '' || !Number.isFinite(Number(d.gross)) ? 'Enter the total including VAT.'
+    : d.parts.some(partProblem) ? 'Fill in the boxes in red.'
+    : Math.abs(left) >= 0.005 ? `The parts need to add up to the total: ${money(left)} still to put somewhere.` : '';
+  if (problem) { renderPanel(); document.getElementById('p-status').textContent = problem; return; }
+  if (dupes.length && !confirm(`This may be a copy of ${dupes[0].bill.supplier || 'a bill'} ${dupes[0].bill.invoice_ref || ''} (${dupes[0].why}). File it anyway?`)) return;
+  const payload = d.parts.map(p => p.kind === 'overhead'
+    ? { kind: 'overhead', overhead: p.overhead.trim(), amount: r2(p.amount), description: p.description.trim() }
+    : { kind: 'job', prospect_id: p.job, quote_option_id: optionOf(p), cost_key: p.cost,
+        amount: r2(p.amount), description: p.description.trim(),
+        replace_line_id: p.replace === 'new' ? null : (p.replace || replaceChoices(p)[0]?.id || null) });
+  const btn = document.querySelector('[data-act="file"]');
+  btn.disabled = true;
+  document.getElementById('p-status').textContent = 'Saving…';
+  const { error } = await db.rpc('supplier_invoice_file', {
+    p_invoice: b.id, p_supplier: d.supplier.trim(), p_ref: d.ref.trim(), p_date: d.date || null, p_gross: r2(d.gross), p_parts: payload,
+  });
+  if (error) { btn.disabled = false; document.getElementById('p-status').textContent = "Couldn't file it: " + error.message; return; }
+  notice = { kind: 'good', text: `Filed: ${d.supplier.trim()}${d.ref.trim() ? ' ' + d.ref.trim() : ''}, ${money(d.gross)}.` };
+  closePanel();
+  await refresh();
+}
+async function setStatus(status) {
+  const b = open.bill;
+  if (b.status === 'filed' && !confirm('Take this bill off its jobs? Its lines come off their Final costs. A "Not in yet" line it replaced stays replaced.')) return;
+  const { error } = await db.rpc('supplier_invoice_set_status', { p_invoice: b.id, p_status: status });
+  if (error) { document.getElementById('p-status').textContent = "Couldn't change it: " + error.message; return; }
+  notice = { text: status === 'to_check' ? 'Moved to To check.' : status === 'duplicate' ? 'Marked as a duplicate.' : 'Marked as not a bill.' };
+  closePanel();
+  await refresh();
+}
+async function readAgain() {
+  const b = open.bill;
+  document.getElementById('p-status').textContent = 'Reading…';
+  document.querySelectorAll('#p-foot button').forEach(x => { x.disabled = true; });
+  const { error } = await db.functions.invoke('read-supplier-invoice', { body: { invoice_id: b.id } });
+  await refresh();
+  if (open?.bill.id === b.id) { await openBill(b.id); document.getElementById('p-status').textContent = error ? "Couldn't read it. Fill it in yourself." : 'Read again.'; }
+}
+
+/* ── Events ── */
+wrap.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-tab]');
+  if (t) { tab = t.dataset.tab; notice = null; render(); return; }
+  const row = ev.target.closest('[data-open]');
+  if (row) { openBill(row.dataset.open); return; }
+  if (ev.target.closest('#refresh-btn')) { notice = null; await refresh(); }
+});
+wrap.addEventListener('keydown', ev => {
+  const row = ev.target.closest('[data-open]');
+  if (row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openBill(row.dataset.open); }
+});
+wrap.addEventListener('input', ev => {
+  if (ev.target.id === 'search') {
+    search = ev.target.value;
+    const pos = ev.target.selectionStart;
+    render();
+    const s = document.getElementById('search'); s.focus(); s.setSelectionRange(pos, pos);
+  }
+});
+wrap.addEventListener('change', ev => { if (ev.target.id === 'file-in' && ev.target.files.length) uploadFiles(ev.target.files); });
+wrap.addEventListener('dragover', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.add('over'); } });
+wrap.addEventListener('dragleave', ev => { ev.target.closest('#drop')?.classList.remove('over'); });
+wrap.addEventListener('drop', ev => {
+  const d = ev.target.closest('#drop');
+  if (!d) return;
+  ev.preventDefault(); d.classList.remove('over');
+  if (ev.dataTransfer.files.length) uploadFiles(ev.dataTransfer.files);
+});
+
+const pbody = document.getElementById('p-body');
+pbody.addEventListener('input', ev => {
+  if (!open) return;
+  const d = open.draft;
+  const h = ev.target.dataset.h;
+  if (h) { d[h] = ev.target.value; if (h === 'gross' && d.parts.length === 1) { d.parts[0].amount = ev.target.value; const a = document.getElementById('pp-a-0'); if (a) a.value = ev.target.value; } updateLeft(); return; }
+  const i = ev.target.dataset.i, f = ev.target.dataset.f;
+  if (i === undefined || !f) return;
+  d.parts[i][f] = ev.target.value;
+  if (f === 'amount') updateLeft();
+});
+pbody.addEventListener('change', ev => {
+  if (!open) return;
+  const i = ev.target.dataset.i, f = ev.target.dataset.f;
+  if (i === undefined || !['job', 'option', 'cost'].includes(f)) return;
+  const p = open.draft.parts[i];
+  p[f] = ev.target.value;
+  if (f === 'job') { const opts = optionsFor(p.job); p.option = opts.length === 1 ? opts[0].quote_option_id : ''; p.replace = ''; }
+  if (f === 'option' || f === 'cost') p.replace = '';
+  renderPanel();
+});
+pbody.addEventListener('click', ev => {
+  if (!open) return;
+  const d = open.draft;
+  const k = ev.target.closest('[data-kind]');
+  if (k) { d.parts[k.dataset.i].kind = k.dataset.kind; renderPanel(); return; }
+  const rm = ev.target.closest('[data-remove]');
+  if (rm) { d.parts.splice(Number(rm.dataset.remove), 1); renderPanel(); return; }
+  if (ev.target.closest('#p-add')) {
+    const left = r2((Number(d.gross) || 0) - partTotal(d));
+    const last = d.parts[d.parts.length - 1];
+    d.parts.push({ kind: last?.kind || 'job', job: '', option: '', cost: '', replace: '', amount: Math.abs(left) >= 0.005 ? String(left) : '', description: '', overhead: '' });
+    renderPanel();
+  }
+});
+document.getElementById('p-foot').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-act]')?.dataset.act;
+  if (!a || !open) return;
+  if (a === 'file') fileBill();
+  else if (a === 'unfile') setStatus('to_check');
+  else if (a === 'read') readAgain();
+  else setStatus(a);
+});
+document.getElementById('p-close').addEventListener('click', closePanel);
+document.getElementById('panel').addEventListener('click', ev => { if (ev.target.id === 'panel') closePanel(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && open) closePanel(); });
+
+async function refresh() {
+  try { await load(); render(); }
+  catch (err) {
+    const notSetUp = /schema cache|does not exist|PGRST20[25]|42P01/.test(`${err?.code || ''} ${err?.message || ''}`);
+    wrap.innerHTML = `<div class="banner bad">${notSetUp ? 'The Invoices page isn\'t switched on yet. A manager needs to run migration 102_supplier_invoices.sql in Supabase.' : "Couldn't load the bills: " + e(err.message || err) + '. Refresh the page to try again.'}</div>`;
+  }
+}
+
+/* ── Boot ── */
+async function boot(user) {
+  currentUser = user;
+  wrap.style.display = 'block';
+  if (!canDoCosts(user)) {
+    document.getElementById('nav-home-link').style.display = 'none';
+    wrap.innerHTML = '<div class="card"><div class="empty">Invoices are for managers and accounts only. <a href="crm.html">Back to the CRM</a></div></div>';
+    return;
+  }
+  wrap.innerHTML = '<div class="empty">Loading…</div>';
+  await refresh();
+  // invoices.html#<bill id>: opened from a "From a bill" line in the CRM.
+  const want = decodeURIComponent(location.hash.slice(1));
+  if (want && bills.some(b => b.id === want)) {
+    const b = bills.find(x => x.id === want);
+    tab = TABS.find(([, , f]) => f(b))[0];
+    render();
+    openBill(want);
+  }
+}
+
+document.getElementById('sign-out-btn').addEventListener('click', async () => { await db.auth.signOut(); location.href = 'index.html'; });
+
+db.auth.getSession().then(({ data: { session } }) => {
+  if (session?.user) boot(session.user);
+  else location.href = 'index.html';
+});
+
+</script>
+</body>
+</html>

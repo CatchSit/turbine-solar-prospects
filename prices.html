@@ -119,6 +119,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
     <a class="nav-link" href="index.html">Map</a>
     <a class="nav-link" href="monitoring.html">Monitoring</a>
     <a class="nav-link" href="commission.html">My commission</a>
+    <a class="nav-link" id="nav-invoices-link" href="invoices.html" style="display:none">Invoices</a>
     <a class="nav-link" id="nav-home-link" href="home.html" style="display:none">Home</a>
     <button id="sign-out-btn">Sign out</button>
   </div>
@@ -712,6 +713,7 @@ async function boot(user) {
   currentUser = user;
   const manager = isAdmin(user);
   document.getElementById('nav-home-link').style.display = canDoCosts(user) ? '' : 'none';
+  document.getElementById('nav-invoices-link').style.display = canDoCosts(user) ? '' : 'none';
   // Cost prices are managers only (migration 075, Greg 2026-11-19), and
   // accounts can read them (095). The database refuses the rows anyway;
   // this just explains why.
