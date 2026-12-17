@@ -232,6 +232,9 @@ const TABS = [
   ['check', 'To check', b => ['reading', 'to_check', 'failed'].includes(b.status)],
   ['filed', 'Filed', b => b.status === 'filed'],
   ['other', 'Not bills', b => ['not_a_bill', 'duplicate'].includes(b.status)],
+  // Ignored (Greg 2026-12-17): real bills that aren't ours to file. Kept out of
+  // Filed and out of the duplicate checks (migration 104).
+  ['ignored', 'Ignored', b => b.status === 'ignored'],
 ];
 function matches(b) {
   if (!search) return true;
@@ -244,6 +247,7 @@ function statusChip(b) {
   if (b.status === 'failed') return '<span class="chip bad">Couldn\'t read</span>';
   if (b.status === 'duplicate') return '<span class="chip">Duplicate</span>';
   if (b.status === 'not_a_bill') return '<span class="chip">Not a bill</span>';
+  if (b.status === 'ignored') return '<span class="chip">Ignored</span>';
   if (b.doc_kind === 'credit note') return '<span class="chip warn">Credit note</span>';
   if (b.status === 'filed') return '<span class="chip ok">Filed</span>';
   const dupes = dupesOf(b);
@@ -399,7 +403,7 @@ function dupesOf(b, draft) {
   const credit = b.doc_kind === 'credit note';
   const out = [];
   bills.forEach(o => {
-    if (o.id === b.id || ['not_a_bill', 'duplicate', 'reading', 'failed'].includes(o.status)) return;
+    if (o.id === b.id || ['not_a_bill', 'duplicate', 'ignored', 'reading', 'failed'].includes(o.status)) return;
     const oRef = billNormRef(o.invoice_ref);
     const sameSup = sup && billNormSupplier(o.supplier) === sup;
     if (sameSup && ref && oRef === ref && (o.doc_kind === 'credit note') === credit) {
@@ -534,6 +538,7 @@ function renderPanel() {
     ${b.status === 'reading' ? '<div class="banner">Still being read. Close this and press Refresh in a minute.</div>' : ''}
     ${b.status === 'failed' ? `<div class="banner bad">Claude couldn't read this${b.read_error ? ': ' + e(b.read_error) : ''}. Press Read again, or fill it in yourself.</div>` : ''}
     ${b.status === 'not_a_bill' ? '<div class="banner">Marked as not a bill. Put it back in To check if it is one.</div>' : ''}
+    ${b.status === 'ignored' ? `<div class="banner">Ignored: not filed to any job or overhead.${b.notes ? ' Reason: ' + e(b.notes) : ''} Put it back in To check to file it.</div>` : ''}
     ${b.status === 'duplicate' ? '<div class="banner">Marked as a duplicate. Put it back in To check if it isn\'t.</div>' : ''}
     ${b.status === 'filed' ? `<div class="banner good">Filed${b.filed_at ? ' ' + e(fmtDate(b.filed_at)) : ''}${b.filed_by ? ' by ' + e(b.filed_by.split('@')[0]) : ''}. Change it below and press Save changes.</div>` : ''}
     ${dupes.filter(x => x.blocked).map(x => `<div class="banner bad">Already filed: ${e(x.bill.supplier || '')} ${e(x.bill.invoice_ref || '')}${x.bill.invoice_date ? ', dated ' + e(fmtDate(x.bill.invoice_date)) : ''}. The same bill can't be filed twice. Press Duplicate.</div>`).join('')}
@@ -564,8 +569,8 @@ function renderFoot() {
   document.getElementById('p-foot').innerHTML = `
     ${['to_check', 'failed'].includes(st) ? '<button class="btn primary" type="button" data-act="file">File bill</button>' : ''}
     ${st === 'filed' ? '<button class="btn primary" type="button" data-act="file">Save changes</button><button class="btn" type="button" data-act="unfile">Unfile</button>' : ''}
-    ${['to_check', 'failed'].includes(st) ? '<button class="btn" type="button" data-act="not_a_bill">Not a bill</button><button class="btn" type="button" data-act="duplicate">Duplicate</button>' : ''}
-    ${['not_a_bill', 'duplicate'].includes(st) ? '<button class="btn primary" type="button" data-act="to_check">Put back in To check</button>' : ''}
+    ${['to_check', 'failed'].includes(st) ? '<button class="btn" type="button" data-act="not_a_bill">Not a bill</button><button class="btn" type="button" data-act="duplicate">Duplicate</button><button class="btn" type="button" data-act="ignored">Ignore</button>' : ''}
+    ${['not_a_bill', 'duplicate', 'ignored'].includes(st) ? '<button class="btn primary" type="button" data-act="to_check">Put back in To check</button>' : ''}
     ${['failed', 'to_check'].includes(st) ? '<button class="btn" type="button" data-act="read">Read again</button>' : ''}
     <span class="sp"></span>${open.url ? `<a class="btn" href="${e(open.url)}" target="_blank" rel="noopener noreferrer">Open file</a>` : ''}
     <span class="muted" id="p-status" role="status"></span>`;
@@ -616,9 +621,14 @@ async function fileBill() {
 async function setStatus(status) {
   const b = open.bill;
   if (b.status === 'filed' && !confirm('Take this bill off its jobs? Its lines come off their Final costs. A "Not in yet" line it replaced stays replaced.')) return;
-  const { error } = await db.rpc('supplier_invoice_set_status', { p_invoice: b.id, p_status: status });
+  let notes = null;
+  if (status === 'ignored') {
+    notes = prompt('Why is this bill being ignored? (optional, e.g. personal, already paid elsewhere)', '');
+    if (notes === null) return;
+  }
+  const { error } = await db.rpc('supplier_invoice_set_status', { p_invoice: b.id, p_status: status, p_notes: notes });
   if (error) { document.getElementById('p-status').textContent = "Couldn't change it: " + error.message; return; }
-  notice = { text: status === 'to_check' ? 'Moved to To check.' : status === 'duplicate' ? 'Marked as a duplicate.' : 'Marked as not a bill.' };
+  notice = { text: status === 'to_check' ? 'Moved to To check.' : status === 'duplicate' ? 'Marked as a duplicate.' : status === 'ignored' ? 'Ignored. It is in the Ignored tab.' : 'Marked as not a bill.' };
   closePanel();
   await refresh();
 }
