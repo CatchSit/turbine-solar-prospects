@@ -13,6 +13,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
 import { readInvoice, invoiceRowFrom, InvoiceReadError } from '../_shared/invoice-extract.ts'
+import { claudeErrorText } from '../_shared/claude-errors.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -84,7 +85,9 @@ Deno.serve(async (req) => {
 
   try {
     const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY, timeout: 120000, maxRetries: 1 })
-    const read = await readInvoice(anthropic, toBase64(bytes), media, inv.file_name, 'Dropped on the Invoices page by a member of staff.')
+    const base64 = toBase64(bytes)
+    const context = 'Dropped on the Invoices page by a member of staff.'
+    const read = await readInvoice(anthropic, base64, media, inv.file_name, context)
     const row = invoiceRowFrom(read)
     // Someone who dropped it on the Invoices page meant it as a bill: keep it in To check.
     if (row.status === 'not_a_bill') row.status = 'to_check'
@@ -95,7 +98,7 @@ Deno.serve(async (req) => {
     if (e instanceof InvoiceReadError) return fail(e.message, e.status)
     if (e instanceof Anthropic.RateLimitError) return fail('Claude is busy. Press Read again in a minute', 429)
     if (e instanceof Anthropic.BadRequestError) return fail("Claude couldn't read that file", 400)
-    if (e instanceof Anthropic.APIError) return fail(`Claude error ${e.status}. Press Read again`, 502)
+    if (e instanceof Anthropic.APIError) return fail(/credit|billing|balance/i.test(String(e.message || '')) ? claudeErrorText(e) : `Claude error ${e.status}. Press Read again`, 502)
     console.error('read-supplier-invoice failed:', e)
     return fail("Couldn't read the bill. Press Read again", 500)
   }

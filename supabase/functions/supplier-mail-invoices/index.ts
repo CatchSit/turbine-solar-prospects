@@ -20,6 +20,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
 import { readInvoice, invoiceRowFrom, InvoiceReadError } from '../_shared/invoice-extract.ts'
+import { claudeUnavailable, claudeErrorText } from '../_shared/claude-errors.ts'
 
 const SUPABASE_URL              = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -35,6 +36,9 @@ const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 const WHOLESALER_DOMAINS = ['ukgreentech.co.uk', 'yesss.co.uk', 'logicool-ac.com', 'rexel.co.uk']
 const OWN_DOMAINS = ['turbineenergyuk.co.uk', 'turbineenergyuk.com']
 const BILL_WORDS = /invoice|\binv[\s_.-]?\d|\bbill\b|receipt|credit[\s_-]?note|\bcn[\s_-]?\d/i
+// Not bills: skipped unless the file name itself says invoice/bill/credit note
+// (Greg 2026-12-17, to save reading them).
+const NOT_BILL_WORDS = /statement|remittance|quotation|\bquote\b|order[\s_-]?(confirmation|acknowledg)|delivery[\s_-]?note|despatch|dispatch[\s_-]?note|price[\s_-]?list|proforma|pro[\s_-]forma/i
 const PAGE_SIZE = 50
 const MAX_PDF_BYTES = 15 * 1024 * 1024
 const STOP_STARTING_AFTER_MS = 100000   // no new Claude call after this; keeps a run inside the Edge Function time limit
@@ -137,16 +141,15 @@ async function readAttachment(token: string, run: Run, mailbox: string, msg: Gra
   if (!id) return
   run.read++
   try {
-    const read = await readInvoice(run.anthropic, content, 'application/pdf', att.name || '',
-      `Emailed to ${mailbox} by ${msg.from?.emailAddress?.address || 'unknown'}, subject: ${msg.subject || ''}`)
+    const context = `Emailed to ${mailbox} by ${msg.from?.emailAddress?.address || 'unknown'}, subject: ${msg.subject || ''}`
+    const read = await readInvoice(run.anthropic, content, 'application/pdf', att.name || '', context)
     const row = invoiceRowFrom(read)
     if (row.status === 'to_check') run.bills++
     await db.from('supplier_invoices').update(row).eq('id', id)
   } catch (e) {
-    const message = e instanceof InvoiceReadError ? e.message
-      : e instanceof Anthropic.APIError ? `Claude error ${e.status}` : (e as Error).message
-    // A busy or failing Claude API would fail every bill: leave this one to be read next run, and stop.
-    if (e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && (e.status ?? 0) >= 500)) {
+    const message = e instanceof InvoiceReadError ? e.message : claudeErrorText(e)
+    // Busy, down or out of credit would fail every bill: leave this one to be read next run, and stop.
+    if (claudeUnavailable(e)) {
       await db.from('supplier_invoices').update({ created_at: new Date(0).toISOString() }).eq('id', id)
       throw e
     }
@@ -177,7 +180,8 @@ async function syncMailbox(token: string, run: Run, mailbox: string, since: stri
         const pdfs = ((atts.value || []) as GraphAttachment[]).filter(a =>
           !a.isInline && (a['@odata.type'] || '').endsWith('fileAttachment') && (a.size || 0) <= MAX_PDF_BYTES &&
           ((a.contentType || '').toLowerCase().includes('pdf') || /\.pdf$/i.test(a.name || '')) &&
-          (billEmail || BILL_WORDS.test(a.name || '')))
+          (billEmail || BILL_WORDS.test(a.name || '')) &&
+          (BILL_WORDS.test(a.name || '') || !NOT_BILL_WORDS.test(`${msg.subject || ''} ${a.name || ''}`)))
         for (const att of pdfs) {
           // Out of time: stop before this message, so the next run starts with it.
           if (Date.now() - run.started > STOP_STARTING_AFTER_MS) return { through, done: false }

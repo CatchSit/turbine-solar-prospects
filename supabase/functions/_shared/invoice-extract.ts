@@ -6,7 +6,11 @@
 // non-ASCII characters in string literals into U+FFFD).
 
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
+import { PDFDocument } from 'npm:pdf-lib@1.17.1'
 
+// Opus on low effort (Greg 2026-12-17): the stronger reader, at about 60%
+// of the cost of Opus on medium. The page's checks (net + VAT = total and so
+// on) do the sum-checking that more effort would have done.
 export const INVOICE_MODEL = 'claude-opus-5-5'
 
 export type InvoiceRead = {
@@ -74,9 +78,29 @@ function money(v: unknown): number | null {
 }
 const isoDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '')
 
+// A long PDF is cut to its first two pages and its last page: that's where a
+// bill's header, lines and totals are. Anything that can't be cut is sent whole.
+export async function trimPdf(base64: string): Promise<string> {
+  try {
+    const src = await PDFDocument.load(Uint8Array.from(atob(base64), c => c.charCodeAt(0)), { ignoreEncryption: true })
+    const n = src.getPageCount()
+    if (n <= 3) return base64
+    const out = await PDFDocument.create()
+    const pages = await out.copyPages(src, [0, 1, n - 1])
+    pages.forEach(p => out.addPage(p))
+    const bytes = await out.save()
+    let s = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    return btoa(s)
+  } catch {
+    return base64
+  }
+}
+
 export async function readInvoice(
   anthropic: Anthropic, base64: string, mediaType: string, fileName: string, context: string,
 ): Promise<InvoiceRead> {
+  if (mediaType === 'application/pdf') base64 = await trimPdf(base64)
   const source = mediaType === 'application/pdf'
     ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } }
     : { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } }
@@ -87,7 +111,7 @@ export async function readInvoice(
     max_tokens: 8000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
     system: SYSTEM_PROMPT,
     messages: [{
       role: 'user',

@@ -19,6 +19,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
 import { readPriceDocument, PriceReadError } from '../_shared/price-extract.ts'
+import { claudeUnavailable, claudeErrorText } from '../_shared/claude-errors.ts'
 
 const SUPABASE_URL              = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -159,11 +160,10 @@ async function readAttachment(token: string, run: Run, mailbox: string, msg: Gra
       document_date: priceDate, line_count: rows.length,
     }).eq('id', docId)
   } catch (e) {
-    const message = e instanceof PriceReadError ? e.message
-      : e instanceof Anthropic.APIError ? `Claude error ${e.status}` : (e as Error).message
+    const message = e instanceof PriceReadError ? e.message : claudeErrorText(e)
     await db.from('price_documents').update({ status: 'failed', error: String(message).slice(0, 500) }).eq('id', docId)
-    // A busy or failing Claude API would fail every document, so stop this run and retry next time.
-    if (e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && (e.status ?? 0) >= 500)) {
+    // Busy, down or out of credit would fail every document, so stop this run and retry next time.
+    if (claudeUnavailable(e)) {
       await db.from('price_documents').delete().eq('id', docId)
       throw e
     }

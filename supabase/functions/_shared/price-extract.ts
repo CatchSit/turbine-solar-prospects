@@ -7,6 +7,7 @@
 
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
 
+// Opus on low effort (Greg 2026-12-17), as for bills.
 export const PRICE_MODEL = 'claude-opus-5-5'
 
 export type PriceLine = { product_code: string; description: string; quantity: number | null; unit_price: number }
@@ -75,7 +76,7 @@ export async function readPriceDocument(
     max_tokens: 16000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
     system: SYSTEM_PROMPT,
     messages: [{
       role: 'user',
