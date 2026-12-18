@@ -618,6 +618,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-up-type { font-size: 12px; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .doc-untyped { font-size: 11.5px; color: var(--alert); }
 .doc-internal { font-size: 11px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+#rv-modal { width: 640px !important; }
+#rv-frame { width: 100%; height: 460px; border: 1px solid var(--border); border-radius: 8px; background: #f4f6f3; }
+#rv-to { font-size: 13px; margin-bottom: 8px; color: var(--text2); }
 #mc-summary { font-size: 13.5px; line-height: 1.6; color: var(--text); }
 #mc-summary b { color: var(--text); }
 .wa-btn svg { width: 13px; height: 13px; }
@@ -656,9 +659,9 @@ tbody tr:hover { background: var(--surface2); }
 .qo-detail-row:last-child td { border-bottom: none; }
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #xm-modal-overlay, #fx-modal-overlay, #da-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open, #da-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal, #mc-modal, #xm-modal, #fx-modal, #da-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #rv-modal-overlay, #xm-modal-overlay, #fx-modal-overlay, #da-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #rv-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open, #da-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal, #rv-modal, #xm-modal, #fx-modal, #da-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -1430,6 +1433,28 @@ tbody tr:hover { background: var(--surface2); }
     <div class="modal-footer">
       <button class="btn-secondary" id="mc-cancel">Cancel</button>
       <button class="btn-primary" id="mc-send">Send email</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Ask for a review (review-request, 105, Greg 2026-12-18) — managers only, never automatic ── -->
+<div id="rv-modal-overlay">
+  <div id="rv-modal">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <div class="modal-eyebrow">Managers only</div>
+        <h2>Ask for a review</h2>
+        <div class="modal-sub">Emails the customer from info@ with a Google and a Trustpilot button. Check it, then press Send. It's logged on the lead.</div>
+      </div>
+      <button class="modal-close" id="rv-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="rv-to">Loading the email…</div>
+      <iframe id="rv-frame" sandbox title="Review request email preview"></iframe>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="rv-cancel">Cancel</button>
+      <button class="btn-primary" id="rv-send" disabled>Send email</button>
     </div>
   </div>
 </div>
@@ -2976,6 +3001,9 @@ async function loadActivity(prospectId) {
   mcState = {
     latestId: contacts.find(c => c.outcome === 'Meeting Booked')?.id || null,   // contacts are newest first
     sent: new Set(emailLogs.filter(l => ['meeting_confirm', 'visit_confirm'].includes(l.email_type) && l.status === 'sent').map(l => l.related_contact_id)),
+    // "Ask for a review" (105): on the newest Paid, job closed entry, once per lead.
+    closedLatestId: contacts.find(c => c.outcome === 'Job Closed')?.id || null,
+    reviewSent: emailLogs.some(l => l.email_type === 'review_request' && l.status === 'sent'),
     // Meetings with a "Meeting cancelled" logged after them (2026-12-04).
     cancelled: new Set(contacts.filter(c => c.outcome === 'Meeting Booked' && contacts.some(x => x.outcome === 'Meeting Cancelled' && x.contacted_at > c.contacted_at)).map(c => c.id)),
     surveyLatestId: contacts.find(c => c.outcome === 'Survey Booked')?.id || null,   // "Cancel survey" (2026-12-07)
@@ -3015,6 +3043,8 @@ function closeMcModal() { document.getElementById('mc-modal-overlay').classList.
 document.getElementById('activity-list').addEventListener('click', async e => {
   const xm = e.target.closest('[data-xm]');
   if (xm) { openCancelMeeting(xm.dataset.xm, xm.dataset.xmKind || 'meeting'); return; }
+  const rv = e.target.closest('[data-rv]');
+  if (rv) { openReviewRequest(rv.dataset.rv); return; }
   const btn = e.target.closest('[data-mc]');
   if (!btn || !currentLead) return;
   const { data, error } = await db.from('prospect_contacts').select('id, outcome, follow_up_date, appointment_time, meeting_kind').eq('id', btn.dataset.mc).maybeSingle();
@@ -3027,6 +3057,45 @@ document.getElementById('activity-list').addEventListener('click', async e => {
   document.getElementById('mc-modal-overlay').classList.add('open');
 });
 document.querySelectorAll('input[name="mc-kind"]').forEach(r => r.addEventListener('change', mcSummary));
+
+/* ── Ask for a review (review-request, 105) ── */
+let rvContactId = null;
+async function rvInvoke(body) {
+  const { data, error } = await db.functions.invoke('review-request', { body });
+  let reason = data?.error || '';
+  if (!reason && error?.context?.json) { try { reason = (await error.context.json()).error; } catch (x) { /* no readable reason */ } }
+  if (!reason && error) reason = "Couldn't reach the CRM. Check the lead's Activity before trying again.";
+  return { data, reason };
+}
+function closeRvModal() { document.getElementById('rv-modal-overlay').classList.remove('open'); rvContactId = null; document.getElementById('rv-frame').srcdoc = ''; }
+async function openReviewRequest(contactId) {
+  if (!currentLead) return;
+  rvContactId = contactId;
+  const send = document.getElementById('rv-send'), to = document.getElementById('rv-to');
+  send.disabled = true; send.textContent = 'Send email';
+  to.textContent = 'Loading the email…';
+  document.getElementById('rv-frame').srcdoc = '';
+  document.getElementById('rv-modal-overlay').classList.add('open');
+  const { data, reason } = await rvInvoke({ contact_id: contactId });
+  if (rvContactId !== contactId) return;
+  if (reason) { to.textContent = reason; return; }
+  to.innerHTML = `To <b>${escapeHtml(data.to)}</b> · Subject: ${escapeHtml(data.subject)}`;
+  document.getElementById('rv-frame').srcdoc = data.html;
+  send.disabled = false;
+}
+document.getElementById('rv-close-btn').addEventListener('click', closeRvModal);
+document.getElementById('rv-cancel').addEventListener('click', closeRvModal);
+document.getElementById('rv-modal-overlay').addEventListener('click', e => { if (e.target.id === 'rv-modal-overlay') closeRvModal(); });
+document.getElementById('rv-send').addEventListener('click', async () => {
+  if (!rvContactId || !currentLead) return;
+  const leadId = currentLead.id, who = currentLead.customer_name || 'the customer';
+  const btn = document.getElementById('rv-send');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const { reason } = await rvInvoke({ contact_id: rvContactId, send: true });
+  if (reason) { alert(reason); btn.disabled = false; btn.textContent = 'Send email'; }
+  else { closeRvModal(); showToast(`Review request emailed to ${who}.`); }
+  if (currentLead?.id === leadId) loadActivity(leadId);
+});
 
 /* ── Cancel meeting (Greg 2026-12-04) ─────────────────────────────────
    From the calendar or the lead's activity. Logs "Meeting cancelled" with
@@ -3334,6 +3403,19 @@ function meetingConfirmHtml(c) {
   return `<button type="button" class="mc-btn" data-mc="${escapeHtml(c.id)}">✉ Send confirmation email</button>`;
 }
 
+// "Ask for a review" (Greg 2026-12-18, review-request, 105): managers, on the
+// newest "Paid, job closed" entry, jobs closed from REVIEW_FROM only. A manager
+// presses it, checks the email and sends it: nothing is ever sent by itself.
+const REVIEW_FROM = '2026-12-18T00:00:00Z';
+function reviewRequestHtml(c) {
+  if (c.outcome !== 'Job Closed' || !currentLead || !isAdmin(currentUser)) return '';
+  if (c.id !== mcState.closedLatestId) return '';
+  if (mcState.reviewSent) return '<div class="mc-note">✔ Review request sent</div>';
+  if (new Date(c.contacted_at) < new Date(REVIEW_FROM)) return '';
+  if (!currentLead.contact_email) return '<div class="mc-note">Add an email address to the lead to ask for a review.</div>';
+  return `<button type="button" class="mc-btn" data-rv="${escapeHtml(c.id)}">★ Ask for a review</button>`;
+}
+
 function contactItemHtml(c) {
   const cfg = CONTACT_OUTCOME[c.outcome] || { color: '#999', label: c.outcome };
   const dateLabel = c.outcome === 'Meeting Booked' && MEETING_KIND[c.meeting_kind] ? MEETING_KIND[c.meeting_kind] : (cfg.dateLabel || 'Date');
@@ -3344,7 +3426,7 @@ function contactItemHtml(c) {
     <div class="tl-top">
       <span class="outcome-tag" style="background:${cfg.color}22;color:${cfg.color}"><span class="dot" style="background:${cfg.color}"></span>${escapeHtml(cfg.label)}</span>
       <span class="clog-meta">${escapeHtml(c.employee || '')} · ${formatDateTime(c.contacted_at)}</span>
-    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${cancelMeetingHtml(c)}${cancelSurveyHtml(c)}</li>`;
+    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${reviewRequestHtml(c)}${cancelMeetingHtml(c)}${cancelSurveyHtml(c)}</li>`;
 }
 
 function enquiryItemHtml(r) {

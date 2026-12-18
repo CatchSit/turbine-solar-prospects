@@ -1,5 +1,37 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-18: "Ask for a review" (migration 105 RUN, function `review-request` DEPLOYED).** Managers only see a button on the newest "Paid, job closed" entry. It shows up only for jobs closed from 18 Dec 2026 onwards (`REVIEW_FROM` in both crm.html and the function).
+> - **How it works:** pressing the button opens a preview (`{contact_id}` returns subject, html and to), and Send (`send: true`) emails it from info@ via Brevo. It's logged in `email_log` as `review_request`, and only once per lead. It is never sent automatically (Greg).
+> - **The email:** `_shared/review-email.ts` has two buttons. One goes to Google (`g.page/r/CbavH49uyQBYEAE/review`). The other goes to the Trustpilot free-plan link (`uk.trustpilot.com/evaluate/turbineenergyuk.co.uk`, which Greg confirmed works), so those reviews show as not verified.
+> - **Same email for everyone:** there's no review gating and no incentives (Google, Trustpilot and the DMCC Act all ban them).
+
+> **2026-12-17: Invoices page (Part B) + quote figures layout + Ignore. LIVE** a3af858, 06e8f1c and 112ce32. Migrations 102, 103 (cron job 4, every 10 min) and 104 have been RUN. There is no Xero link (Greg: "do not integrate xero for now").
+> - **Who sees it:** `invoices.html` is for managers and accounts only (`can_do_costs()`). It is linked from the CRM, Home and Prices nav.
+> - **Where bills come from:**
+>   - **Email:** Edge Function `supplier-mail-invoices` reads PDF attachments from info@ and jackie@ only (`supplier_invoice_mailboxes`), starting from 1 Nov 2026.
+>     - Attachments are skipped when the file name looks like a statement, remittance, quote, order confirmation, delivery note, price list or proforma (`NOT_BILL_WORDS`), unless the name also matches `BILL_WORDS`.
+>     - Each saved PDF also gets a sha256 hash.
+>   - **Manual upload:** drag and drop. A file with the same contents hash is refused as "already here".
+> - **Reading:** `read-supplier-invoice` and `_shared/invoice-extract.ts`.
+>   - Model: claude-opus-5-5, effort low, structured output, server-side fallback.
+>   - PDFs over 3 pages are trimmed to pages 1, 2 and the last (`trimPdf`, pdf-lib).
+>   - If Claude credits run out, the bill goes back to the queue and the run stops (`_shared/claude-errors.ts`). The page then says "Claude credits have run out".
+> - **Bill statuses:** reading, to_check, filed, not_a_bill, duplicate, ignored, failed.
+> - **Tabs:**
+>   - To check
+>   - Filed (grouped supplier, then month)
+>   - Other (not_a_bill, duplicate)
+>   - Ignored (104: a real bill that is not for Turbine's books, with an optional reason saved in `notes`; kept out of Filed and out of the duplicate checks; "Put back in To check" undoes it)
+> - **Filing:** filing splits a bill into parts, each on a job or an overhead, and the split must reach £0. Each job part becomes a `job_cost_lines` row with `supplier_invoice_id`, which isn't editable in Final costs and shows a "From a bill" link to `invoices.html#<id>`. Unfile removes those lines.
+> - **Duplicates:**
+>   - A second FILED bill with the same supplier and number is refused by the DB: unique index `supplier_invoices_one_filed` on `bill_norm_supplier` / `bill_norm_ref`, with credit notes kept separate.
+>   - The page warns when the same number comes from another supplier, or the same total on the same date.
+>   - File names are never used.
+> - **Read checks:** `readChecks` gives the "Check carefully" banner for a missing field, net + VAT not equal to gross, line totals not equal to net, VAT not 20% or 5%, a future date, or a date over 400 days old.
+> - **Quote figures layout (crm.html):** three tiles (Customer pays / Our costs / Our margin, red when negative), separate price and cost blocks, and a "Files for this quote" box with a count.
+> - **Backlog:** the backlog from 1 Nov was queued on 17 Dec. It had about 106 bills still reading when this was written and should clear over a few hours.
+> - **Cost:** about $15-25 a month in Claude credits.
+
 > **2026-12-04: several selected quotes per lead (094), Final costs + Accounts role (095), Costs to come.** Run 094 then 095, then push. Greg's choices: quoted figures fixed at "Contract signed" (or any later won stage, or when an option is selected on a job already that far; jobs already that far fixed when 095 runs); managers + accounts (jackie@, `accounts_users` / `is_accounts()` / `can_do_costs()`, client `ACCOUNTS_EMAILS` in shared/manager-config.js) enter costs, everyone reads them; commission line managers only; amounts INCLUDING VAT like the quote costs; commission edits allowed after a claim is sent in (084's approve already flags "the quote has changed"). Several selected options = one job per option on one lead (e.g. ASHP + solar): `select_quote_option` now adds, `unselect_quote_option` is new; leads list price, Jobs won value/costs/commission and the handover/paperwork check add up every selected option; `commission_job_state` sums the selected options' commission (final commission line if any) and says `mixed_person` if two name different people; claims stay one per lead. Final costs: `job_cost_quotes` (fixed figures per option), `job_cost_lines` (actual lines; no lines = cost as quoted; extras `extra_*` need a description; invoice not_in/in/none_needed + ref; soft delete only; Final locks), `job_costs` (one per job, lead cost, Final). Maths in shared/final-costs.js (used by crm.html section "Final costs" after Quotes, and home.html). Manager Home: new "Costs to come" section; Jackie sees Manager Home as "Accounts" with Pipeline + Costs to come only, and Prices read-only. Part B (Invoices page, file reading, suppliers list) not built yet: `invoice_ref` is free text until then.
 
 > **2026-11-26: "Send on WhatsApp" button (Greg, option A)**: crm.html `waMeetingButton` under an upcoming Meeting Booked entry in Activity, UK mobiles only (`waMobile`), opens wa.me with the call confirmation typed out (solar or heat pump wording); the person chooses when to send. Nothing sent or logged by the CRM (logging would need an email_log type migration). Option B (Cloud API, automatic) not built. **Hidden the same day** (`WA_BUTTON_ON = false`): wa.me opens whichever WhatsApp is signed in, so it cannot guarantee the office number. Greg chose option 1: a Meta partner with coexistence on 01302 898508 (Meta only allows coexistence via Solution Partners / Tech Providers).
