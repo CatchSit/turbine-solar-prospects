@@ -1,5 +1,7 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-23: email matching fix (`supplier-lead` + `ingest-enquiry` DEPLOYED).** The existing-lead lookup used `ilike` with the raw address, so `_` or `%` in an email acted as a wildcard and could match another customer's lead. Both are now escaped, same as `pockla-mail`. No migration. Supabase CLI signed in on the new laptop the same day. Greg confirmed: 087 run (keep the file local, never commit: supplier prices), bill backlog cleared, certificate signer correct, Pockla confirm / commission claims / handover forms / review email all used for real.
+
 > **2026-12-18: "Ask for a review" (migration 105 RUN, function `review-request` DEPLOYED).** Managers only see a button on the newest "Paid, job closed" entry. It shows up only for jobs closed from 18 Dec 2026 onwards (`REVIEW_FROM` in both crm.html and the function).
 > - **How it works:** pressing the button opens a preview (`{contact_id}` returns subject, html and to), and Send (`send: true`) emails it from info@ via Brevo. It's logged in `email_log` as `review_request`, and only once per lead. It is never sent automatically (Greg).
 > - **The email:** `_shared/review-email.ts` has two buttons. One goes to Google (`g.page/r/CbavH49uyQBYEAE/review`). The other goes to the Trustpilot free-plan link (`uk.trustpilot.com/evaluate/turbineenergyuk.co.uk`, which Greg confirmed works), so those reviews show as not verified.

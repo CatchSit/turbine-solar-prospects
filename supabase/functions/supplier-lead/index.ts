@@ -58,7 +58,7 @@ async function geocode(postcode: string | null) {
 // the phone number. Deleted leads (048) don't count.
 async function findExistingLead(email: string | null, phone: string | null): Promise<string | null> {
   if (email) {
-    const { data } = await db.from('prospects').select('id').eq('source', 'manual').is('deleted_at', null).ilike('contact_email', email).limit(1)
+    const { data } = await db.from('prospects').select('id').eq('source', 'manual').is('deleted_at', null).ilike('contact_email', email.replace(/[\\%_]/g, c => '\\' + c)).limit(1)
     if (data?.length) return data[0].id
   }
   const want = digits(phone)
