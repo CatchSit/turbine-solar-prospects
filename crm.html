@@ -1437,20 +1437,21 @@ tbody tr:hover { background: var(--surface2); }
   </div>
 </div>
 
-<!-- ── Ask for a review (review-request, 105, Greg 2026-12-18) — managers only, never automatic ── -->
+<!-- ── Email preview, then Send: Ask for a review (review-request, 105, managers only) and the
+     survey confirmation (survey-confirm, 106, managers + assigned rep). Never automatic ── -->
 <div id="rv-modal-overlay">
   <div id="rv-modal">
     <div class="modal-header">
       <div class="modal-header-text">
-        <div class="modal-eyebrow">Managers only</div>
-        <h2>Ask for a review</h2>
-        <div class="modal-sub">Emails the customer from info@ with a Google and a Trustpilot button. Check it, then press Send. It's logged on the lead.</div>
+        <div class="modal-eyebrow" id="rv-eyebrow">Managers only</div>
+        <h2 id="rv-title">Ask for a review</h2>
+        <div class="modal-sub" id="rv-sub"></div>
       </div>
       <button class="modal-close" id="rv-close-btn" aria-label="Close">✕</button>
     </div>
     <div class="modal-body">
       <div id="rv-to">Loading the email…</div>
-      <iframe id="rv-frame" sandbox title="Review request email preview"></iframe>
+      <iframe id="rv-frame" sandbox title="Email preview"></iframe>
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" id="rv-cancel">Cancel</button>
@@ -3001,6 +3002,7 @@ async function loadActivity(prospectId) {
   mcState = {
     latestId: contacts.find(c => c.outcome === 'Meeting Booked')?.id || null,   // contacts are newest first
     sent: new Set(emailLogs.filter(l => ['meeting_confirm', 'visit_confirm'].includes(l.email_type) && l.status === 'sent').map(l => l.related_contact_id)),
+    surveySent: new Set(emailLogs.filter(l => l.email_type === 'survey_confirm' && l.status === 'sent').map(l => l.related_contact_id)),   // 106
     // "Ask for a review" (105): on the newest Paid, job closed entry, once per lead.
     closedLatestId: contacts.find(c => c.outcome === 'Job Closed')?.id || null,
     reviewSent: emailLogs.some(l => l.email_type === 'review_request' && l.status === 'sent'),
@@ -3044,7 +3046,7 @@ document.getElementById('activity-list').addEventListener('click', async e => {
   const xm = e.target.closest('[data-xm]');
   if (xm) { openCancelMeeting(xm.dataset.xm, xm.dataset.xmKind || 'meeting'); return; }
   const rv = e.target.closest('[data-rv]');
-  if (rv) { openReviewRequest(rv.dataset.rv); return; }
+  if (rv) { openEmailPreview(rv.dataset.rv, rv.dataset.rvKind || 'review'); return; }
   const btn = e.target.closest('[data-mc]');
   if (!btn || !currentLead) return;
   const { data, error } = await db.from('prospect_contacts').select('id, outcome, follow_up_date, appointment_time, meeting_kind').eq('id', btn.dataset.mc).maybeSingle();
@@ -3058,19 +3060,29 @@ document.getElementById('activity-list').addEventListener('click', async e => {
 });
 document.querySelectorAll('input[name="mc-kind"]').forEach(r => r.addEventListener('change', mcSummary));
 
-/* ── Ask for a review (review-request, 105) ── */
-let rvContactId = null;
+/* ── Email preview, then Send (review-request 105, survey-confirm 106) ── */
+const RV_KINDS = {
+  review: { fn: 'review-request', eyebrow: 'Managers only', title: 'Ask for a review', done: 'Review request',
+    sub: "Emails the customer from info@ with a Google and a Trustpilot button. Check it, then press Send. It's logged on the lead." },
+  survey: { fn: 'survey-confirm', eyebrow: 'Survey', title: 'Send confirmation email', done: 'Survey confirmation',
+    sub: "Emails the customer from info@ to confirm this survey. Check it, then press Send. It's logged on the lead." },
+};
+let rvContactId = null, rvKind = RV_KINDS.review;
 async function rvInvoke(body) {
-  const { data, error } = await db.functions.invoke('review-request', { body });
+  const { data, error } = await db.functions.invoke(rvKind.fn, { body });
   let reason = data?.error || '';
   if (!reason && error?.context?.json) { try { reason = (await error.context.json()).error; } catch (x) { /* no readable reason */ } }
   if (!reason && error) reason = "Couldn't reach the CRM. Check the lead's Activity before trying again.";
   return { data, reason };
 }
 function closeRvModal() { document.getElementById('rv-modal-overlay').classList.remove('open'); rvContactId = null; document.getElementById('rv-frame').srcdoc = ''; }
-async function openReviewRequest(contactId) {
+async function openEmailPreview(contactId, kind) {
   if (!currentLead) return;
   rvContactId = contactId;
+  rvKind = RV_KINDS[kind] || RV_KINDS.review;
+  document.getElementById('rv-eyebrow').textContent = rvKind.eyebrow;
+  document.getElementById('rv-title').textContent = rvKind.title;
+  document.getElementById('rv-sub').textContent = rvKind.sub;
   const send = document.getElementById('rv-send'), to = document.getElementById('rv-to');
   send.disabled = true; send.textContent = 'Send email';
   to.textContent = 'Loading the email…';
@@ -3093,7 +3105,7 @@ document.getElementById('rv-send').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Sending…';
   const { reason } = await rvInvoke({ contact_id: rvContactId, send: true });
   if (reason) { alert(reason); btn.disabled = false; btn.textContent = 'Send email'; }
-  else { closeRvModal(); showToast(`Review request emailed to ${who}.`); }
+  else { closeRvModal(); showToast(`${rvKind.done} emailed to ${who}.`); }
   if (currentLead?.id === leadId) loadActivity(leadId);
 });
 
@@ -3403,6 +3415,18 @@ function meetingConfirmHtml(c) {
   return `<button type="button" class="mc-btn" data-mc="${escapeHtml(c.id)}">✉ Send confirmation email</button>`;
 }
 
+// "Send confirmation email" on the newest Survey booked (Greg 2026-12-23,
+// survey-confirm, 106): managers and the assigned rep, once per booking.
+function surveyConfirmHtml(c) {
+  if (c.outcome !== 'Survey Booked' || !currentLead || !canEditLead(currentLead)) return '';
+  if (mcState.surveySent?.has(c.id)) return '<div class="mc-note">✔ Confirmation email sent</div>';
+  if (c.id !== mcState.surveyOpenId || !c.follow_up_date) return '';
+  if (c.follow_up_date < new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })) return '';
+  if (!currentLead.contact_email) return '<div class="mc-note">Add an email address to the lead to send a confirmation email.</div>';
+  if (!c.appointment_time) return '<div class="mc-note">Log Survey booked again with a time to send a confirmation email.</div>';
+  return `<button type="button" class="mc-btn" data-rv="${escapeHtml(c.id)}" data-rv-kind="survey">✉ Send confirmation email</button>`;
+}
+
 // "Ask for a review" (Greg 2026-12-18, review-request, 105): managers, on the
 // newest "Paid, job closed" entry, jobs closed from REVIEW_FROM only. A manager
 // presses it, checks the email and sends it: nothing is ever sent by itself.
@@ -3426,7 +3450,7 @@ function contactItemHtml(c) {
     <div class="tl-top">
       <span class="outcome-tag" style="background:${cfg.color}22;color:${cfg.color}"><span class="dot" style="background:${cfg.color}"></span>${escapeHtml(cfg.label)}</span>
       <span class="clog-meta">${escapeHtml(c.employee || '')} · ${formatDateTime(c.contacted_at)}</span>
-    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${reviewRequestHtml(c)}${cancelMeetingHtml(c)}${cancelSurveyHtml(c)}</li>`;
+    </div>${notes}${nextAction}${date}${waMeetingButton(c)}${meetingConfirmHtml(c)}${surveyConfirmHtml(c)}${reviewRequestHtml(c)}${cancelMeetingHtml(c)}${cancelSurveyHtml(c)}</li>`;
 }
 
 function enquiryItemHtml(r) {

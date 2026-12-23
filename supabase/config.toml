@@ -60,6 +60,9 @@ verify_jwt = true
 [functions.meeting-confirm]
 verify_jwt = true
 
+[functions.survey-confirm]
+verify_jwt = true
+
 [functions.read-supplier-invoice]
 verify_jwt = true
 

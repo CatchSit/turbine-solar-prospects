@@ -1,5 +1,11 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-23: survey confirmation email (migration 106 RUN, `survey-confirm` DEPLOYED).** "Send confirmation email" on the newest Survey booked entry, for managers and the assigned rep. Opens the same preview pop-up as "Ask for a review" (`openEmailPreview`, `RV_KINDS` in crm.html), then Send emails it from info@ via Brevo.
+> - Once per booking (`email_log` type `survey_confirm`); a rebooking can send again. Never automatic.
+> - Refused when the survey is cancelled, rebooked, past, over 90 days away or has no time, or the lead is closed or has no address or valid email.
+> - Wording in `_shared/survey-email.ts`: solar, heat pump, air con, and a commercial version (no loft, "someone is there to let us in").
+> - First real send not yet seen.
+
 > **2026-12-23: email matching fix (`supplier-lead` + `ingest-enquiry` DEPLOYED).** The existing-lead lookup used `ilike` with the raw address, so `_` or `%` in an email acted as a wildcard and could match another customer's lead. Both are now escaped, same as `pockla-mail`. No migration. Supabase CLI signed in on the new laptop the same day. Greg confirmed: 087 run (keep the file local, never commit: supplier prices), bill backlog cleared, certificate signer correct, Pockla confirm / commission claims / handover forms / review email all used for real.
 
 > **2026-12-18: "Ask for a review" (migration 105 RUN, function `review-request` DEPLOYED).** Managers only see a button on the newest "Paid, job closed" entry. It shows up only for jobs closed from 18 Dec 2026 onwards (`REVIEW_FROM` in both crm.html and the function).
