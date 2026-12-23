@@ -1,5 +1,34 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-23: Tim's .com mailbox (PARKED by Greg, migration 109 NOT RUN).** `tim@turbineenergyuk.com` is a separate mailbox in a separate Microsoft 365 account (its own tenant), and was never read. It needs its own app: `docs/it-setup-tim-com-mailbox.md`, then secrets `MS_COM_TENANT_ID`, `MS_COM_CLIENT_ID`, `MS_COM_CLIENT_SECRET`, then run 109. `mail-sync` picks the app by mailbox domain and treats both domains as ours (`OWN_DOMAINS`). Tim's sign-in and manager access stay on .co.uk. Vicky's mailbox isn't synced either.
+
+> **2026-12-23: new look, stage 3, quotes and costs (LIVE 23 Dec, migration 108 RUN, `mail-sync` DEPLOYED).** `crm.html`, `invoices.html`, `shared/final-costs.js`, `shared/lead-type-config.js`, `_shared/quote-sent.ts`.
+> - **Quotes tab:** a card per quote, then the open one (`renderQuotes`, `openQuoteId`). Edits wait in `quoteDrafts[id]` until Save and survive opening another quote or lead; the page never moves on a click. A save is refused if anyone changed the quote meanwhile (`whereUnchanged`, now with `updated_at`). Copy, Rename (name and type), Add quote (type first).
+> - **Type is on the quote** (`quote_type`: solar, ashp, ac, maint; `QUOTE_TYPE`). Commercial or domestic stays on the lead. `prospects.product` is now only what they asked about. The leads list and its filters go by the quotes' types.
+> - **Kit by supplier:** `quote_options.kit_lines` `[{id, supplier, covers, amount}]`; a trigger keeps `kit_price` as the total. Changing `kit_price` alone (old page, Proposal Generator) drops the split. `suppliers` is one shared list; `also` holds the other names a supplier uses on its bills, learned when a bill is filed.
+> - **Final costs:** a row per kit line. A cost whose bills come to less than quoted keeps counting at the quoted figure until the rest arrives, "That's all" is pressed (`job_cost_all_in`) or the job is Final.
+> - **Invoices:** suggests a job and cost for each bill (`likelyJob`, `suggestedCost`). Suggestions only: accounts confirm every bill, no approve-all (Greg).
+> - **Quote sent by itself:** `mail-sync` logs "Quote sent" (employee `CRM`) only when a sent email from a Turbine mailbox to the lead's address carried a PDF byte-identical to one saved on that lead's quote. Forward only, never on closed leads. Undo in Activity (`undo_auto_quote_sent`).
+> - **Tested:** 108 on a throwaway local Postgres; screens with faked saves. Real saves not yet confirmed: Greg to test on one lead.
+
+> **2026-12-23: new look, stage 2, the lead page (LIVE 23 Dec, no migration).** All in `crm.html`.
+> - **Layout:** customer details, stage and next step in one card at the top; a slim bar (`#ld-mini`) once that scrolls away; then six card tabs (`LEAD_TABS`, `setLeadTab(key)`), one panel each. They replace the section bar and the zones. The tab is in the address (`crm.html?lead=<id>#documents`); otherwise `defaultLeadTab()` picks by stage. Panels keep a minimum height so changing tab never moves the page.
+> - **Overview:** newest three updates then "Show all", quotes, "About this lead" (origin, cost, job ref, delete), complaints.
+> - **Documents:** every file on the lead, quotes' files included (`allDocRows`; `leadDocRows` is still lead-level only, for paperwork and handover checks). Files can be dropped anywhere on the lead, wait in a "Where do these files go?" box with a guessed folder (`guessFolder`), and can move between folders and quotes (`category` + `quote_option_id`). No category shows as "Not sorted yet". The Add documents pop-up is gone.
+> - **Missing details:** `leadGaps(lead)` feeds the "Missing:" line and the filter on Leads: phone, email, postcode, chosen quote (from Won), and for managers a commission with nobody on it. Never on closed or installed leads.
+> - **Next step** reads "Send the quote" when a quote is priced but nothing at Quote stage or later is logged.
+> - Real saves not yet confirmed.
+
+> **2026-12-23: new look, stage 1 (LIVE 23 Dec, migration 107 RUN).** Five stages agreed with Greg: 1 menu and speed, 2 lead page, 3 quotes and costs, 4 installers, 5 3D map. Nothing goes to `main` until Greg says so.
+> - **Dev copy:** worktree `Projects/turbine-crm-dev`, opened with `Open Turbine CRM Dev.cmd` (http://127.0.0.1:5070; `localhost` bounces sign-in to the live site). `shared/dev-guard.js` acts only on this computer: it reads the LIVE database but blocks every save, upload, email and paid lookup. It must stay the first script on each page.
+> - **Menu:** `shared/app-menu.js`, loaded right after `#top-nav` with `manager-config.js` before it. `#top-nav` is hidden, not removed: its sign-out button and ids are still used. Pages can offer `menuGo(key)` and `menuOpenLead(id)` to avoid a reload. Managers, accounts and reps get different items.
+> - **Find a customer:** Ctrl K on every page (name, address, postcode, phone, email, quote name). Held back while a form is open.
+> - **Addresses:** a lead is `crm.html?lead=<id>`, the calendar `crm.html#calendar`, Home sections `home.html#<section>`, so Back and Forward work.
+> - **No chase dates:** Left Message, Info Sent, Quote Sent, Negotiating and DNO Submitted no longer ask for a date. `bookedDate()` is the only date shown (meeting, survey, install, call back, recontact). Pipeline shows "Quotes ready, not sent" (priced, nothing at Quote stage or later logged) and "To pick up" instead of "Needs attention".
+> - **Calendar look:** `CAL_KINDS` in crm.html sets one colour per kind (calls and meetings, site visits, surveys, installs), each switchable. "4 weeks" (same window as before) or "Week" with hours; phones always get the day list. A click opens `#cal-pop` with the full card, checklist and cancel. Still read-only: no dragging.
+> - **Speed:** the leads list loads in parallel through a join instead of sending every lead id, and keeps the last list in sessionStorage (this tab only, cleared on sign out).
+> - **To go live:** run 107 first, then merge `dev`.
+
 > **2026-12-23: survey confirmation email (migration 106 RUN, `survey-confirm` DEPLOYED).** "Send confirmation email" on the newest Survey booked entry, for managers and the assigned rep. Opens the same preview pop-up as "Ask for a review" (`openEmailPreview`, `RV_KINDS` in crm.html), then Send emails it from info@ via Brevo.
 > - Once per booking (`email_log` type `survey_confirm`); a rebooking can send again. Never automatic.
 > - Refused when the survey is cancelled, rebooked, past, over 90 days away or has no time, or the lead is closed or has no address or valid email.
@@ -281,7 +310,7 @@ This is a sibling project to `mcs-map` (Amco Renewables' installer map/CRM at `C
   - **To go live:** run 055, `npx supabase secrets set POCKLA_API_KEY=<random>`, `npx supabase functions deploy supplier-lead`, then send Pockla the doc and, separately, the key.
   - **Adding another supplier:** add lead_origins rows, an entry in `SUPPLIERS`, a key secret, then redeploy.
 
-**Outlook emails on CRM leads — 2026-10-20, BUILT, NOT SWITCHED ON.** Design, Greg's decisions and the switch-on steps are in `docs/superpowers/specs/2026-10-20-outlook-email-sync-design.md`. IT's setup steps are in `docs/it-setup-outlook-mail-sync.md`; Greg is handling consent with IT.
+**Outlook emails on CRM leads — 2026-10-20, LIVE (every 10 min; confirmed running 2026-12-23).** Design, Greg's decisions and the switch-on steps are in `docs/superpowers/specs/2026-10-20-outlook-email-sync-design.md`. IT's setup steps are in `docs/it-setup-outlook-mail-sync.md`; Greg is handling consent with IT.
 - **What it does:**
   - The `mail-sync` Edge Function runs every 10 minutes via pg_cron (migration 053) and reads info@ plus the five reps' mailboxes through Microsoft Graph, app-only. Exchange RBAC for Applications limits it to a "CRM Mail Sync" group.
   - It keeps only emails to or from a lead's `contact_email`, has Claude (`claude-haiku-5-5`, low effort, JSON schema output; switched from Opus 2026-10-20 to keep the cost to pennies) summarise each one under 14 days old and suggest an outcome, and stores the result in `lead_emails` (migration 052).

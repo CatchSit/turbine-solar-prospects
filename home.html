@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="shared/dev-guard.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Turbine Energy — Manager Home</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://gkvropheqktytghmiwgp.supabase.co" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 /* Manager Home — see docs/superpowers/specs/2026-09-30-manager-home-design.md.
@@ -35,6 +37,9 @@ button { font-family: inherit; cursor: pointer; }
 
 #app { display: none; grid-template-columns: 208px 1fr; min-height: calc(100vh - 56px); }
 #app.visible { display: grid; }
+/* The sections are in the main menu (shared/app-menu.js). */
+body.has-menu #rail { display: none; }
+body.has-menu #app.visible { grid-template-columns: minmax(0, 1fr); min-height: 100vh; }
 #rail { border-right: 1px solid var(--border); background: var(--surface); padding: 18px 12px; display: flex; flex-direction: column; gap: 2px; }
 .rail-btn { text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; color: var(--text2); }
 .rail-btn:hover { background: var(--surface2); color: var(--text); }
@@ -334,6 +339,8 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
     <button id="sign-out-btn">Sign out</button>
   </div>
 </div>
+<script src="shared/manager-config.js"></script>
+<script src="shared/app-menu.js"></script>
 
 <div id="app">
   <nav id="rail" aria-label="Sections">
@@ -569,7 +576,6 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 <script src="shared/rep-config.js"></script>
 <script src="shared/commission-config.js"></script>
 <script src="shared/final-costs.js"></script>
-<script src="shared/manager-config.js"></script>
 <script src="shared/grant-area-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -703,6 +709,8 @@ const loaded = new Set();    // sections loaded at least once this page load
 const viewed = new Set();    // sections audit-logged this page load
 
 function initialSection() {
+  const asked = location.hash.slice(1);
+  if (SECTIONS.includes(asked)) return asked;
   try { const s = localStorage.getItem('mh-section'); if (SECTIONS.includes(s)) return s; } catch { /* ignore */ }
   return 'pipeline';
 }
@@ -711,11 +719,23 @@ function showSection(name) {
   document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.section === name));
   document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
   try { localStorage.setItem('mh-section', name); } catch { /* ignore */ }
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);   // so Back returns here
+  AppMenu.setActive('home.html#' + name);
   if (!viewed.has(name)) { viewed.add(name); audit('view_section', name); }
   if (!loaded.has(name)) { loaded.add(name); LOADERS[name](); }
 }
 
 document.querySelectorAll('.rail-btn').forEach(b => b.addEventListener('click', () => showSection(b.dataset.section)));
+// Main menu links to a section of this page: switch without reloading.
+window.menuGo = key => {
+  const name = key.split('#')[1];
+  if (!booted || !SECTIONS.includes(name)) return false;
+  if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+  showSection(name);
+  window.scrollTo(0, 0);
+  return true;
+};
+window.addEventListener('popstate', () => { if (booted) showSection(initialSection()); });
 document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => LOADERS[b.dataset.refresh]()));
 
 /* ── Shared data fetches (cached per page load, cleared on refresh) ── */
@@ -906,45 +926,37 @@ async function loadPipelineData() {
       : commissionOption?.is_selected && commissionTo ? 'ready' : 'blocked';
     const checklist = checklistByLead[p.id] || null;
     // N/A tasks (migration 047) count as resolved, same as done — a job
-    // with no scaffold needed shouldn't sit in "Needs attention" forever.
+    // with no scaffold needed shouldn't sit in "To pick up" forever.
     const outstanding = installTasksFor(p.product).filter(t => !checklist?.[`${t.key}_done`] && !checklist?.[`${t.key}_na`]);
     const webEnquiries = enquiriesByLead[p.id] || [];
     return { ...p, contacts: cs, latest, stage, value, valueOption, valueOptions, fc, installDate, installEnd, completedAt, closedAt, earned, claim, commission, commissionTo, commissionState, checklist, outstanding, webEnquiries, wonAt: wonContact?.contacted_at || null };
   });
 }
 
-function attentionReason(l) {
+// A quote is priced but no "Quote sent" (or anything later) was ever logged.
+function quoteReadyNotSent(l) {
+  if (!l.value || CLOSED_STAGES.has(l.stage) || typeof CONTACT_OUTCOME[l.latest?.outcome]?.stage === 'string') return false;
+  return !l.contacts.some(c => CONTACT_OUTCOME[c.outcome]?.stage >= 2);
+}
+
+// Things that have happened and need someone, not missed chase dates: Greg
+// doesn't want those anywhere (2026-12-23).
+function pickUpReason(l) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  // Website enquiry with no contact logged after 24 hours — speed matters most here.
   if (l.stage === 'new' && l.lead_channel === 'website') {
-    const hours = Math.floor((Date.now() - new Date(l.created_at)) / 3600000);
-    return hours >= 24 ? { days: 50 + hours / 24, text: `Website enquiry ${hours < 48 ? hours + ' hours' : Math.floor(hours / 24) + ' days'} ago \u2014 no contact yet` } : null;
+    return { rank: 50 + daysSince(l.created_at), text: `Website enquiry ${fmtDate(l.created_at)}, not contacted yet` };
   }
   // An existing lead (or customer) enquired again through the website since the last logged
-  // contact — for a won customer that's a new sales opportunity, so it's flagged in every stage.
+  // contact: for a won customer that's a new sales opportunity, so it's shown in every stage.
   const lastRepeat = l.webEnquiries?.find(e => !e.is_new_lead);
   if (lastRepeat && (!l.latest || new Date(lastRepeat.received_at) > new Date(l.latest.contacted_at))) {
-    return { days: 40 + daysSince(lastRepeat.received_at), text: `Enquired again ${fmtDate(lastRepeat.received_at)} (${lastRepeat.form}) \u2014 not followed up yet` };
-  }
-  if (l.stage === 'new') {
-    const d = daysSince(l.created_at);
-    return d >= 2 ? { days: d, text: `No contact logged — added ${d} days ago` } : null;
-  }
-  if (l.stage === 'quoted') {
-    const d = daysSince(l.latest.contacted_at);
-    return d >= 7 ? { days: d, text: `Quote sent ${d} days ago, nothing logged since` } : null;
+    return { rank: 40, text: `Enquired again ${fmtDate(lastRepeat.received_at)} (${lastRepeat.form})` };
   }
   if (l.stage === 'scheduled' && l.installDate && l.outstanding.length) {
     const daysTo = Math.round((new Date(l.installDate) - today) / 86400000);
     if (daysTo >= 0 && daysTo <= 7) {
-      return { days: 100 - daysTo, text: `Install ${daysTo === 0 ? 'today' : daysTo === 1 ? 'tomorrow' : `in ${daysTo} days`} — still to book: ${l.outstanding.map(t => t.short).join(', ')}` };
+      return { rank: 1000 - daysTo, text: `Install ${daysTo === 0 ? 'today' : daysTo === 1 ? 'tomorrow' : `in ${daysTo} days`}, still to book: ${l.outstanding.map(t => t.short).join(', ')}` };
     }
-  }
-  if (l.stage === 'scheduled' && l.latest?.follow_up_date && new Date(l.latest.follow_up_date) < today) {
-    return { days: daysSince(l.latest.follow_up_date), text: `Install date ${fmtDate(l.latest.follow_up_date)} has passed — not marked completed` };
-  }
-  if ((l.stage === 'contacted' || l.stage === 'engaged' || l.stage === 'surveyed') && l.latest?.follow_up_date && new Date(l.latest.follow_up_date) < today) {
-    return { days: daysSince(l.latest.follow_up_date), text: `${CONTACT_OUTCOME[l.latest.outcome]?.label || l.latest.outcome} date ${fmtDate(l.latest.follow_up_date)} has passed — no update logged` };
   }
   return null;
 }
@@ -968,7 +980,8 @@ LOADERS.pipeline = async function () {
   const open = leads.filter(l => !CLOSED_STAGES.has(l.stage));
   const quoted = leads.filter(l => l.stage === 'quoted' || l.stage === 'surveyed');
   const wonThisMonth = leads.filter(l => l.wonAt && new Date(l.wonAt) >= monthStart);
-  const attention = leads.map(l => ({ l, r: attentionReason(l) })).filter(x => x.r).sort((a, b) => b.r.days - a.r.days);
+  const toSend = leads.filter(quoteReadyNotSent).sort((a, b) => b.value - a.value);
+  const pickUp = leads.map(l => ({ l, r: pickUpReason(l) })).filter(x => x.r).sort((a, b) => b.r.rank - a.r.rank);
   const sum = arr => arr.reduce((t, l) => t + (l.value || 0), 0);
 
   const tiles = `
@@ -976,7 +989,7 @@ LOADERS.pipeline = async function () {
       <div class="tile"><div class="tile-label">Open leads</div><div class="tile-value">${num(open.length)}</div><div class="tile-sub">${num(leads.length)} in the pipeline overall</div></div>
       <div class="tile"><div class="tile-label">Quotes awaiting a decision</div><div class="tile-value">${moneyCompact(sum(quoted))}</div><div class="tile-sub">${num(quoted.length)} quote${quoted.length === 1 ? '' : 's'} sent</div></div>
       <div class="tile"><div class="tile-label">Won this month</div><div class="tile-value">${moneyCompact(sum(wonThisMonth))}</div><div class="tile-sub">${num(wonThisMonth.length)} job${wonThisMonth.length === 1 ? '' : 's'} since ${monthStart.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div></div>
-      <div class="tile"><div class="tile-label">Needs attention</div><div class="tile-value">${num(attention.length)}</div><div class="tile-sub">Overdue or gone quiet</div></div>
+      <div class="tile"><div class="tile-label">Quotes ready, not sent</div><div class="tile-value">${num(toSend.length)}</div><div class="tile-sub">${moneyCompact(sum(toSend))} priced</div></div>
     </div>`;
 
   // Funnel — count per stage (bar length) with value as a direct label.
@@ -1021,29 +1034,31 @@ LOADERS.pipeline = async function () {
       <tbody>${ownerRows}</tbody></table>
     </div>`;
 
-  const ATTENTION_PREVIEW = 10;
-  const attentionRows = attention.map(({ l, r }, i) => `
-    <tr${i >= ATTENTION_PREVIEW ? ' class="attention-more" hidden' : ''}><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a>${l.customer_name && l.postcode ? `<div class="muted">${escapeHtml(l.postcode)}</div>` : ''}</td>
-    <td>${escapeHtml(sourceLabel(l))}</td><td>${stageTag(l.stage)}</td><td>${escapeHtml(r.text)}</td>
-    <td>${l.assigned_to_email ? escapeHtml(repName(l.assigned_to_email)) : '<span class="muted">Unassigned</span>'}</td>
-    <td class="num">${l.value != null ? money(l.value) : '<span class="muted">—</span>'}</td></tr>`).join('');
-  const attentionCard = `
+  const LIST_PREVIEW = 10;
+  const leadListCard = (title, hint, rows, why) => !rows.length ? '' : `
     <div class="card">
-      <div class="card-head"><h2>Needs attention</h2><span class="hint">No contact after 2 days · quote quiet for 7+ days · follow-up or install date passed</span></div>
-      <table><thead><tr><th>Lead</th><th>Source</th><th>Stage</th><th>Why</th><th>Owner</th><th class="num">Value</th></tr></thead>
-      <tbody>${attentionRows || '<tr><td colspan="6" class="empty">Nothing overdue — every open lead has been followed up on time.</td></tr>'}</tbody></table>
-      ${attention.length > ATTENTION_PREVIEW ? `<div style="padding:10px 12px;border-top:1px solid var(--border)"><button class="refresh-btn" id="attention-toggle">Show all ${attention.length}</button></div>` : ''}
+      <div class="card-head"><h2>${title}</h2><span class="hint">${hint}</span></div>
+      <table><thead><tr><th>Lead</th><th>Source</th><th>Stage</th>${why ? '<th>What</th>' : ''}<th>Owner</th><th class="num">Value</th></tr></thead>
+      <tbody>${rows.map((l, i) => `
+    <tr${i >= LIST_PREVIEW ? ' class="list-more" hidden' : ''}><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a>${l.customer_name && l.postcode ? `<div class="muted">${escapeHtml(l.postcode)}</div>` : ''}</td>
+    <td>${escapeHtml(sourceLabel(l))}</td><td>${stageTag(l.stage)}</td>${why ? `<td>${escapeHtml(why(l))}</td>` : ''}
+    <td>${l.assigned_to_email ? escapeHtml(repName(l.assigned_to_email)) : '<span class="muted">Unassigned</span>'}</td>
+    <td class="num">${l.value != null ? money(l.value) : '<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table>
+      ${rows.length > LIST_PREVIEW ? `<div style="padding:10px 12px;border-top:1px solid var(--border)"><button class="refresh-btn" data-list-more="${rows.length}">Show all ${rows.length}</button></div>` : ''}
     </div>`;
+  const whyByLead = new Map(pickUp.map(x => [x.l.id, x.r.text]));
+  const lists = leadListCard('Quotes ready, not sent', 'Priced, with no "Quote sent" logged', toSend)
+    + leadListCard('To pick up', 'Website enquiries · installs this week with something still to book', pickUp.map(x => x.l), l => whyByLead.get(l.id));
 
-  body.innerHTML = tiles + `<div class="grid-2">${funnel}${ownerCard}</div>` + attentionCard + installPrepCard(leads) + '<div id="won-card"></div>';
+  body.innerHTML = tiles + `<div class="grid-2">${funnel}${ownerCard}</div>` + lists + installPrepCard(leads) + '<div id="won-card"></div>';
   pipelineLeads = leads;
   renderWon();
   wireTooltips(body);
-  document.getElementById('attention-toggle')?.addEventListener('click', e => {
-    const expand = e.target.textContent.startsWith('Show all');
-    body.querySelectorAll('.attention-more').forEach(tr => { tr.hidden = !expand; });
-    e.target.textContent = expand ? 'Show fewer' : `Show all ${attention.length}`;
-  });
+  body.querySelectorAll('[data-list-more]').forEach(btn => btn.addEventListener('click', () => {
+    const expand = btn.textContent.startsWith('Show all');
+    btn.closest('.card').querySelectorAll('.list-more').forEach(tr => { tr.hidden = !expand; });
+    btn.textContent = expand ? 'Show fewer' : `Show all ${btn.dataset.listMore}`;
+  }));
 };
 
 /* ── Install prep tracker ──────────────────────────────────

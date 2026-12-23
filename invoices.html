@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="shared/dev-guard.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Turbine Energy: Invoices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://gkvropheqktytghmiwgp.supabase.co" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root {
@@ -35,7 +37,7 @@ h1 { font-size: 22px; letter-spacing: -0.01em; }
 .btn.primary { background: var(--accentDk); border-color: var(--accentDk); color: #fff; font-weight: 600; }
 .btn.small { padding: 5px 10px; font-size: 12.5px; }
 .btn:disabled { opacity: .45; cursor: default; }
-.drop { border: 2px dashed var(--border); border-radius: 12px; background: var(--surface); padding: 18px; text-align: center; color: var(--text2); margin-bottom: 14px; }
+.drop { display: block; border: 2px dashed var(--border); border-radius: 12px; background: var(--surface); padding: 18px; text-align: center; color: var(--text2); margin-bottom: 14px; }
 .drop.over { border-color: var(--accentDk); background: var(--accentDim); }
 .drop b { color: var(--text); }
 #up-status { font-size: 12.5px; margin-top: 8px; color: var(--text2); white-space: pre-line; }
@@ -113,6 +115,8 @@ h3 { font-size: 13.5px; margin: 16px 0 8px; }
   .btn { min-height: 42px; }
   .tabs input { min-width: 0; width: 100%; }
 }
+.sug { font-size: 12.5px; color: var(--accentDk, #17693e); font-weight: 600; margin-top: 2px; }
+.hint:empty { display: none; }
 </style>
 </head>
 <body>
@@ -126,6 +130,8 @@ h3 { font-size: 13.5px; margin: 16px 0 8px; }
     <button id="sign-out-btn">Sign out</button>
   </div>
 </div>
+<script src="shared/manager-config.js"></script>
+<script src="shared/app-menu.js"></script>
 
 <div id="wrap"></div>
 
@@ -144,7 +150,6 @@ h3 { font-size: 13.5px; margin: 16px 0 8px; }
 <datalist id="overhead-list"></datalist>
 
 <script src="shared/escape-html.js"></script>
-<script src="shared/manager-config.js"></script>
 <script src="shared/final-costs.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
@@ -173,7 +178,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 const FILE_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
 let currentUser = null;
-let bills = [], parts = [], jobs = [], quotesByJob = {}, linesByOption = {};
+let bills = [], parts = [], jobs = [], quotesByJob = {}, linesByOption = {}, suppliers = [];
 let tab = 'check', search = '', notice = null;
 let open = null;          // { bill, draft }
 const wrap = document.getElementById('wrap');
@@ -198,14 +203,15 @@ async function fetchAll(build) {
 
 /* ── Loading ── */
 async function load() {
-  const [b, p, jc, q, l] = await Promise.all([
+  const [b, p, jc, q, l, sup] = await Promise.all([
     fetchAll(() => db.from('supplier_invoices').select('*').order('created_at', { ascending: false })),
     fetchAll(() => db.from('supplier_invoice_parts').select('*').order('position')),
     fetchAll(() => db.from('job_costs').select('prospect_id, costs_final').order('prospect_id')),
-    fetchAll(() => db.from('job_cost_quotes').select('quote_option_id, prospect_id, label, fixed_at').order('fixed_at')),
-    fetchAll(() => db.from('job_cost_lines').select('id, prospect_id, quote_option_id, cost_key, description, supplier, amount, invoice_status, supplier_invoice_id').is('deleted_at', null).order('created_at')),
+    fetchAll(() => db.from('job_cost_quotes').select('*').order('fixed_at')),
+    fetchAll(() => db.from('job_cost_lines').select('*').is('deleted_at', null).order('created_at')),
+    db.from('suppliers').select('name, also'),   // migration 108; no list, no harm
   ]);
-  bills = b; parts = p;
+  bills = b; parts = p; suppliers = sup.data || [];
   quotesByJob = {};
   q.forEach(x => { (quotesByJob[x.prospect_id] ||= []).push(x); });
   linesByOption = {};
@@ -219,8 +225,8 @@ async function load() {
   }
   jobs = jc.filter(j => people[j.prospect_id]).map(j => ({ ...people[j.prospect_id], final: j.costs_final }))
     .sort((a, b) => (a.customer_name || '').localeCompare(b.customer_name || ''));
-  const suppliers = [...new Set(bills.map(x => (x.supplier || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  document.getElementById('supplier-list').innerHTML = suppliers.map(s => `<option value="${e(s)}">`).join('');
+  const names = [...new Set([...suppliers.map(x => x.name), ...bills.map(x => (x.supplier || '').trim())].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  document.getElementById('supplier-list').innerHTML = names.map(s => `<option value="${e(s)}">`).join('');
   const heads = [...new Set([...OVERHEADS, ...parts.filter(x => x.overhead).map(x => x.overhead)])];
   document.getElementById('overhead-list').innerHTML = heads.map(s => `<option value="${e(s)}">`).join('');
 }
@@ -266,7 +272,7 @@ function whereText(b) {
 }
 function billRow(b) {
   return `<div class="row click" data-open="${e(b.id)}" role="button" tabindex="0">
-    <div><div class="name">${e(b.supplier || b.file_name)}</div><div class="muted">${b.invoice_ref ? 'No. ' + e(b.invoice_ref) + ' · ' : ''}${e(b.status === 'filed' ? whereText(b) : b.supplier ? b.file_name : '')}</div></div>
+    <div><div class="name">${e(b.supplier || b.file_name)}</div><div class="muted">${b.invoice_ref ? 'No. ' + e(b.invoice_ref) + ' · ' : ''}${e(b.status === 'filed' ? whereText(b) : b.supplier ? b.file_name : '')}</div>${(t => t ? `<div class="sug">${e(t)}</div>` : '')(suggestText(b))}</div>
     <div class="c-from muted">${e(fromText(b))}${b.status === 'failed' && b.read_error ? `<br>${e(b.read_error)}` : ''}</div>
     <div class="c-date muted">${e(fmtDate(b.invoice_date || b.received_at || b.created_at))}</div>
     <div class="amt">${b.gross_amount != null ? money(b.gross_amount) : ''}</div>
@@ -432,16 +438,95 @@ function suggestedJobs(b) {
   return [...out].slice(0, 6);
 }
 
+/* ── Which cost it might be for (Greg 2026-12-23: suggest only, accounts
+   confirm every bill). A kit split by supplier (migration 108) has a choice
+   per supplier: "kit_price:<kit line id>". ── */
+const quoteById = id => Object.values(quotesByJob).flat().find(q => q.quote_option_id === id);
+const kitsOf = q => Array.isArray(q?.kit_lines) && q.kit_lines.length ? q.kit_lines : null;
+const costKey = cost => cost.split(':')[0];
+const kitOf = cost => cost.split(':')[1] || null;
+function costChoices(optId, chosen) {
+  const kits = kitsOf(quoteById(optId));
+  const list = COST_CHOICES.flatMap(([k, l]) => k !== 'kit_price' || !kits ? [[k, l]]
+    : kits.map(x => [`kit_price:${x.id}`, `${kitLineLabel(x)}${x.supplier ? `, ${x.supplier}` : ''}`]));
+  // Its kit line has since gone from the quote.
+  if (chosen && !list.some(([k]) => k === chosen)) list.unshift([chosen, COST_LABEL[costKey(chosen)] || chosen]);
+  return list;
+}
+// The same supplier, allowing for the other names it uses on its bills and a
+// longer or shorter version of the same name.
+function sameSupplier(billName, listName) {
+  const a = supplierNorm(billName), n = supplierNorm(listName);
+  if (!a || !n) return false;
+  const also = suppliers.find(x => supplierNorm(x.name) === n)?.also || [];
+  return [n, ...also.map(supplierNorm)].some(x => x && (x === a || (Math.min(x.length, a.length) >= 3 && (a.startsWith(x) || x.startsWith(a)))));
+}
+function suggestedCost(b, optId) {
+  const kits = kitsOf(quoteById(optId));
+  const text = `${b.supplier || ''} ${(b.lines || []).map(l => l.description).join(' ')}`.toLowerCase();
+  if (kits) {
+    const theirs = kits.filter(k => sameSupplier(b.supplier, k.supplier));
+    if (theirs.length === 1) return `kit_price:${theirs[0].id}`;
+    const said = theirs.filter(k => (k.covers || '').toLowerCase().split(/[^a-z]+/).some(w => w.length >= 4 && text.includes(w.replace(/s$/, ''))));
+    if (theirs.length) return said.length === 1 ? `kit_price:${said[0].id}` : '';
+  }
+  // What this supplier's bills were filed under before.
+  const count = {};
+  bills.filter(o => o.id !== b.id && o.status === 'filed' && supplierNorm(b.supplier) && supplierNorm(o.supplier) === supplierNorm(b.supplier))
+    .forEach(o => parts.filter(p => p.invoice_id === o.id && FC_KEYS.some(k => k.key === p.cost_key)).forEach(p => { count[p.cost_key] = (count[p.cost_key] || 0) + 1; }));
+  const usual = Object.keys(count).sort((x, y) => count[y] - count[x])[0]
+    || (/scaffold/.test(text) ? 'scaffold_price' : /\broof(ing|er|ers)\b/.test((b.supplier || '').toLowerCase()) ? 'roofer_cost' : /plumb/.test((b.supplier || '').toLowerCase()) ? 'plumbing_cost' : '');
+  if (usual === 'kit_price' && kits) return kits.length === 1 ? `kit_price:${kits[0].id}` : '';
+  return usual;
+}
+// One job stands out: the only one the bill names, else the only one with
+// this supplier's kit on it, else the only one whose kit price is the total.
+function likelyJob(b, sug) {
+  const live = sug.filter(id => !jobById(id)?.final);
+  if (live.length === 1) return live[0];
+  const theirs = id => optionsFor(id).flatMap(q => kitsOf(q) || []).filter(k => sameSupplier(b.supplier, k.supplier));
+  if (live.length) { const x = live.filter(id => theirs(id).length); return x.length === 1 ? x[0] : ''; }
+  const same = jobs.filter(j => !j.final && theirs(j.id).some(k => Number(k.amount) > 0 && Number(k.amount) === Number(b.gross_amount)));
+  return same.length === 1 ? same[0].id : '';
+}
+function costRow(p, b) {
+  const q = quoteById(optionOf(p));
+  if (p.kind !== 'job' || !q || !p.cost || !FC_KEYS.some(k => k.key === costKey(p.cost))) return null;
+  const lines = (linesByOption[q.quote_option_id] || []).filter(l => l.supplier_invoice_id !== b.id);
+  return fcOptionSummary(q, lines).rows.find(r => r.id === p.cost) || null;
+}
+// What was quoted, what is already in, and where this bill takes it.
+function costHint(p, b) {
+  const r = costRow(p, b);
+  if (!r) return '';
+  const billsIn = r2(r.lines.filter(l => l.invoice_status === 'in').reduce((t, l) => t + Number(l.amount), 0));
+  const makes = r2(billsIn + (Number(p.amount) || 0));
+  return `Quoted ${money(r.quoted || 0)}.${billsIn ? ` ${money(billsIn)} already in.` : ''} This makes ${money(makes)}${makes > (Number(r.quoted) || 0) + 0.005 ? ', over the quote' : ''}.`;
+}
+function suggestText(b) {
+  if (b.status !== 'to_check') return '';
+  const p = draftFrom(b).parts[0];
+  if (!p.job) return '';
+  const label = p.cost && costChoices(optionOf(p), p.cost).find(([k]) => k === p.cost)?.[1];
+  return `Suggested: ${jobName(p.job)}${label ? `, ${label}` : ''}`;
+}
+
 /* ── The bill pop-up ── */
+function filedCost(p, b) {
+  const kits = p.cost_key === 'kit_price' && kitsOf(quoteById(p.quote_option_id));
+  return !kits ? p.cost_key || '' : `kit_price:${p.kit_line || fcKitLineOf({ supplier: b.supplier }, kits)}`;
+}
 function draftFrom(b) {
   const ps = parts.filter(p => p.invoice_id === b.id).sort((x, y) => x.position - y.position);
-  const sug = suggestedJobs(b);
+  const sug = suggestedJobs(b), job = likelyJob(b, sug);
+  if (job && !sug.includes(job)) sug.unshift(job);
+  const only = optionsFor(job).length === 1 ? optionsFor(job)[0].quote_option_id : '';
   return {
     supplier: b.supplier || '', ref: b.invoice_ref || '', date: b.invoice_date || '',
     gross: b.gross_amount != null ? String(b.gross_amount) : '',
-    parts: ps.length ? ps.map(p => ({ kind: p.kind, job: p.prospect_id || '', option: p.quote_option_id || '', cost: p.cost_key || '',
+    parts: ps.length ? ps.map(p => ({ kind: p.kind, job: p.prospect_id || '', option: p.quote_option_id || '', cost: filedCost(p, b),
       replace: 'new', amount: String(p.amount), description: p.description || '', overhead: p.overhead || '' }))
-      : [{ kind: 'job', job: sug.length === 1 ? sug[0] : '', option: '', cost: '', replace: '', amount: b.gross_amount != null ? String(b.gross_amount) : '', description: '', overhead: '' }],
+      : [{ kind: 'job', job, option: '', cost: only ? suggestedCost(b, only) : '', replace: '', amount: b.gross_amount != null ? String(b.gross_amount) : '', description: '', overhead: '' }],
     suggested: sug,
     tried: false,
   };
@@ -476,7 +561,7 @@ function optionOf(p) { const o = optionsFor(p.job); return p.option || (o.length
 function replaceChoices(p) {
   const opt = optionOf(p);
   if (p.kind !== 'job' || !opt || !p.cost) return [];
-  return (linesByOption[opt] || []).filter(l => l.cost_key === p.cost && l.invoice_status === 'not_in' && !l.supplier_invoice_id);
+  return (linesByOption[opt] || []).filter(l => l.cost_key === costKey(p.cost) && (!kitOf(p.cost) || fcKitLineOf(l, kitsOf(quoteById(opt)) || [{ id: kitOf(p.cost) }]) === kitOf(p.cost)) && l.invoice_status === 'not_in' && !l.supplier_invoice_id);
 }
 function partTotal(d) { return r2(d.parts.reduce((t, p) => t + (Number(p.amount) || 0), 0)); }
 
@@ -506,9 +591,10 @@ function partHtml(p, i, d) {
       <option value="">Choose…</option>${opts.map(q => `<option value="${e(q.quote_option_id)}" ${p.option === q.quote_option_id ? 'selected' : ''}>${e(q.label || 'Quote')}</option>`).join('')}</select></div>` : ''}
     <div class="grid2">
       <div class="f${bad('cost')}"><label for="pp-c-${i}">Cost</label><select id="pp-c-${i}" data-i="${i}" data-f="cost">
-        <option value="">Choose…</option>${COST_CHOICES.map(([k, l]) => `<option value="${k}" ${p.cost === k ? 'selected' : ''}>${e(l)}</option>`).join('')}</select></div>
+        <option value="">Choose…</option>${costChoices(optionOf(p), p.cost).map(([k, l]) => `<option value="${e(k)}" ${p.cost === k ? 'selected' : ''}>${e(l)}</option>`).join('')}</select></div>
       <div class="f${bad('amount')}"><label for="pp-a-${i}">Amount inc VAT</label><input id="pp-a-${i}" data-i="${i}" data-f="amount" type="number" step="0.01" inputmode="decimal" value="${e(p.amount)}"></div>
     </div>
+    <div class="hint" id="pp-h-${i}">${e(costHint(p, open.bill))}</div>
     ${reps.length ? `<div class="f"><label for="pp-r-${i}">This cost already has a line waiting for its invoice</label><select id="pp-r-${i}" data-i="${i}" data-f="replace">
       ${reps.map(l => `<option value="${e(l.id)}" ${p.replace === l.id ? 'selected' : ''}>Replace: ${e(l.description || l.supplier || COST_LABEL[l.cost_key])} ${money(l.amount)}, not in yet</option>`).join('')}
       <option value="new" ${p.replace === 'new' ? 'selected' : ''}>Keep it and add this as another line</option></select></div>` : ''}
@@ -604,7 +690,7 @@ async function fileBill() {
   if (dupes.length && !confirm(`This may be a copy of ${dupes[0].bill.supplier || 'a bill'} ${dupes[0].bill.invoice_ref || ''} (${dupes[0].why}). File it anyway?`)) return;
   const payload = d.parts.map(p => p.kind === 'overhead'
     ? { kind: 'overhead', overhead: p.overhead.trim(), amount: r2(p.amount), description: p.description.trim() }
-    : { kind: 'job', prospect_id: p.job, quote_option_id: optionOf(p), cost_key: p.cost,
+    : { kind: 'job', prospect_id: p.job, quote_option_id: optionOf(p), cost_key: costKey(p.cost), ...(kitOf(p.cost) ? { kit_line: kitOf(p.cost) } : {}),
         amount: r2(p.amount), description: p.description.trim(),
         replace_line_id: p.replace === 'new' ? null : (p.replace || replaceChoices(p)[0]?.id || null) });
   const btn = document.querySelector('[data-act="file"]');
@@ -676,11 +762,11 @@ pbody.addEventListener('input', ev => {
   if (!open) return;
   const d = open.draft;
   const h = ev.target.dataset.h;
-  if (h) { d[h] = ev.target.value; if (h === 'gross' && d.parts.length === 1) { d.parts[0].amount = ev.target.value; const a = document.getElementById('pp-a-0'); if (a) a.value = ev.target.value; } updateLeft(); return; }
+  if (h) { d[h] = ev.target.value; if (h === 'gross' && d.parts.length === 1) { d.parts[0].amount = ev.target.value; const a = document.getElementById('pp-a-0'); if (a) a.value = ev.target.value; const x = document.getElementById('pp-h-0'); if (x) x.textContent = costHint(d.parts[0], open.bill); } updateLeft(); return; }
   const i = ev.target.dataset.i, f = ev.target.dataset.f;
   if (i === undefined || !f) return;
   d.parts[i][f] = ev.target.value;
-  if (f === 'amount') updateLeft();
+  if (f === 'amount') { updateLeft(); const h = document.getElementById('pp-h-' + i); if (h) h.textContent = costHint(d.parts[i], open.bill); }
 });
 pbody.addEventListener('change', ev => {
   if (!open) return;
@@ -688,8 +774,10 @@ pbody.addEventListener('change', ev => {
   if (i === undefined || !['job', 'option', 'cost'].includes(f)) return;
   const p = open.draft.parts[i];
   p[f] = ev.target.value;
-  if (f === 'job') { const opts = optionsFor(p.job); p.option = opts.length === 1 ? opts[0].quote_option_id : ''; p.replace = ''; }
-  if (f === 'option' || f === 'cost') p.replace = '';
+  if (f === 'job') { const opts = optionsFor(p.job); p.option = opts.length === 1 ? opts[0].quote_option_id : ''; }
+  // Another quote has its own kit lines: suggest its cost again.
+  if (f !== 'cost' && (!p.cost || costKey(p.cost) === 'kit_price')) p.cost = optionOf(p) ? suggestedCost(open.bill, optionOf(p)) : '';
+  p.replace = '';
   renderPanel();
 });
 pbody.addEventListener('click', ev => {

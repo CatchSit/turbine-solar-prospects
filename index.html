@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="shared/dev-guard.js"></script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Turbine Energy — Solar Prospects</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="preconnect" href="https://gkvropheqktytghmiwgp.supabase.co" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
@@ -77,6 +79,10 @@
       background: rgba(31,33,23,0.32); z-index: 1000;
     }
     #sidebar-overlay.open { display: block; }
+    /* Keeps Leaflet's own layers below the phone search button. */
+    #map { isolation: isolate; }
+    /* With the main menu showing there is no top bar to clear. */
+    body.has-menu #menu-btn { top: 12px; left: calc(var(--am-w) + 12px); }
     @media (max-width: 768px) {
       #menu-btn { display: block; }
       #sidebar {
@@ -86,6 +92,8 @@
         box-shadow: 6px 0 24px rgba(0,0,0,.12);
       }
       #sidebar.open { left: 0; }
+      body.has-menu #sidebar { top: 0; height: calc(100% - var(--am-bar, 0px)); }
+      body.has-menu #sidebar.open { left: var(--am-w); }
       #map { width: 100%; }
     }
 
@@ -462,11 +470,12 @@
     <a class="nav-dashboard-link" href="prices.html">Prices</a>
     <a class="nav-dashboard-link" href="monitoring.html">Monitoring</a>
     <a class="nav-dashboard-link" href="commission.html">My commission</a>
-    <button class="nav-add-lead-btn" id="add-lead-btn">+ Add lead</button>
     <a class="nav-dashboard-link" id="nav-home-link" href="home.html" style="display:none">Home</a>
     <button class="nav-signout-btn" id="sign-out-btn">Sign out</button>
   </div>
 </nav>
+<script src="shared/manager-config.js"></script>
+<script src="shared/app-menu.js"></script>
 
 <!-- ── Login screen ──────────────────────────────────────── -->
 <div id="login-screen">
@@ -514,6 +523,7 @@
       <span class="count-secondary"> of <span id="total">–</span></span>
     </div>
     <div class="count-label">buildings in view</div>
+    <button class="nav-add-lead-btn" id="add-lead-btn" type="button" style="width:100%;margin-top:12px;padding:9px 13px">+ Add lead</button>
   </div>
 
   <!-- Two-phase load (2026-10-06): your own leads appear instantly;
@@ -737,7 +747,6 @@
 <script src="shared/solar-status-config.js"></script>
 <script src="shared/epc-rating-config.js"></script>
 <script src="shared/escape-html.js"></script>
-<script src="shared/manager-config.js"></script>
 <script src="shared/building-types.js"></script>
 <script src="shared/sic-codes.js"></script>
 <script src="shared/sic-sector-config.js"></script>

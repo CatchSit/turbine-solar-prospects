@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
+import { canMoveToQuoteSent, quotePdfs, quoteSentAt, sentQuotePdf, type Attachment } from '../_shared/quote-sent.ts'
 
 // Outlook emails -> CRM leads (2026-10-20, migration 052).
 // See docs/superpowers/specs/2026-10-20-outlook-email-sync-design.md.
@@ -12,7 +13,9 @@ import Anthropic from 'npm:@anthropic-ai/sdk@0.132.1'
 // the new part of the body IN MEMORY ONLY, and asks Claude for a short
 // summary plus a suggested stage change. The body is never written
 // anywhere (Greg's decision). Suggestions are applied by a person on the
-// lead page, never here.
+// lead page, never here, with one exception (2026-12-23): an email that
+// carried a quote's own saved PDF moves the lead to "Quote sent"
+// (_shared/quote-sent.ts). Attachments are compared in memory, never stored.
 //
 // Keep this file ASCII-only (HANDOVER: deploying from Windows turns
 // non-ASCII characters in string literals into U+FFFD).
@@ -28,11 +31,20 @@ const SYNC_SECRET      = Deno.env.get('MAIL_SYNC_SECRET')
 const MS_TENANT_ID     = Deno.env.get('MS_TENANT_ID')
 const MS_CLIENT_ID     = Deno.env.get('MS_CLIENT_ID')
 const MS_CLIENT_SECRET = Deno.env.get('MS_CLIENT_SECRET')
+// turbineenergyuk.com is a separate Microsoft 365 account with its own app
+// (docs/it-setup-tim-com-mailbox.md). Without these only .com mailboxes fail.
+const COM_APP: MsApp = {
+  tenant: Deno.env.get('MS_COM_TENANT_ID'), id: Deno.env.get('MS_COM_CLIENT_ID'), secret: Deno.env.get('MS_COM_CLIENT_SECRET'),
+}
+const MAIN_APP: MsApp = { tenant: MS_TENANT_ID, id: MS_CLIENT_ID, secret: MS_CLIENT_SECRET }
+type MsApp = { tenant?: string; id?: string; secret?: string }
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY')
 
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
-const OWN_DOMAIN = '@turbineenergyuk.co.uk'
+// Both are ours: Tim's customer email is in a separate .com mailbox (2026-12-23).
+const OWN_DOMAINS = ['@turbineenergyuk.co.uk', '@turbineenergyuk.com']
+const isOurs = (email: string) => OWN_DOMAINS.some(d => email.endsWith(d))
 const BACKFILL_DAYS = 0                  // no backdating: a mailbox starts from the moment it is first synced (Greg, 2026-10-28)
 const AI_WITHIN_DAYS = 14                // older (backfilled) emails are listed without Claude: no summary, no suggestion, no cost
 const PAGE_SIZE = 50
@@ -90,12 +102,12 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 // -- Microsoft Graph -------------------------------------------------
-async function graphToken(): Promise<string> {
-  const r = await fetch(`https://login.microsoftonline.com/${MS_TENANT_ID}/oauth2/v2.0/token`, {
+async function graphToken(app: MsApp): Promise<string> {
+  const r = await fetch(`https://login.microsoftonline.com/${app.tenant}/oauth2/v2.0/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      client_id: MS_CLIENT_ID!, client_secret: MS_CLIENT_SECRET!,
+      client_id: app.id!, client_secret: app.secret!,
       scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials',
     }),
   })
@@ -123,7 +135,7 @@ type GraphAddress = { emailAddress?: { address?: string; name?: string } }
 type GraphMessage = {
   id: string; internetMessageId?: string; conversationId?: string; subject?: string
   from?: GraphAddress; toRecipients?: GraphAddress[]; ccRecipients?: GraphAddress[]
-  receivedDateTime: string; webLink?: string
+  receivedDateTime: string; webLink?: string; hasAttachments?: boolean
 }
 const addr = (a?: GraphAddress) => (a?.emailAddress?.address || '').trim().toLowerCase()
 
@@ -240,7 +252,7 @@ async function loadLeadsByEmail(): Promise<Map<string, Lead[]>> {
   }
   for (const l of leads) {
     const email = l.contact_email.trim().toLowerCase()
-    if (!email.includes('@') || email.endsWith(OWN_DOMAIN)) continue
+    if (!email.includes('@') || isOurs(email)) continue
     const list = map.get(email) || []
     list.push({ id: l.id, customer_name: l.customer_name, latest_outcome: null, last_contact_at: null })
     map.set(email, list)
@@ -251,9 +263,41 @@ async function loadLeadsByEmail(): Promise<Map<string, Lead[]>> {
 async function fillLatestContact(lead: Lead) {
   if (lead.last_contact_at !== null || lead.latest_outcome !== null) return
   const { data } = await db.from('prospect_contacts').select('outcome, contacted_at')
-    .eq('prospect_id', lead.id).order('contacted_at', { ascending: false }).limit(1)
+    .eq('prospect_id', lead.id).is('deleted_at', null).order('contacted_at', { ascending: false }).limit(1)
   lead.latest_outcome = data?.[0]?.outcome ?? null
   lead.last_contact_at = data?.[0]?.contacted_at ?? ''
+}
+
+// -- "Quote sent" by itself -------------------------------------------
+async function markQuoteSent(token: string, mailbox: string, m: GraphMessage, lead: Lead, emailId: string, suggested: string | null) {
+  const [contacts, docs] = await Promise.all([
+    db.from('prospect_contacts').select('outcome, contacted_at').eq('prospect_id', lead.id).is('deleted_at', null),
+    db.from('lead_documents').select('file_name, category, file_size_bytes, storage_path')
+      .eq('prospect_id', lead.id).not('quote_option_id', 'is', null).is('deleted_at', null),
+  ])
+  if (contacts.error || docs.error) throw new Error((contacts.error || docs.error)!.message)
+  if (!canMoveToQuoteSent(contacts.data) || !quotePdfs(docs.data).length) return
+  const base = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages/${encodeURIComponent(m.id)}/attachments`
+  const list = await graphGet(token, `${base}?$select=id,name,contentType,size,isInline`)
+  const doc = await sentQuotePdf((list.value || []) as Attachment[], docs.data,
+    async id => {
+      const r = await fetch(`${base}/${encodeURIComponent(id)}/$value`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30000) })
+      if (!r.ok) throw new Error(`Graph attachment ${r.status}`)
+      return r.arrayBuffer()
+    },
+    async path => (await (await db.storage.from('proposals').download(path)).data?.arrayBuffer()) ?? null)
+  if (!doc) return
+  const at = quoteSentAt(m.receivedDateTime, contacts.data)
+  // employee 'CRM' with no email is what undo_auto_quote_sent looks for.
+  const { error } = await db.from('prospect_contacts').insert({
+    prospect_id: lead.id, employee: 'CRM', employee_email: null, outcome: 'Quote Sent', contacted_at: at,
+    notes: `Moved by the CRM: ${addr(m.from)} emailed the customer ${doc.file_name}.`,
+  })
+  if (error) throw new Error(error.message)
+  lead.latest_outcome = 'Quote Sent'
+  lead.last_contact_at = at
+  // Claude's suggestion for the same thing is now done.
+  if (suggested === 'Quote Sent') await db.from('lead_emails').update({ suggestion_status: 'applied' }).eq('id', emailId)
 }
 
 // -- One mailbox -----------------------------------------------------
@@ -263,7 +307,7 @@ type MailboxResult = { mailbox: string; scanned: number; matched: number; added:
 async function syncMailbox(token: string, mailbox: string, syncedThrough: string | null,
                            leadsByEmail: Map<string, Lead[]>, budget: Budget): Promise<MailboxResult & { through: string | null }> {
   const since = syncedThrough || new Date(Date.now() - BACKFILL_DAYS * 86400000).toISOString()
-  const select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,webLink'
+  const select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,webLink,hasAttachments'
   let url: string | null = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages` +
     `?$filter=${encodeURIComponent(`receivedDateTime ge ${since} and isDraft eq false`)}` +
     `&$orderby=receivedDateTime asc&$top=${PAGE_SIZE}&$select=${select}`
@@ -307,7 +351,7 @@ async function syncMailbox(token: string, mailbox: string, syncedThrough: string
               sentAt: m.receivedDateTime, body, allowSuggestion,
             })
           }
-          const { error } = await db.from('lead_emails').insert({
+          const { data: saved, error } = await db.from('lead_emails').insert({
             prospect_id: lead.id,
             internet_message_id: m.internetMessageId,
             conversation_id: m.conversationId || null,
@@ -325,10 +369,15 @@ async function syncMailbox(token: string, mailbox: string, syncedThrough: string
             ai_follow_up_date: reading.followUp,
             ai_reason: reading.reason,
             suggestion_status: reading.outcome ? 'open' : 'none',
-          })
+          }).select('id').maybeSingle()
           // 23505 = the other mailbox's run added it a moment ago: fine.
           if (error && error.code !== '23505') throw new Error(`Saving an email failed: ${error.message}`)
           if (!error) result.added++
+          // Only as an email is first seen, so an Undo is never redone.
+          if (saved && m.hasAttachments && isOurs(from) && ageDays <= AI_WITHIN_DAYS) {
+            try { await markQuoteSent(token, mailbox, m, lead, saved.id, reading.outcome) }
+            catch (e) { console.error('mail-sync: quote sent check failed', (e as Error).message) }   // the suggestion still stands
+          }
         }
         body = null   // dropped: the body is never stored
         result.matched++
@@ -352,7 +401,13 @@ Deno.serve(async (req) => {
   if (error) return json({ error: `Loading mailboxes failed: ${error.message}` }, 500)
 
   let token: string
-  try { token = await graphToken() } catch (e) { return json({ error: (e as Error).message }, 502) }
+  try { token = await graphToken(MAIN_APP) } catch (e) { return json({ error: (e as Error).message }, 502) }
+  let comToken: string | null = null
+  const tokenFor = async (mailbox: string) => {
+    if (!mailbox.endsWith('@turbineenergyuk.com')) return token
+    if (!COM_APP.tenant || !COM_APP.id || !COM_APP.secret) throw new Error('Not set up yet: MS_COM_TENANT_ID / MS_COM_CLIENT_ID / MS_COM_CLIENT_SECRET')
+    return comToken ??= await graphToken(COM_APP)
+  }
   const leadsByEmail = await loadLeadsByEmail()
   const budget: Budget = { aiCalls: 0 }
   const results: MailboxResult[] = []
@@ -370,7 +425,7 @@ Deno.serve(async (req) => {
     let through: string | null = mb.synced_through
     let lastError: string | null = null
     try {
-      const r = await syncMailbox(token, mb.mailbox, mb.synced_through, leadsByEmail, budget)
+      const r = await syncMailbox(await tokenFor(mb.mailbox), mb.mailbox, mb.synced_through, leadsByEmail, budget)
       through = r.through
       results.push(r)
     } catch (e) {

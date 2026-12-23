@@ -78,6 +78,7 @@ Please send the secret through a password manager, or split it across two channe
 ## Later changes
 
 - **A new sales rep:** add their mailbox to the group (`Add-DistributionGroupMember "CRM Mail Sync" -Member <email>`) and tell Greg, so it can be switched on in the CRM.
+- **Tim's .com mailbox** is in a separate Microsoft 365 account: see `it-setup-tim-com-mailbox.md`.
 - **Someone leaves:** remove them from the group.
 - **The secret expires after 24 months.** Create a new one before then and send it to Greg the same way.
 - **To cut off access completely:** delete the app registration, or run `Remove-ManagementRoleAssignment` on the assignment from Step 3.

@@ -19,6 +19,11 @@ const PRODUCT = {
   "ac":    { label: "Air con", icon: "❄️", color: "#1c7ed6" },
 };
 const PRODUCT_ORDER = ["solar", "ashp", "ac"];
+
+// What a quote is for (quote_options.quote_type, migration 108): the same three,
+// plus yearly maintenance, which is only ever a quote and never what a lead is.
+const QUOTE_TYPE = { ...PRODUCT, "maint": { label: "Maintenance", icon: "🔧", color: "#6b5894" } };
+const QUOTE_TYPE_ORDER = [...PRODUCT_ORDER, "maint"];
 const JOB_TYPES = [
   { product: "solar", lead_type: "domestic" },
   { product: "solar", lead_type: "commercial" },

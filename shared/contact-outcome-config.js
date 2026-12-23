@@ -21,36 +21,36 @@ const LEAD_STAGES = ["Contacting", "Qualifying", "Quote", "Survey", "Won", "Inst
 
 const CONTACT_OUTCOME = {
   // 1 Contacting
-  "No Answer":         { stage: 0, color: "#b9b9a9", soft: "#f0f0e6", label: "No answer", requiresDate: false, nextDays: 1, next: "Try again at a different time of day" },
-  "Left Message":      { stage: 0, color: "#a19c84", soft: "#ebe9df", label: "Left message", requiresDate: true, dateDays: 2, dateLabel: "Call again on", next: "Call again if they haven't replied" },
+  "No Answer":         { stage: 0, color: "#b9b9a9", soft: "#f0f0e6", label: "No answer", requiresDate: false, next: "Try again at a different time of day" },
+  "Left Message":      { stage: 0, color: "#a19c84", soft: "#ebe9df", label: "Left message", requiresDate: false, next: "Call again if they haven't replied" },
   "Follow Up":         { stage: 0, color: "#c08438", soft: "#f3e3cb", label: "Call back requested", requiresDate: true, dateDays: 1, dateLabel: "Call back on", next: "Call them back when they asked" },
   // 2 Qualifying
-  "Info Sent":         { stage: 1, color: "#d29a3c", soft: "#f6e8cc", label: "Interested, info sent", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Chase them, then book a meeting or send a quote" },
+  "Info Sent":         { stage: 1, color: "#d29a3c", soft: "#f6e8cc", label: "Interested, info sent", requiresDate: false, next: "Chase them, then book a meeting or send a quote" },
   "Meeting Booked":    { stage: 1, color: "#3b7dd8", soft: "#dce7f7", label: "Meeting booked", requiresDate: true, dateLabel: "Meeting date", next: "Attend the meeting, then log what happened" },
   // Greg 2026-12-04: a meeting called off (by them or us, or a no-show)
   // without closing the lead. Logged from "Cancel meeting" on the calendar
   // or the lead's activity; takes the meeting off the calendar and stops
   // its reminders.
-  "Meeting Cancelled": { stage: 1, color: "#7a8597", soft: "#e6e9ee", label: "Meeting cancelled", requiresDate: false, nextDays: 1, next: "Call them to rebook the meeting, or log why they're not going ahead" },
+  "Meeting Cancelled": { stage: 1, color: "#7a8597", soft: "#e6e9ee", label: "Meeting cancelled", requiresDate: false, next: "Call them to rebook the meeting, or log why they're not going ahead" },
   // 3 Quote
-  "Quote Sent":        { stage: 2, color: "#8a6d3b", soft: "#ede2cf", label: "Quote sent", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Chase the quote, and book a survey if they want to go ahead" },
-  "Negotiating":       { stage: 2, color: "#a5834a", soft: "#efe5d2", label: "Negotiating", requiresDate: true, dateDays: 3, dateLabel: "Chase on", next: "Send the revised quote, then chase" },
+  "Quote Sent":        { stage: 2, color: "#8a6d3b", soft: "#ede2cf", label: "Quote sent", requiresDate: false, next: "Chase the quote, and book a survey if they want to go ahead" },
+  "Negotiating":       { stage: 2, color: "#a5834a", soft: "#efe5d2", label: "Negotiating", requiresDate: false, next: "Send the revised quote, then chase" },
   // 4 Survey
   "Survey Booked":     { stage: 3, color: "#2a9d9d", soft: "#d9f0ef", label: "Survey booked", requiresDate: true, dateLabel: "Survey date", next: "Carry out the site survey" },
   // Greg 2026-12-07: a survey called off without closing the lead. Logged
   // from "Cancel survey" on the calendar or the lead's activity; takes the
   // survey off the calendar.
-  "Survey Cancelled":  { stage: 3, color: "#7a8597", soft: "#e6e9ee", label: "Survey cancelled", requiresDate: false, nextDays: 1, next: "Call them to rebook the survey, or log why they're not going ahead" },
-  "Survey Completed":  { stage: 3, color: "#1f8282", soft: "#d3eaea", label: "Survey completed", requiresDate: false, nextDays: 2, next: "Update the quote if the survey changed anything, then get the customer's go-ahead" },
+  "Survey Cancelled":  { stage: 3, color: "#7a8597", soft: "#e6e9ee", label: "Survey cancelled", requiresDate: false, next: "Call them to rebook the survey, or log why they're not going ahead" },
+  "Survey Completed":  { stage: 3, color: "#1f8282", soft: "#d3eaea", label: "Survey completed", requiresDate: false, next: "Update the quote if the survey changed anything, then get the customer's go-ahead" },
   // 5 Won
-  "Converted":         { stage: 4, color: "#2ba45e", soft: "#e6f4ec", label: "Quote accepted", requiresDate: false, nextDays: 0, next: "Send the order contract to sign and invoice the £200 deposit" },
-  "Contract Signed":   { stage: 4, color: "#23914f", soft: "#dcefe3", label: "Contract signed, deposit paid", requiresDate: false, nextDays: 5, next: "Apply to the DNO for grid connection approval" },
+  "Converted":         { stage: 4, color: "#2ba45e", soft: "#e6f4ec", label: "Quote accepted", requiresDate: false, next: "Send the order contract to sign and invoice the £200 deposit" },
+  "Contract Signed":   { stage: 4, color: "#23914f", soft: "#dcefe3", label: "Contract signed, deposit paid", requiresDate: false, next: "Apply to the DNO for grid connection approval" },
   // 6 Install — DNO approval comes back before the install can be booked
   // (added at the user's request 2026-10-12).
-  "DNO Submitted":     { stage: 5, color: "#5b8fc9", soft: "#e0eaf6", label: "DNO application submitted", requiresDate: true, dateDays: 14, dateLabel: "Chase the DNO on", next: "Wait for the DNO decision. Chase them if there's no answer by the date" },
-  "DNO Approved":      { stage: 5, color: "#3f7fc0", soft: "#dbe6f3", label: "DNO approved", requiresDate: false, nextDays: 3, next: "Book the install date and send the job to the installs team" },
+  "DNO Submitted":     { stage: 5, color: "#5b8fc9", soft: "#e0eaf6", label: "DNO application submitted", requiresDate: false, next: "Wait for the DNO decision. Chase them if there's no answer" },
+  "DNO Approved":      { stage: 5, color: "#3f7fc0", soft: "#dbe6f3", label: "DNO approved", requiresDate: false, next: "Book the install date and send the job to the installs team" },
   "Scheduled for Install": { stage: 5, color: "#2f6fb3", soft: "#dbe6f2", label: "Scheduled for install", requiresDate: true, dateLabel: "Install date", next: "Finish the install checklist: scaffold, electrician, roofer, kit" },
-  "Completed":         { stage: 5, color: "#1f8a52", soft: "#dcf0e4", label: "Installed", requiresDate: false, nextDays: 3, next: "Send the handover pack, MCS certificate and the balance invoice (payable within 7 days)" },
+  "Completed":         { stage: 5, color: "#1f8a52", soft: "#dcf0e4", label: "Installed", requiresDate: false, next: "Send the handover pack, MCS certificate and the balance invoice (payable within 7 days)" },
   // 7 Complete
   "Job Closed":        { stage: 6, color: "#16703f", soft: "#d6ebde", label: "Paid, job closed", requiresDate: false, next: "Ask for a Google review and a referral. Nothing else to do." },
   // Closed: not proceeding
@@ -110,29 +110,20 @@ const NO_REPLY_OUTCOMES = new Set(["No Answer", "Left Message"]);
 //                 contacted yet, or the furthest stage reached for a
 //                 closed lead
 //   exit        — null, or 'lost' | 'bad' | 'later'
-//   next, dueDate ('YYYY-MM-DD' or null), overdue, dueToday
+//   next        — what to do next
 function leadProgress(contacts, createdAt) {
-  const today = localDateStr(new Date());
   const reached = contacts.reduce((max, c) => {
     const s = CONTACT_OUTCOME[c.outcome]?.stage;
     return typeof s === 'number' && s > max ? s : max;
   }, -1);
-  const result = (o) => ({
-    ...o,
-    overdue: !!o.dueDate && o.dueDate < today,
-    dueToday: o.dueDate === today,
-  });
 
   if (!contacts.length) {
-    return result({ stageIndex: -1, exit: null, latest: null, next: 'Make the first call', dueDate: createdAt ? localDateStr(new Date(createdAt)) : null });
+    return { stageIndex: -1, exit: null, latest: null, next: 'Make the first call' };
   }
   const latest = contacts[0];
   const cfg = CONTACT_OUTCOME[latest.outcome] || { stage: 0, next: 'Log the next contact' };
   const exit = typeof cfg.stage === 'number' ? null : cfg.stage;
   let next = cfg.next;
-  let dueDate = null;
-  if (cfg.requiresDate) dueDate = latest.follow_up_date || null;
-  else if (cfg.nextDays != null && !exit) dueDate = addDaysStr(latest.contacted_at, cfg.nextDays);
 
   if (NO_REPLY_OUTCOMES.has(latest.outcome)) {
     let attempts = 0;
@@ -141,13 +132,18 @@ function leadProgress(contacts, createdAt) {
       next = `No reply after ${attempts} attempts. Log "Unreachable" to close it, or try once more`;
     }
   }
-  return result({
-    stageIndex: exit ? reached : cfg.stage,
-    exit, latest, next, dueDate,
-  });
+  return { stageIndex: exit ? reached : cfg.stage, exit, latest, next };
+}
+
+// The only dates shown on a lead (Greg 2026-12-23): ones somebody booked or the
+// customer asked for. No "overdue", and no chase dates the CRM made up.
+const BOOKED_LABELS = { 'Meeting Booked': 'Meeting', 'Survey Booked': 'Survey', 'Scheduled for Install': 'Install', 'Follow Up': 'Call back', 'Recontact Later': 'Recontact' };
+function bookedDate(contact) {
+  const label = BOOKED_LABELS[contact?.outcome];
+  return label && contact.follow_up_date ? { label, date: contact.follow_up_date } : null;
 }
 
 // For Node.js testing/module consumption
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CONTACT_OUTCOME, CONTACT_OUTCOME_ORDER, CONTACT_OUTCOME_SECTIONS, LEAD_STAGES, OUTCOME_EXIT_GROUPS, leadProgress, localDateStr, addDaysStr };
+  module.exports = { CONTACT_OUTCOME, CONTACT_OUTCOME_ORDER, CONTACT_OUTCOME_SECTIONS, LEAD_STAGES, OUTCOME_EXIT_GROUPS, leadProgress, bookedDate, localDateStr, addDaysStr };
 }

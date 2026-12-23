@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="shared/dev-guard.js"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Turbine Energy — Prices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://gkvropheqktytghmiwgp.supabase.co" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root {
@@ -124,6 +126,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
     <button id="sign-out-btn">Sign out</button>
   </div>
 </div>
+<script src="shared/manager-config.js"></script>
+<script src="shared/app-menu.js"></script>
 
 <div id="wrap">
   <div class="card">
@@ -247,7 +251,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 </div>
 
 <script src="shared/escape-html.js"></script>
-<script src="shared/manager-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
