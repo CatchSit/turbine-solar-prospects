@@ -177,6 +177,7 @@ tbody tr:hover { background: var(--surface2); }
 .lh-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lh-name { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .lh-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.lh-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lh-actions { margin-left: auto; display: flex; gap: 8px; }
 .btn-ghost { background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 500; }
 .btn-ghost:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
@@ -188,10 +189,7 @@ tbody tr:hover { background: var(--surface2); }
 .stage.current { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); background: var(--accentDim); border-radius: 8px 8px 0 0; }
 .stage.closed { color: var(--alert); border-bottom-color: var(--alert); background: var(--alertSoft); border-radius: 8px 8px 0 0; }
 .stage.parked { color: var(--warn); border-bottom-color: var(--warn); background: var(--warnSoft); border-radius: 8px 8px 0 0; }
-.nextstep { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 11px 0 12px; }
-.ns-text { font-size: 14px; font-weight: 600; }
 .ns-due { font-size: 12.5px; color: var(--text2); }
-.ns-status { margin-left: auto; }
 .sec { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .sec-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .sec-h h3 { font-size: 15px; font-weight: 700; }
@@ -835,9 +833,6 @@ tbody tr:hover { background: var(--surface2); }
   .lh-name { flex: 1 1 100%; font-size: 19px; order: 1; }
   .lh-actions { order: 3; width: 100%; }
   .lh-actions button { flex: 1; min-height: 44px; font-size: 14px; }
-  .nextstep { gap: 6px 10px; }
-  .ns-text { flex: 1 1 100%; order: -1; }
-  .ns-status { margin-left: 0; }
   .sec-h { padding: 12px 14px; flex-wrap: wrap; }
   .sec-b { padding: 12px 14px; }
   .sec-act { min-height: 36px; }
@@ -901,7 +896,6 @@ tbody tr:hover { background: var(--surface2); }
 .ld-mini { display: none; position: absolute; left: -24px; right: -24px; top: 0; height: 47px; padding: 0 24px; align-items: center; gap: 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .ld-mini.on { display: flex; }
 .ld-mini b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ld-mini-next { flex: 1; min-width: 0; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ld-mini .btn-primary { padding: 6px 12px; flex: none; }
 .lead-head { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: var(--g); }
 .lh-actions a.btn-ghost, .lh-actions .btn-ghost { color: var(--text); text-decoration: none; }
@@ -921,11 +915,6 @@ tbody tr:hover { background: var(--surface2); }
 .stage.current { border-top-color: var(--accentDk); color: var(--text); }
 .stage.closed { border-top-color: var(--alert); color: var(--alert); }
 .stage.parked { border-top-color: var(--warn); color: #8a5a10; }
-.nextstep { margin-top: var(--g); background: #e0f1e7; border-radius: 9px; padding: 8px 14px; gap: 6px 12px; }
-.ld-gaps { margin-top: 10px; font-size: 13px; color: var(--text2); }
-.ld-gaps[hidden] { display: none; }
-.ld-gaps button { background: none; border: 0; padding: 0; font: inherit; color: var(--text2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #a9b5ad; cursor: pointer; }
-.ld-gaps button:hover { color: var(--text); }
 .lead-missing { display: block; font-size: 12px; color: var(--text2); font-weight: 400; }
 #missing-btn[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #fff; }
 #wrap.cal-mode #missing-btn { display: none; }
@@ -1005,14 +994,12 @@ tbody tr:hover { background: var(--surface2); }
 @media (max-width: 760px) {
   #detail-view { --g: 12px; }
   .ld-mini { left: -12px; right: -12px; padding: 0 12px; }
-  .ld-mini-next { display: none; }
   .ld-mini .btn-primary { margin-left: auto; min-height: 36px; }
   .ld-mini b { flex: 1; }
   .ld-tabw { margin: var(--g) -12px; padding: 9px 12px; }
   .ld-tabs small { display: none; }
   .lh-actions { flex-wrap: wrap; }
-  .lh-pills { order: 2; }
-  .nextstep .ns-status { margin-left: 0; }
+  .lh-pills, .lh-status { order: 2; }
   .ns-due:empty { display: none; }
   .lh-actions a.btn-ghost { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
   .lh-actions #log-contact-btn { flex: 1 1 100%; order: -1; }
@@ -1034,18 +1021,32 @@ tbody tr:hover { background: var(--surface2); }
 .q-ty.solar { background: #fdf1d3; color: #7a5200; } .q-ty.ashp { background: #e2ecf8; color: #1d4e89; }
 .q-ty.ac { background: #dff3f2; color: #136464; } .q-ty.maint { background: #ece7f4; color: #5a4583; }
 .q-tag { font-size: 12.5px; font-weight: 600; color: #17693e; white-space: nowrap; }
-.q-tag.un { color: #8a5a10; }
-.q-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--g); margin-bottom: var(--g); }
-.q-card { display: flex; flex-direction: column; text-align: left; padding: 14px 16px; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; font: inherit; color: var(--text); cursor: pointer; min-width: 0; }
+.q-tag.un { color: #8a5a10; margin-left: auto; }
+.q-tag.sel { background: #17693e; color: #fff; border-radius: 6px; padding: 2px 9px; }
+.q-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--g); align-items: start; margin-bottom: var(--g); }
+.q-row.lone { align-items: center; }
+.q-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--g); }
+.q-card { position: relative; display: flex; flex-direction: column; text-align: left; padding: 14px 16px; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; font: inherit; color: var(--text); cursor: pointer; min-width: 0; }
 .q-card:hover { border-color: #9db3a5; }
-.q-card.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.q-card.sel { background: #e6f5ec; border-color: #1f8a52; }
+/* The open quote's card and the details below are one shape, like a folder and
+   its tab: dark outline, or green when it is the selected quote. */
+.q-row, .q-open { --qo: #111827; --qoBg: var(--surface); }
+.q-row:has(.on.sel), .q-open.sel { --qo: #1f8a52; --qoBg: #e6f5ec; }
+.q-card.on { border: 2px solid var(--qo); padding: 13px 15px; }
+.q-card.on.join { border-bottom-color: transparent; border-radius: 12px 12px 0 0; }
+.q-card.on.join::after { content: ""; position: absolute; left: -2px; right: -2px; top: 100%; height: calc(var(--g) + 4px); background: var(--qoBg); border: solid var(--qo); border-width: 0 2px; }
 .q-card > span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .q-card > b { flex: 1; font-size: 15px; line-height: 20px; font-weight: 600; margin: 8px 0 10px; overflow-wrap: anywhere; }
 .q-card strong { font-size: 18px; font-weight: 700; color: var(--qPrice); font-variant-numeric: tabular-nums; }
 .q-card .m { font-size: 13px; font-weight: 600; color: #17693e; } .q-card .m.neg { color: var(--alert); } .q-card .m.none { color: var(--text2); font-weight: 400; }
-.q-one { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: var(--g); }
+.q-one { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .q-one b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.q-open { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.q-open { background: var(--surface); border: 2px solid var(--qo); border-radius: 12px; }
+.q-open.first { border-top-left-radius: 0; }
+.q-top { background: var(--qoBg); border-radius: 10px 10px 0 0; }
+.q-open.first .q-top { border-top-left-radius: 0; }
+.q-open.sel .q-fig.mar:not(.neg) { background: #cbe8d6; }
 .q-eq { display: flex; gap: 10px; align-items: center; padding: var(--g); }
 .q-eq > i { font-style: normal; font-size: 18px; font-weight: 600; color: var(--text2); }
 .q-fig { flex: 1 1 0; min-width: 0; max-width: 200px; border-radius: 10px; padding: 8px 13px 9px; align-self: stretch; }
@@ -1056,12 +1057,16 @@ tbody tr:hover { background: var(--surface2); }
 .q-fig.mar { background: var(--qMargSoft); color: var(--qMarg); } .q-fig.mar.neg { background: var(--alertSoft); color: #8d3325; }
 .q-price { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 700; }
 .q-price input { width: 100%; min-width: 0; height: 30px; font: inherit; font-weight: 700; color: inherit; border: 1px solid #a9c0de; border-radius: 8px; padding: 0 8px; background: #fff; }
-.q-acts { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.q-acts { display: grid; grid-template-columns: 82px 82px; gap: 8px; }
+.q-acts > button { padding: 8px 6px; }
+.q-acts .wide { grid-column: 1 / -1; }
+.lone .q-acts { display: flex; }
+.lone .q-acts > button { padding: 8px 14px; }
 .q-acts .btn-ghost { color: var(--text); }
-.q-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 0 var(--g) var(--g); }
+.q-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: var(--g) var(--g) 0; }
 .q-none .q-add { justify-content: center; padding: 12px 0 0; }
 .q-add[hidden] { display: none; }
-.q-ren { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: var(--g); padding: 0 var(--g) var(--g); }
+.q-ren { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: var(--g); padding: var(--g) var(--g) 0; }
 .q-body { border-top: 1px solid var(--border); padding: var(--g); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--g); }
 .q-box { background: #f0f8f3; border-radius: 11px; padding: var(--g); min-width: 0; }
 .q-box h4 { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
@@ -1093,11 +1098,13 @@ tbody tr:hover { background: var(--surface2); }
 .q-last .clog-top { font-size: 12.5px; }
 #deleted-options-section { margin-top: var(--g); }
 .fc-kitname { display: block; font-size: 12px; color: var(--text2); }
-@media (max-width: 1320px) { .q-eq { flex-wrap: wrap; } .q-acts { margin-left: 0; flex-basis: 100%; justify-content: flex-start; } }
-@media (max-width: 1100px) { .q-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .q-body, .q-row { grid-template-columns: minmax(0, 1fr); } .q-acts, .lone .q-acts { display: flex; flex-wrap: wrap; order: -1; } .lone .q-acts { order: 0; } .q-open.last, .q-open.last .q-top { border-top-right-radius: 0; } .q-acts > button { padding: 8px 14px; } }
 @media (max-width: 760px) {
   .q-cards { display: flex; overflow-x: auto; margin-right: -12px; padding: 1px 12px 3px 1px; }
   .q-card { flex: 0 0 250px; }
+  .q-card.on.join { border-color: var(--qo); border-radius: 12px; } .q-card.on.join::after { display: none; }
+  .q-open.first, .q-open.first .q-top { border-top-left-radius: 12px; }
+  .q-acts { order: 0; }
   .q-eq { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
   .q-eq > i { display: none; }
   .q-fig { max-width: none; flex: none; display: flex; justify-content: space-between; align-items: center; }
@@ -1206,7 +1213,7 @@ tbody tr:hover { background: var(--surface2); }
          details at the top, a slim bar with the name once you scroll, then one
          card tab per part of the job. Nothing is shown twice. -->
     <div class="ld-mini-w"><div class="ld-mini" id="ld-mini">
-      <b id="ld-mini-name"></b><span class="ld-mini-next" id="ld-mini-next"></span>
+      <b id="ld-mini-name"></b><span class="ld-sp"></span>
       <button class="btn-primary" type="button" id="log-contact-btn-2">Log contact</button>
     </div></div>
     <div class="ld-crumb">
@@ -1219,9 +1226,9 @@ tbody tr:hover { background: var(--surface2); }
       <div class="lh-row">
         <h2 class="lh-name" id="lead-name">—</h2>
         <span id="lead-pills" class="lh-pills"></span>
+        <span class="lh-status"><span id="lead-status-sub"></span><span class="ns-due" id="ns-due"></span><button class="ns-email" type="button" id="ns-email" style="display:none"></button></span>
         <div class="lh-actions">
           <a class="btn-ghost" id="ld-call">Call</a>
-          <a class="btn-ghost" id="ld-mail">Email</a>
           <button class="btn-ghost" type="button" id="create-proposal-btn" title="Opens the Proposal Generator on this PC with this customer filled in">Create proposal</button>
           <button class="btn-primary" type="button" id="log-contact-btn">Log contact</button>
         </div>
@@ -1255,13 +1262,6 @@ tbody tr:hover { background: var(--surface2); }
               </div>
             </div>
       <div class="stagebar" id="lead-stagebar"></div>
-      <div class="nextstep">
-        <span class="ns-text" id="ns-text">—</span>
-        <span class="ns-due" id="ns-due"></span>
-        <button class="ns-email" type="button" id="ns-email" style="display:none"></button>
-        <span class="ns-status" id="lead-status-sub"></span>
-      </div>
-      <div class="ld-gaps" id="ld-gaps" hidden></div>
       <div class="readonly-banner" id="readonly-banner" style="display:none"></div>
     </div>
     <div class="ld-tabw"><div class="ld-tabs" id="lead-tabs" role="tablist" aria-label="Parts of this lead"></div></div>
@@ -3063,7 +3063,7 @@ function populateLeadFields(lead) {
     lead.contact_email ? `<a href="${escapeHtml(mail)}">${escapeHtml(lead.contact_email)}</a>` : '',
     `<span>${lead.assigned_to_email ? 'Assigned to ' + escapeHtml(repName(lead.assigned_to_email)) : 'Not assigned'}</span>`,
   ].join('');
-  [['ld-call', lead.contact_phone, tel], ['ld-mail', lead.contact_email, mail]].forEach(([id, has, href]) => {
+  [['ld-call', lead.contact_phone, tel]].forEach(([id, has, href]) => {
     const a = document.getElementById(id);
     a.style.display = has ? '' : 'none';
     a.href = href;
@@ -3075,7 +3075,6 @@ function populateLeadFields(lead) {
     + about('Asked about', escapeHtml(leadJobLabel(lead) || 'Not set'))
     // The job's reference on commission claims and invoices: the start of the lead's own id.
     + about('Job ref', escapeHtml(commissionJobRef(lead.id)));
-  renderGaps();
   const allText = [lead.customer_name, lead.address, lead.postcode, lead.contact_phone, lead.contact_email].map(v => (v || '').trim()).filter(Boolean).join('\n');
   const copyAll = document.getElementById('details-copy-btn');
   copyAll.dataset.copy = allText;
@@ -3244,11 +3243,10 @@ function stepLead(delta) {
   if (target) openLeadDetail(target);
 }
 
-/* ── Stage bar + Next step (leadProgress(), shared/contact-outcome-config.js) ── */
+/* ── Stage bar and status (leadProgress(), shared/contact-outcome-config.js) ── */
 function renderProgress() {
   const bar = document.getElementById('lead-stagebar');
   const p = currentProgress;
-  renderGaps();
   bar.innerHTML = LEAD_STAGES.map((label, i) => {
     let cls = '';
     if (p) {
@@ -3264,18 +3262,12 @@ function renderProgress() {
     bar.scrollLeft = here.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft - (bar.clientWidth - here.offsetWidth) / 2;
   }
 
-  const textEl = document.getElementById('ns-text');
   const dueEl = document.getElementById('ns-due');
-  const mini = document.getElementById('ld-mini-next');
-  if (!p) { textEl.textContent = 'Loading…'; dueEl.textContent = ''; mini.textContent = ''; return; }
+  if (!p) { dueEl.textContent = ''; return; }
   // Priced but never logged as sent: the same rule as "Quotes ready, not sent" on Home.
-  const unsent = !p.exit && p.stageIndex < 2 && currentQuoteOptions.some(o => Number(o.quote_price) > 0);
-  textEl.textContent = unsent ? 'Send the quote' : p.next;
-  textEl.title = unsent ? 'A quote is priced here, but no "Quote sent" has been logged' : '';
-  document.getElementById('lead-status-sub').innerHTML = unsent && !currentLead?.latest_outcome
+  const unsent = !p.exit && p.stageIndex < 2 && !currentLead?.latest_outcome && currentQuoteOptions.some(o => Number(o.quote_price) > 0);
+  document.getElementById('lead-status-sub').innerHTML = unsent
     ? '<span class="tag"><span class="tag-dot" style="background:#8a6d3b"></span>Quote ready, not sent</span>' : statusBadgeHtml(currentLead?.latest_outcome);
-  if (!p.exit) textEl.textContent = 'Next: ' + textEl.textContent;
-  mini.textContent = textEl.textContent;
   const booked = bookedDate(p.latest);
   dueEl.textContent = booked ? `${booked.label} ${formatShortDate(booked.date)}` : '';
 }
@@ -4580,10 +4572,11 @@ const gbpShort = n => (n < 0 ? '−' : '') + '£' + Math.abs(Number(n) || 0).toL
 const quoteTypeTag = t => `<span class="q-ty ${t}">${QUOTE_TYPE[t].label}</span>`;
 
 function quoteCardsHtml() {
-  return currentQuoteOptions.map(o => {
+  const lastRow = Math.floor((currentQuoteOptions.length - 1) / 4);
+  return currentQuoteOptions.map((o, i) => {
     const d = quoteDrafts[o.id], { price, margin, marginPct } = quoteOptionTotals(quoteDraftValues(d));
-    return `<button type="button" class="q-card${o.id === openQuoteId ? ' on' : ''}" data-q-open="${escapeHtml(o.id)}" aria-pressed="${o.id === openQuoteId}">
-      <span>${quoteTypeTag(d.type)}${quoteChanged(d) ? '<span class="q-tag un">Not saved</span>' : o.is_selected ? '<span class="q-tag">✓ Selected</span>' : ''}</span>
+    return `<button type="button" class="q-card${o.is_selected ? ' sel' : ''}${o.id === openQuoteId ? ' on' : ''}${Math.floor(i / 4) === lastRow ? ' join' : ''}" data-q-open="${escapeHtml(o.id)}" aria-pressed="${o.id === openQuoteId}">
+      <span>${quoteTypeTag(d.type)}${quoteChanged(d) ? '<span class="q-tag un">Not saved</span>' : ''}${o.is_selected ? '<span class="q-tag sel">✓ Selected</span>' : ''}</span>
       <b>${escapeHtml(d.label || 'Untitled quote')}</b>
       <span><strong>${price ? gbpShort(price) : '–'}</strong><span class="m ${!price ? 'none' : margin < 0 ? 'neg' : ''}">${price ? `${marginPct.toFixed(1)}% margin` : 'No price yet'}</span></span></button>`;
   }).join('');
@@ -4618,19 +4611,23 @@ function quoteFilesText(id) {
 function openQuoteHtml(o) {
   const d = quoteDrafts[o.id], ro = mayEditQuotes() ? '' : 'disabled', one = currentQuoteOptions.length === 1;
   const labour = QUOTE_COST_FIELDS.filter(f => !['kit_price', 'fuel_cost', 'commission_cost'].includes(f.key) && (d.costs[f.key] || QUOTE_LABOUR[d.type].includes(f.key)));
-  return `${one ? `<div class="q-one">${quoteTypeTag(d.type)}${o.is_selected ? '<span class="q-tag">✓ Selected</span>' : ''}<b id="q-one-name">${escapeHtml(d.label || 'Untitled quote')}</b></div>` : `<div class="q-cards" id="q-cards" style="--n:${Math.min(4, currentQuoteOptions.length)}">${quoteCardsHtml()}</div>`}
-  <section class="q-open" aria-label="${escapeHtml(d.label || 'Quote')}">
+  const at = currentQuoteOptions.indexOf(o), joins = !one && Math.floor(at / 4) === Math.floor((currentQuoteOptions.length - 1) / 4);
+  // They act on the quote that is open.
+  const acts = ro ? '' : `<div class="q-acts" role="group" aria-label="${escapeHtml(d.label || 'Quote')}"><button type="button" class="wide ${o.is_selected ? 'btn-ghost' : 'btn-primary'}" data-q-act="select">${o.is_selected ? 'Unselect' : 'Select'}</button>
+    <button type="button" class="btn-ghost" data-q-act="rename" aria-expanded="${quoteRenaming}">Rename</button><button type="button" class="btn-ghost" data-q-act="copy">Copy</button>
+    ${isAdmin(currentUser) ? '<button type="button" class="btn-ghost" data-q-act="delete">Delete</button>' : ''}<button type="button" class="btn-ghost${isAdmin(currentUser) ? '' : ' wide'}" data-q-act="add" aria-expanded="${quoteAdding}">+ Add</button></div>`;
+  return `<div class="q-row${one ? ' lone' : ''}">${one ? `<div class="q-one">${quoteTypeTag(d.type)}${o.is_selected ? '<span class="q-tag sel">✓ Selected</span>' : ''}<b id="q-one-name">${escapeHtml(d.label || 'Untitled quote')}</b></div>` : `<div class="q-cards" id="q-cards" style="--n:${Math.min(4, currentQuoteOptions.length)}">${quoteCardsHtml()}</div>`}${acts}</div>
+  <section class="q-open${o.is_selected ? ' sel' : ''}${joins && at % 4 === 0 ? ' first' : ''}${joins && at % 4 === 3 || (joins && at === currentQuoteOptions.length - 1 && at < 4) ? ' last' : ''}" aria-label="${escapeHtml(d.label || 'Quote')}">
+    <div class="q-top">
+    ${ro ? '' : quoteAddHtml()}
+    ${quoteRenaming && !ro ? `<div class="q-ren"><div class="q-f"><label for="q-label">Quote name</label><input id="q-label" maxlength="200" value="${escapeHtml(d.label)}" placeholder="e.g. 16 panels + battery"/></div>
+      <div class="q-f"><label for="q-type">Type</label><select id="q-type">${QUOTE_TYPE_ORDER.map(t => `<option value="${t}"${t === d.type ? ' selected' : ''}>${QUOTE_TYPE[t].label}</option>`).join('')}</select></div></div>` : ''}
     <div class="q-eq">
       <div class="q-fig pay"><label for="q-price">Customer pays</label><span class="q-price">£<input id="q-price" type="number" min="0" step="any" value="${d.price ?? ''}" ${ro}/></span></div><i aria-hidden="true">−</i>
       <div class="q-fig out"><span>Our costs</span><strong id="q-cost"></strong></div><i aria-hidden="true">=</i>
       <div class="q-fig mar" id="q-mar"><span>Our margin</span><strong><span id="q-margin"></span><small id="q-pct"></small></strong></div>
-      ${ro ? '' : `<div class="q-acts"><button type="button" class="${o.is_selected ? 'btn-ghost' : 'btn-primary'}" data-q-act="select">${o.is_selected ? 'Unselect' : 'Select'}</button>
-        <button type="button" class="btn-ghost" data-q-act="rename" aria-expanded="${quoteRenaming}">Rename</button><button type="button" class="btn-ghost" data-q-act="copy">Copy</button>
-        ${isAdmin(currentUser) ? '<button type="button" class="btn-ghost" data-q-act="delete">Delete</button>' : ''}<button type="button" class="btn-ghost" data-q-act="add" aria-expanded="${quoteAdding}">+ Add quote</button></div>`}
     </div>
-    ${ro ? '' : quoteAddHtml()}
-    ${quoteRenaming && !ro ? `<div class="q-ren"><div class="q-f"><label for="q-label">Quote name</label><input id="q-label" maxlength="200" value="${escapeHtml(d.label)}" placeholder="e.g. 16 panels + battery"/></div>
-      <div class="q-f"><label for="q-type">Type</label><select id="q-type">${QUOTE_TYPE_ORDER.map(t => `<option value="${t}"${t === d.type ? ' selected' : ''}>${QUOTE_TYPE[t].label}</option>`).join('')}</select></div></div>` : ''}
+    </div>
     <div class="q-body">
       <div class="q-box"><h4>Kit</h4>${d.kits.length ? '<div class="q-kr h"><span>Supplier</span><span>What it covers</span><span>Price (£)</span><span></span></div>' : ''}
         ${d.kits.map((k, i) => kitRowHtml(k, i, ro)).join('')}
@@ -4849,7 +4846,6 @@ function syncLeadSelectedQuotePrice() {
   if (!listRow) return;
   const selected = currentQuoteOptions.filter(o => o.is_selected && o.quote_price != null);
   [listRow, currentLead].forEach(l => { l.quote_chosen = currentQuoteOptions.some(o => o.is_selected); l.commission_nobody = quoteCommissionNobody(); });
-  renderGaps();
   listRow.quote_types = quoteTypesOf(currentQuoteOptions, listRow);
   renderLeadType();
   listRow.selected_quote_price = selected.length ? selected.reduce((t, o) => t + Number(o.quote_price), 0) : null;
@@ -6779,18 +6775,6 @@ function renderLeadType() {
   const types = currentQuoteOptions.length ? quoteTypesOf(currentQuoteOptions, l) : leadTypes(l);
   el.innerHTML = cfg ? pillHtml(cfg.color, `${types.map(t => QUOTE_TYPE[t].label).join(' + ')} - ${cfg.label}`) : '';
 }
-function renderGaps() {
-  const el = document.getElementById('ld-gaps'), gaps = currentLead && canEditLead(currentLead) ? leadGaps(currentLead) : [];
-  el.hidden = !gaps.length;
-  el.innerHTML = gaps.length ? 'Missing: ' + gaps.map(([words, to]) => `<button type="button" data-gap="${to}">${words}</button>`).join(', ') : '';
-}
-document.getElementById('ld-gaps').addEventListener('click', e => {
-  const to = e.target.dataset.gap;
-  if (!to) return;
-  if (to === 'quotes') { setLeadTab('quotes'); return; }
-  document.getElementById('details-edit-btn').click();
-  document.getElementById(to).focus();
-});
 function renderOverviewQuotes() {
   document.getElementById('ov-quotes').hidden = !currentQuoteOptions.length;
   document.getElementById('ov-quotes-b').innerHTML = currentQuoteOptions.map(o => `<button type="button" class="ov-q" data-ov-quote="${escapeHtml(o.id)}"><span>${quoteTypeTag(quoteType(o))} ${escapeHtml(o.label || 'Untitled quote')}${o.is_selected ? '<small>✓ Selected</small>' : ''}</span><strong>${o.quote_price != null ? '£' + Number(o.quote_price).toLocaleString('en-GB') : 'No price'}</strong></button>`).join('');

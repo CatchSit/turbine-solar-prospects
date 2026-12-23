@@ -1,5 +1,9 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-23: lead page tweaks (LIVE 23 Dec, no migration).** `crm.html`.
+> - **Top card:** the "Next:" bar, "Missing:" line and Email button are gone. Status sits beside the job type (`.lh-status`), with any booked date (`#ns-due`) and "customer email to send" (`#ns-email`).
+> - **Quotes:** the buttons are at the end of the quotes row (`.q-acts`). The open quote joins its details like a folder tab (`.q-card.on.join`, `.q-open`): dark outline, or green when it is the selected quote. Only cards in the bottom row can join; an upper-row card, or any card on a phone, shares the outline colour only.
+
 > **2026-12-23: Tim's .com mailbox (PARKED by Greg, migration 109 NOT RUN).** `tim@turbineenergyuk.com` is a separate mailbox in a separate Microsoft 365 account (its own tenant), and was never read. It needs its own app: `docs/it-setup-tim-com-mailbox.md`, then secrets `MS_COM_TENANT_ID`, `MS_COM_CLIENT_ID`, `MS_COM_CLIENT_SECRET`, then run 109. `mail-sync` picks the app by mailbox domain and treats both domains as ours (`OWN_DOMAINS`). Tim's sign-in and manager access stay on .co.uk. Vicky's mailbox isn't synced either.
 
 > **2026-12-23: new look, stage 3, quotes and costs (LIVE 23 Dec, migration 108 RUN, `mail-sync` DEPLOYED).** `crm.html`, `invoices.html`, `shared/final-costs.js`, `shared/lead-type-config.js`, `_shared/quote-sent.ts`.
@@ -15,8 +19,7 @@
 > - **Layout:** customer details, stage and next step in one card at the top; a slim bar (`#ld-mini`) once that scrolls away; then six card tabs (`LEAD_TABS`, `setLeadTab(key)`), one panel each. They replace the section bar and the zones. The tab is in the address (`crm.html?lead=<id>#documents`); otherwise `defaultLeadTab()` picks by stage. Panels keep a minimum height so changing tab never moves the page.
 > - **Overview:** newest three updates then "Show all", quotes, "About this lead" (origin, cost, job ref, delete), complaints.
 > - **Documents:** every file on the lead, quotes' files included (`allDocRows`; `leadDocRows` is still lead-level only, for paperwork and handover checks). Files can be dropped anywhere on the lead, wait in a "Where do these files go?" box with a guessed folder (`guessFolder`), and can move between folders and quotes (`category` + `quote_option_id`). No category shows as "Not sorted yet". The Add documents pop-up is gone.
-> - **Missing details:** `leadGaps(lead)` feeds the "Missing:" line and the filter on Leads: phone, email, postcode, chosen quote (from Won), and for managers a commission with nobody on it. Never on closed or installed leads.
-> - **Next step** reads "Send the quote" when a quote is priced but nothing at Quote stage or later is logged.
+> - **Missing details:** `leadGaps(lead)` feeds the filter on Leads (the "Missing:" line on the lead page was removed, see the tweaks above): phone, email, postcode, chosen quote (from Won), and for managers a commission with nobody on it. Never on closed or installed leads.
 > - Real saves not yet confirmed.
 
 > **2026-12-23: new look, stage 1 (LIVE 23 Dec, migration 107 RUN).** Five stages agreed with Greg: 1 menu and speed, 2 lead page, 3 quotes and costs, 4 installers, 5 3D map. Nothing goes to `main` until Greg says so.
@@ -27,7 +30,6 @@
 > - **No chase dates:** Left Message, Info Sent, Quote Sent, Negotiating and DNO Submitted no longer ask for a date. `bookedDate()` is the only date shown (meeting, survey, install, call back, recontact). Pipeline shows "Quotes ready, not sent" (priced, nothing at Quote stage or later logged) and "To pick up" instead of "Needs attention".
 > - **Calendar look:** `CAL_KINDS` in crm.html sets one colour per kind (calls and meetings, site visits, surveys, installs), each switchable. "4 weeks" (same window as before) or "Week" with hours; phones always get the day list. A click opens `#cal-pop` with the full card, checklist and cancel. Still read-only: no dragging.
 > - **Speed:** the leads list loads in parallel through a join instead of sending every lead id, and keeps the last list in sessionStorage (this tab only, cleared on sign out).
-> - **To go live:** run 107 first, then merge `dev`.
 
 > **2026-12-23: survey confirmation email (migration 106 RUN, `survey-confirm` DEPLOYED).** "Send confirmation email" on the newest Survey booked entry, for managers and the assigned rep. Opens the same preview pop-up as "Ask for a review" (`openEmailPreview`, `RV_KINDS` in crm.html), then Send emails it from info@ via Brevo.
 > - Once per booking (`email_log` type `survey_confirm`); a rebooking can send again. Never automatic.
