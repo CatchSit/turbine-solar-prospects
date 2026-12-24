@@ -1,5 +1,12 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-24: stage 4B, installers' logins and app: CRM SIDE LIVE** (migration 112 run, `installer-login` deployed, pages published). The iPhone app isn't with any firm yet: a trial on Greg's phone comes first. `crm.html`, `112_installer_app.sql`, `functions/installer-login`.
+> - **Logins:** one per firm, set, reset and switched on or off by a manager in Settings, Installers. Tied to the firm by account id (`installer_logins`). Any change signs out every phone using it.
+> - **What an installer can reach:** no tables, only the `installer_*` functions in 112. Own dated bookings up to 14 days after the last day, never on a closed or deleted lead: customer name, address, days, notes for installers, survey photos (`survey_roof`, `survey_electrical`, `survey_other`) and the firm's own photos. Any new field for the app is a decision for Greg.
+> - **Closed outcomes** are listed in 112 as well as in `shared/contact-outcome-config.js`. A new outcome that closes a lead must be added to both.
+> - **On the lead:** "Finished" on the Install tab (`install_bookings.finished_at`); installers' photos in the Install photo folders with the firm and time taken.
+> - **The app** is its own project, `Projects/install-hub-crm` (branch `crm` of install-hub, iPhone only). See its CLAUDE.md.
+
 > **2026-12-24: stage 4A, installers and bookings: LIVE 24 Dec, migrations 110, 093 and 111 RUN.** `crm.html`, `home.html`, `shared/install-config.js`, `shared/contact-outcome-config.js`.
 > - **Installers:** firms are kept in Settings (`installers`, managers only). The Install tab books one firm per trade with its own dates (`install_bookings`), saved all or nothing by `install_plan_save`. No dates means "not confirmed".
 > - **The checklist follows the booking:** triggers in 111 copy the firm and Done onto `install_checklists`, so Home and the calendar keep reading the checklist, and an old page can't undo a booking.

@@ -218,6 +218,8 @@ tbody tr:hover { background: var(--surface2); }
 .ph-check { display: none; position: absolute; top: 5px; left: 5px; background: var(--surface); border-radius: 6px; padding: 3px; line-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .ph-check input { width: 18px; height: 18px; margin: 0; }
 .ph-area.selecting .ph-check { display: block; }
+.ph-by { margin-top: 5px; font-size: 11.5px; color: var(--text2); overflow-wrap: anywhere; }
+.doc-seen { margin: 0 0 12px; font-size: 12.5px; color: var(--text2); }
 .ph-tile.sel .ph-img, .ph-tile.sel .doc-thumb-icon { outline: 3px solid var(--accent); outline-offset: -1px; }
 @media (hover: none) and (pointer: coarse) { .ph-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px 8px 10px; } }
 /* Final costs (095, Greg 2026-12-04) */
@@ -668,6 +670,10 @@ tbody tr:hover { background: var(--surface2); }
 .pm-row.retired { opacity: .55; }
 .pm-name { font-weight: 500; }
 .pm-facts { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.in-login { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: var(--text2); }
+#in-section #in-pass { width: 230px; max-width: 100%; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; }
+.in-login label { margin: 0; }
+.in-login .in-warn { flex-basis: 100%; }
 .pm-facts .pm-miss { color: #b45309; }
 .pm-edit-link { font-size: 12.5px; color: var(--accentDk); cursor: pointer; }
 /* Datasheet check (Greg 2026-11-23): see which datasheet each product links to. */
@@ -1715,7 +1721,7 @@ tbody tr:hover { background: var(--surface2); }
       </section>
       <section class="settings-section" id="in-section">
       <h3 class="settings-h">Installers</h3>
-      <div class="settings-sub">The firms you can pick on a job's Install tab. Each one saves on its own.</div>
+      <div class="settings-sub">The firms you can pick on a job's Install tab. Each one saves on its own. The app login uses the firm's email; if they forget the password, set a new one here.</div>
       <div class="pm-bar"><button class="btn-secondary" type="button" id="in-add-btn">Add installer</button></div>
       <div class="pm-list" id="in-list"><div class="quote-status" style="padding:10px">Loading…</div></div>
       <div class="pm-editor" id="in-editor" style="display:none"></div>
@@ -4351,7 +4357,8 @@ function icRowHtml(task) {
   if (!icEditing) {
     const who = r.firm ? firmName(r.firm, key) : r.name;
     const booked = r.firm ? !!r.from : r.done;
-    const [cls, word] = r.na ? ['na', 'N/A'] : booked ? ['ok', kit ? 'Ordered' : 'Booked'] : [who ? 'maybe' : '', who ? 'Not confirmed' : kit ? 'To order' : 'To book'];
+    const done = r.firm && currentBookings[key]?.finished_at;   // the firm's own tick, from the app (112)
+    const [cls, word] = r.na ? ['na', 'N/A'] : done ? ['ok', `Finished ${formatShortDate(done)}`] : booked ? ['ok', kit ? 'Ordered' : 'Booked'] : [who ? 'maybe' : '', who ? 'Not confirmed' : kit ? 'To order' : 'To book'];
     return `<div class="ic-row view${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
       <span class="ic-task">${e(label)}</span>
       <span class="ic-who">${who && !r.na ? e(who) : '<span class="ic-none">–</span>'}</span>
@@ -5455,6 +5462,7 @@ function renderDocs() {
     <section class="sec"><div class="doc-top"><h3>${escapeHtml(docFolderTitle(docFolder))}</h3><span class="n">${shown.length || 'No'} file${shown.length === 1 ? '' : 's'}</span><span class="ld-sp"></span>
       ${photos && shown.length ? `<button type="button" class="btn-ghost ph-pick" onclick="togglePhotoSelect()">${photoSelecting ? 'Done' : 'Select'}</button>` : ''}
       ${shown.length > 1 ? '<button type="button" class="btn-ghost" onclick="downloadDocs(null)">Download all</button>' : ''}</div>
+      ${/^survey_/.test(docFolder) ? '<p class="doc-seen">Booked installers can see the photos in this folder.</p>' : ''}
       ${!shown.length ? '<div class="doc-none">Nothing in this folder yet.<br><button type="button" class="doc-txt" data-doc-pick>Upload a file here</button></div>'
         : photos ? photoGridHtml(shown) : shown.map(row).join('')}</section></div>`;
   queueDocThumbs();
@@ -5566,9 +5574,12 @@ function photoTileHtml(p, listKey, i) {
   return `<div class="ph-tile${sel ? ' sel' : ''}" data-doc-id="${escapeHtml(p.id)}" title="${escapeHtml(p.file_name)} · ${escapeHtml(p.uploaded_by || '')} · ${escapeHtml(formatShortDate(p.uploaded_at))}">
       <label class="ph-check"><input type="checkbox" ${sel ? 'checked' : ''} onchange="photoTicked('${escapeHtml(p.id)}', this.checked)"></label>
       ${media}
+      ${p.installer_id ? `<div class="ph-by">${escapeHtml(p.uploaded_by)}, ${escapeHtml(photoTaken(p.taken_at))}</div>` : ''}
       <div class="ph-cap"><span>${escapeHtml(p.caption || '')}</span><button type="button" title="${p.caption ? 'Change caption' : 'Add a caption'}" onclick="editPhotoCaption('${escapeHtml(p.id)}')">✎</button></div>
     </div>`;
 }
+// From an installer's phone (112): UK time, wherever the office computer is set.
+const photoTaken = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
 function photoClicked(id, listKey, i) {
   if (photoSelecting) { photoTicked(id, !photoSel.has(id)); return; }
   openDocViewer(listKey, i);
@@ -6736,7 +6747,7 @@ async function loadLeadDocuments(prospectId) {
   // Every file on the lead, the quotes' own included. The paperwork and
   // handover checks use the lead-level ones only (leadDocRows).
   const { data, error } = await db.from('lead_documents')
-    .select('id, prospect_id, quote_option_id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes, caption')
+    .select('id, prospect_id, quote_option_id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes, caption, installer_id, taken_at')
     .eq('prospect_id', prospectId)
     .is('deleted_at', null)
     .order('uploaded_at', { ascending: false });
@@ -7672,7 +7683,10 @@ async function openFuelModal() {
   openCertSettings();
   openInstallerSettings();
 }
-function closeFuelModal() { document.getElementById('fuel-modal-overlay').classList.remove('open'); }
+function closeFuelModal() {
+  document.getElementById('fuel-modal-overlay').classList.remove('open');
+  if (inPass && !inPass.busy) { inPass = null; renderInstallerList(); }   // a half-typed password doesn't stay on the page
+}
 document.getElementById('settings-btn').addEventListener('click', openFuelModal);
 document.getElementById('fm-close-btn').addEventListener('click', closeFuelModal);
 document.getElementById('fm-cancel-btn').addEventListener('click', closeFuelModal);
@@ -7715,9 +7729,14 @@ document.getElementById('fm-save-btn').addEventListener('click', async () => {
 // tab. Managers only, like the rest of Settings; each firm saves on its own. ──
 const INSTALL_TRADES = INSTALL_TASKS.filter(t => t.key !== 'kit');
 let inEditing = null;   // the firm being edited, {} for a new one
+let inLogins = null;    // installer id -> its app login (112); null = couldn't be read
+let inPass = null;      // { id, text, show, busy, note } while a password is being set
 async function openInstallerSettings() {
   closeInstallerEditor();
-  const ok = await loadInstallers();
+  inPass = null;
+  const [ok, logins] = await Promise.all([loadInstallers(), db.from('installer_logins').select('installer_id, email, is_on')]);
+  if (logins.error) console.error('Failed to load installer logins:', logins.error);
+  inLogins = logins.error ? null : Object.fromEntries((logins.data || []).map(l => [l.installer_id, l]));
   if (ok) renderInstallerList();
   else document.getElementById('in-list').innerHTML = '<div class="quote-status" style="padding:10px">The installers didn\'t load. Close Settings and try again.</div>';
 }
@@ -7725,8 +7744,44 @@ function renderInstallerList() {
   document.getElementById('in-list').innerHTML = [...installers].sort((a, b) => b.active - a.active || a.name.localeCompare(b.name)).map(f => `
     <div class="pm-row${f.active ? '' : ' retired'}"><div><div class="pm-name">${escapeHtml(f.name)}${f.active ? '' : ' (not active)'}</div>
       <div class="pm-facts">${escapeHtml([INSTALL_TRADES.filter(t => f.trades.includes(t.key)).map(t => t.label).join(', '), f.contact_name, f.phone, f.email].filter(Boolean).join(' · '))}</div></div>
-      <button type="button" class="ic-link" data-in-edit="${escapeHtml(f.id)}">Edit</button></div>`).join('')
+      <button type="button" class="ic-link" data-in-edit="${escapeHtml(f.id)}">Edit</button>${installerLoginHtml(f)}</div>`).join('')
     || '<div class="quote-status" style="padding:10px">No firms yet. Add the first one.</div>';
+}
+// One line under each firm. The password only ever goes to the installer-login
+// function; nothing on this page or in our tables keeps it.
+function installerLoginHtml(f) {
+  const e = escapeHtml, l = inLogins?.[f.id], p = inPass?.id === f.id ? inPass : null;
+  if (!inLogins) return '<div class="in-login">App login: couldn\'t be checked</div>';
+  if (p?.text !== undefined) return `<div class="in-login"><label for="in-pass">New password</label>
+      <input id="in-pass" type="${p.show ? 'text' : 'password'}" autocomplete="new-password" maxlength="72" value="${e(p.text)}" ${p.busy ? 'disabled' : ''}>
+      <button type="button" class="ic-link" data-in-act="show">${p.show ? 'Hide' : 'Show'}</button><button type="button" class="ic-link" data-in-act="make">Make one up</button>
+      <button type="button" class="btn-primary" data-in-act="save" ${p.busy ? 'disabled' : ''}>Save password</button><button type="button" class="btn-secondary" data-in-act="cancel" ${p.busy ? 'disabled' : ''}>Cancel</button>
+      <span class="in-warn" role="status">${e(p.note || `They sign in with ${f.email}. ${l ? `Every phone using the old password is signed out.${l.is_on ? '' : ' The login stays off until you switch it on.'}` : 'You give them the password; it isn\'t emailed.'}`)}</span></div>`;
+  const busy = p?.busy ? 'disabled' : '';
+  return `<div class="in-login"><span>App login: ${!l ? 'none' : l.is_on ? (f.active ? 'on' : 'on, but the firm isn\'t active') : 'off'}${l ? `, ${e(l.email)}` : ''}</span>
+      ${!f.active ? '' : f.email ? `<button type="button" class="ic-link" data-in-act="pass" data-in-id="${e(f.id)}" ${busy}>${l ? 'New password' : 'Set password'}</button>` : '<span>Add an email to give them one.</span>'}
+      ${l && (l.is_on || f.active) ? `<button type="button" class="ic-link" data-in-act="${l.is_on ? 'off' : 'on'}" data-in-id="${e(f.id)}" ${busy}>Switch ${l.is_on ? 'off' : 'on'}</button>` : ''}
+      ${l && f.email && l.email !== f.email.toLowerCase() ? '<span class="in-warn">The firm\'s email has changed. Set a new password to move the login to it.</span>' : ''}
+      ${p?.note ? `<span class="in-warn" role="status">${e(p.note)}</span>` : ''}</div>`;
+}
+// Easy to read out: no 0/O, 1/l/I.
+function madeUpPassword() {
+  const c = 'abcdefghjkmnpqrstuvwxyz23456789', out = [];
+  while (out.length < 14) for (const n of crypto.getRandomValues(new Uint8Array(20))) if (n < 248 && out.length < 14) out.push(c[n % 31]);
+  return [out.slice(0, 5), out.slice(5, 9), out.slice(9)].map(x => x.join('')).join('-');
+}
+async function changeInstallerLogin(id, action, password) {
+  const p = inPass; p.busy = true; p.note = action === 'password' ? 'Saving…' : ''; renderInstallerList();
+  let problem;
+  try {
+    const { data, error } = await db.functions.invoke('installer-login', { body: { installer_id: id, action, password } });
+    problem = error ? 'Not changed: no connection, or you are signed out.' : data?.error;
+  } catch { problem = 'Not changed: no connection.'; }
+  if (inPass !== p) return;
+  if (problem) { p.busy = false; p.note = problem; renderInstallerList(); return; }
+  const firm = installers.find(f => f.id === id)?.name || 'the firm';
+  showToast(action === 'password' ? `Password set for ${firm}` : `${firm}'s login is ${action}`);
+  await openInstallerSettings();
 }
 function closeInstallerEditor() { inEditing = null; const el = document.getElementById('in-editor'); el.style.display = 'none'; el.innerHTML = ''; }
 function openInstallerEditor(f) {
@@ -7765,11 +7820,28 @@ async function saveInstaller() {
   await openInstallerSettings();
   if (currentLead) { if (icEditing) renderInstallChecklist(true); else loadInstallChecklist(currentLead.id); }
 }
+document.getElementById('in-section').addEventListener('input', e => { if (e.target.id === 'in-pass' && inPass) inPass.text = e.target.value; });
 document.getElementById('in-add-btn').addEventListener('click', () => openInstallerEditor({}));
 document.getElementById('in-section').addEventListener('click', e => {
   const edit = e.target.closest('[data-in-edit]');
   if (edit) openInstallerEditor(installers.find(f => f.id === edit.dataset.inEdit));
   if (e.target.id === 'in-cancel') closeInstallerEditor();
+  const act = e.target.closest('[data-in-act]')?.dataset.inAct, id = e.target.closest('[data-in-id]')?.dataset.inId;
+  if (act && !inPass?.busy) {
+    const focus = s => document.querySelector(`#in-list ${s}`)?.focus();
+    if (act === 'pass') { inPass = { id, text: '', show: false }; renderInstallerList(); focus('#in-pass'); }
+    if (act === 'show') { inPass.show = !inPass.show; renderInstallerList(); focus('[data-in-act="show"]'); }
+    if (act === 'make') { inPass.text = madeUpPassword(); inPass.show = true; inPass.note = 'Copy it before you save. It can\'t be looked up again.'; renderInstallerList(); focus('#in-pass'); }
+    if (act === 'cancel') { inPass = null; renderInstallerList(); }
+    if (act === 'save') {
+      if (inPass.text.length < 10) { inPass.note = 'Use at least 10 characters.'; renderInstallerList(); focus('#in-pass'); }
+      else changeInstallerLogin(inPass.id, 'password', inPass.text);
+    }
+    if (act === 'off' || act === 'on') {
+      const firm = installers.find(f => f.id === id);
+      if (act === 'on' || confirm(`Switch off the app for ${firm.name}? Every phone using it stops working straight away.`)) { inPass = { id }; changeInstallerLogin(id, act); }
+    }
+  }
   if (e.target.id === 'in-save') saveInstaller();
 });
 
