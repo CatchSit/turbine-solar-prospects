@@ -154,6 +154,7 @@ tbody tr:hover { background: var(--surface2); }
 #cal-pop .cp-when { font-size: 12.5px; color: var(--text2); margin-bottom: 6px; }
 #cal-pop .board-card { border: 0; padding: 0; box-shadow: none; background: none; border-radius: 4px; }
 #cal-pop .bc-name { font-size: 16px; }
+#cal-pop .cal-task { white-space: normal; overflow-wrap: anywhere; border-radius: 9px; }
 #cal-pop .cal-task.todo { background: var(--surface2); color: var(--text); }
 #cal-pop .cal-cancel { align-self: flex-start; padding: 6px 0 0; font-size: 12.5px; }
 #cal-pop .btn-primary { width: 100%; margin-top: 12px; }
@@ -457,23 +458,43 @@ tbody tr:hover { background: var(--surface2); }
 .ic-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .ic-progress { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 100px; background: var(--surface2); color: var(--text2); white-space: nowrap; }
 .ic-progress.all-done { background: var(--accentDim); color: var(--accentDk); }
-.ic-row { display: grid; grid-template-columns: minmax(150px, 190px) 1fr 56px; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.ic-row:last-child { border-bottom: 0; }
-.ic-row label.ic-check { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
-.ic-row label.ic-na { font-size: 12px; font-weight: 500; color: var(--text2); }
-.ic-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-.ic-row input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13px; background: var(--surface2); color: var(--text); }
-.ic-row input[type=text]:focus { outline: none; border-color: var(--accent); }
-.ic-row input[type=text]:disabled { opacity: .5; cursor: not-allowed; }
-.ic-row.ic-na-active { opacity: .55; }
-.ic-type { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 500; }
-.ic-type-hint { font-size: 12px; font-weight: 400; color: var(--text3); }
-.ic-meta { font-size: 11.5px; color: var(--text3); grid-column: 1 / -1; margin-top: -8px; }
+.ic-top { margin-bottom: 4px; font-size: 13.5px; }
+.ic-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ic-date b { font-size: 15px; }
+.ic-date span { color: var(--text2); }
+.ic-types { margin-left: auto; }
+.ic-moved { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--surface2); color: var(--text2); font-size: 13px; }
+.ic-row { display: grid; grid-template-columns: 110px minmax(180px, 1fr) 310px 64px; gap: 6px 16px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.ic-row.view { grid-template-columns: 110px minmax(140px, 1fr) minmax(130px, 200px) 120px; }
+.ic-task { font-weight: 600; }
+.ic-none, .ic-when { color: var(--text2); }
+.ic-who { overflow-wrap: anywhere; }
+.ic-state { justify-self: end; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 100px; background: var(--surface2); color: var(--text2); white-space: nowrap; }
+.ic-state.ok { background: var(--accentDim); color: var(--accentDk); }
+.ic-state.maybe { background: #fbf0d9; color: #7a4d06; }
+.ic-in { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13px; background: var(--surface); color: var(--text); }
+.ic-in:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.ic-in:disabled { opacity: .5; cursor: not-allowed; }
+.ic-days { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--text2); }
+.ic-pick small { display: block; margin-top: 4px; font-size: 12px; color: var(--text2); }
+.ic-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accentDk); cursor: pointer; }
+.ic-na, .ic-ordered { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text2); cursor: pointer; white-space: nowrap; }
+.ic-row input[type=checkbox], .in-trades input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.ic-row.ic-na-active > :not(.ic-na, .ic-state) { opacity: .55; }
+.ic-meta { font-size: 11.5px; color: var(--text2); grid-column: 2 / -1; margin-top: -4px; }
 .ic-meta:empty { display: none; }
-/* Locked until Edit (Greg 2026-11-19: stray clicks were changing it) */
-.ic-actions { display: flex; gap: 8px; margin-top: 10px; }
-#ic-rows.ic-locked .ic-row { opacity: .6; }
-#ic-rows.ic-locked .ic-row label, #ic-rows.ic-locked .ic-row input { cursor: default; }
+.ic-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ic-extra:empty, .ic-notes:empty { display: none; }
+.ic-notes { margin-top: 16px; font-size: 13.5px; }
+.ic-notes label { display: block; font-weight: 600; margin-bottom: 6px; }
+.ic-notes textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13.5px; background: var(--surface); color: var(--text); resize: vertical; }
+.ic-notes small { color: var(--text2); font-size: 12px; }
+.ic-notes p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ic-actions { display: flex; gap: 8px; margin-top: 16px; }
+.ic-actions button:disabled { opacity: .5; cursor: default; }
+.pm-grid .in-trades { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.pm-grid .in-trades input { width: 18px; flex: none; }
+.pm-grid .in-trades label { white-space: nowrap; display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text); margin: 0; }
 .web-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #2563eb; background: #dbeafe; padding: 1px 7px; border-radius: 100px; }
 .web-enq { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .web-enq:last-child { border-bottom: 0; }
@@ -720,7 +741,7 @@ tbody tr:hover { background: var(--surface2); }
 .readonly-banner { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 500; }
 #detail-view.lead-readonly :is(#log-contact-btn, #create-proposal-btn, #ic-edit-btn, #log-contact-btn-2, #details-edit-btn,
   #ho-edit-btn, #ho-upload-row, #ho-build-btn,
-  #ih-send-btn, .doc-remove-link, .doc-cat-move, .ph-pick,
+  .doc-remove-link, .doc-cat-move, .ph-pick,
   .email-due-actions) { display: none !important; }
 #detail-view.lead-readonly :is(#install-unlocked, #ho-unlocked) :is(input:not(.doc-file-input), select, textarea) { pointer-events: none; opacity: .7; }
 
@@ -774,7 +795,7 @@ tbody tr:hover { background: var(--surface2); }
 
   /* Leads table becomes one card per lead. Column order is the <thead>:
      1 Customer, 2 Type, 3 Origin, 4 Status, 5 Quote, 6 Contact, 7 Address,
-     8 Postcode, 9 Install-hub, 10 Assigned to, 11 Last activity, 12 Added. */
+     8 Postcode, 9 Assigned to, 10 Last activity, 11 Added. */
   #leads-table-scroll { overflow-x: visible; }
   #leads-table-scroll table, #leads-table-scroll tbody, #leads-table-scroll td { display: block; }
   #leads-table-scroll thead { display: none; }
@@ -785,23 +806,20 @@ tbody tr:hover { background: var(--surface2); }
   #leads-table-scroll td:nth-child(2) { order: 3; }
   #leads-table-scroll td:nth-child(3) { order: 4; }
   #leads-table-scroll td:nth-child(5) { order: 5; }
-  #leads-table-scroll td:nth-child(10) { order: 6; }
+  #leads-table-scroll td:nth-child(9) { order: 6; }
   #leads-table-scroll td:nth-child(6) { grid-column: 1 / -1; order: 7; }
   #leads-table-scroll td:nth-child(7) { grid-column: 1 / -1; order: 8; }
   #leads-table-scroll td:nth-child(8) { order: 9; }
-  #leads-table-scroll td:nth-child(9) { order: 10; }
-  #leads-table-scroll td:nth-child(9):not(:has(.tag)) { display: none; }   /* only show Install-hub once sent */
-  #leads-table-scroll td:nth-child(11) { order: 11; }
-  #leads-table-scroll td:nth-child(12) { order: 12; }
-  #leads-table-scroll td:is(:nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(10), :nth-child(11), :nth-child(12))::before { display: block; font-size: 11px; color: var(--text3); margin-bottom: 1px; }
+  #leads-table-scroll td:nth-child(10) { order: 11; }
+  #leads-table-scroll td:nth-child(11) { order: 12; }
+  #leads-table-scroll td:is(:nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8), :nth-child(9), :nth-child(10), :nth-child(11))::before { display: block; font-size: 11px; color: var(--text3); margin-bottom: 1px; }
   #leads-table-scroll td:nth-child(5)::before { content: "Quote"; }
   #leads-table-scroll td:nth-child(6)::before { content: "Contact"; }
   #leads-table-scroll td:nth-child(7)::before { content: "Address"; }
   #leads-table-scroll td:nth-child(8)::before { content: "Postcode"; }
-  #leads-table-scroll td:nth-child(9)::before { content: "Install-hub"; }
-  #leads-table-scroll td:nth-child(10)::before { content: "Assigned to"; }
-  #leads-table-scroll td:nth-child(11)::before { content: "Last activity"; }
-  #leads-table-scroll td:nth-child(12)::before { content: "Added"; }
+  #leads-table-scroll td:nth-child(9)::before { content: "Assigned to"; }
+  #leads-table-scroll td:nth-child(10)::before { content: "Last activity"; }
+  #leads-table-scroll td:nth-child(11)::before { content: "Added"; }
   td.status-cell, td.contact-cell { min-width: 0; }
 
   /* Stages: swipe between stage columns inside the board */
@@ -856,13 +874,15 @@ tbody tr:hover { background: var(--surface2); }
   .doc-upload-btn { flex: 1 1 100%; font-size: 14px; }
 
   /* Install checklist: tick and N/A on one line, the name box under them */
-  .ic-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
-  .ic-row input[type=text] { grid-column: 1 / -1; order: 3; }
+  .ic-row, .ic-row.view { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+  .ic-row .ic-task { order: 1; }
+  .ic-row .ic-na, .ic-row .ic-state { order: 2; }
+  .ic-row :is(.ic-pick, .ic-who, .ic-days, .ic-when, .ic-ordered, .ic-meta), .ic-row > .ic-in { grid-column: 1 / -1; order: 3; }
+  .ic-row .ic-when:empty { display: none; }
   .ic-row .ic-meta { order: 4; margin-top: 0; }
-  .ic-row label.ic-na { font-size: 13px; padding: 6px 0; }
-  .ic-type { flex-wrap: wrap; gap: 4px 12px; }
+  .ic-row .ic-in { min-height: 44px; font-size: 16px; }
+  .ic-types { margin-left: 0; }
   .ic-actions button { flex: 1; }
-  #ih-not-sent .quote-field { max-width: none !important; }
 
   /* Modals fill the screen; footer buttons stay in reach */
   #contact-modal, #lead-modal, #origins-modal, #fuel-modal { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
@@ -1150,8 +1170,6 @@ tbody tr:hover { background: var(--surface2); }
         <div id="sidebar-product-list"></div>
         <h4>Stage</h4>
         <div id="sidebar-status-list"></div>
-        <h4>Install-hub</h4>
-        <div id="sidebar-installhub-list"></div>
         <h4>Assigned to</h4>
         <div id="sidebar-assigned-list"></div>
         <h4>Origin</h4>
@@ -1195,7 +1213,7 @@ tbody tr:hover { background: var(--surface2); }
         <div class="table-scroll" id="leads-table-scroll">
           <table>
             <thead><tr>
-              <th>Customer</th><th>Type</th><th>Origin</th><th>Status</th><th>Quote</th><th>Contact</th><th>Address</th><th>Postcode</th><th>Install-hub</th><th>Assigned to</th><th>Last activity</th><th>Added</th>
+              <th>Customer</th><th>Type</th><th>Origin</th><th>Status</th><th>Quote</th><th>Contact</th><th>Address</th><th>Postcode</th><th>Assigned to</th><th>Last activity</th><th>Added</th>
             </tr></thead>
             <tbody id="leads-body"></tbody>
           </table>
@@ -1327,22 +1345,11 @@ tbody tr:hover { background: var(--surface2); }
           <div class="sec-b">
             <div id="install-locked" class="lock-msg"></div>
             <div id="install-unlocked">
-              <h4 class="sub-h">Send to installs team</h4>
-              <div id="ih-not-sent">
-                <div class="quote-field" style="max-width:220px; margin-bottom:12px">
-                  <label>Install date <span class="required">*</span></label>
-                  <input type="date" id="ih-scheduled-date"/>
-                </div>
-                <button class="btn-primary" id="ih-send-btn">Send to installs team</button>
-                <div class="quote-status" id="ih-status" style="margin-top:8px"></div>
-              </div>
-              <div id="ih-sent" style="display:none">
-                <div class="quote-status" id="ih-sent-status"></div>
-              </div>
               <div id="install-checklist-card">
-                <h4 class="sub-h" style="margin-top:18px">Install checklist</h4>
-                <div class="quote-status" style="margin-bottom:6px">What still needs booking before install day. Click Edit to change it, then Save.</div>
+                <div class="ic-top" id="ic-top"></div>
                 <div id="ic-rows"></div>
+                <div class="ic-extra" id="ic-extra"></div>
+                <div class="ic-notes" id="ic-notes"></div>
                 <div class="ic-actions">
                   <button class="btn-secondary" type="button" id="ic-edit-btn">Edit</button>
                   <button class="btn-secondary" type="button" id="ic-cancel-btn" style="display:none">Cancel</button>
@@ -1706,6 +1713,13 @@ tbody tr:hover { background: var(--surface2); }
         <button class="btn-secondary" type="button" id="fm-add-btn">Add</button>
       </div>
       </section>
+      <section class="settings-section" id="in-section">
+      <h3 class="settings-h">Installers</h3>
+      <div class="settings-sub">The firms you can pick on a job's Install tab. Each one saves on its own.</div>
+      <div class="pm-bar"><button class="btn-secondary" type="button" id="in-add-btn">Add installer</button></div>
+      <div class="pm-list" id="in-list"><div class="quote-status" style="padding:10px">Loading…</div></div>
+      <div class="pm-editor" id="in-editor" style="display:none"></div>
+      </section>
       <section class="settings-section" id="pm-section">
       <h3 class="settings-h">Products</h3>
       <div class="settings-sub">Panels, inverters and batteries for solar proposals. The Proposal Generator fills max efficiency, warranties and the datasheet link from this list. "Name on proposal" is what the customer sees; "Other spellings" are how EasyPV or OpenSolar may print the same product, so it is still recognised. Products save on their own (Save product); retire one by unticking Active. No cost prices here.</div>
@@ -1751,6 +1765,7 @@ tbody tr:hover { background: var(--surface2); }
 <script src="shared/rep-config.js"></script>
 <script src="shared/commission-config.js"></script>
 <script src="shared/final-costs.js"></script>
+<script src="shared/install-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 
@@ -1987,7 +2002,7 @@ function originOptionsHtml(currentId) {
 }
 
 /* ── Leads table ─────────────────────────────────────────── */
-const LEAD_COLUMNS = 'id, customer_name, lead_type, product, contact_phone, contact_email, address, postcode, created_at, install_hub_job_id, sent_to_install_hub_at, sent_to_install_hub_by_email, assigned_to_email, lead_channel, lead_origin_id, lead_cost, deleted_at, install_scheduled_date, road_miles_from_office, road_miles_postcode, vulnerable, vulnerable_notes';
+const LEAD_COLUMNS = 'id, customer_name, lead_type, product, contact_phone, contact_email, address, postcode, created_at, assigned_to_email, lead_channel, lead_origin_id, lead_cost, deleted_at, install_scheduled_date, road_miles_from_office, road_miles_postcode, vulnerable, vulnerable_notes';
 
 /* ── Several people on one lead (2026-10-12): no locking. A save only goes
    through if the fields being saved still hold the values this page
@@ -2044,7 +2059,7 @@ async function fetchLeads() {
   return data || [];
 }
 
-/* ── Sidebar filters (type/status/install-hub) — same "chip = legend +
+/* ── Sidebar filters (type/status and so on) — same "chip = legend +
    filter toggle, shows counts" pattern as index.html's map sidebar. ── */
 const NOT_CONTACTED_KEY = '__not_contacted__';
 const UNASSIGNED_KEY = '__unassigned__';
@@ -2052,6 +2067,8 @@ let activeTypeFilters = new Set(LEAD_TYPE_ORDER);
 let activeProductFilters = new Set(PRODUCT_ORDER);   // Solar / ASHP / Air con (Greg 2026-12-04)
 // What the lead's quotes are for; before there are any, what they asked about.
 const quoteTypesOf = (quotes, lead) => { const has = new Set(quotes.map(o => quoteType(o, lead))); return QUOTE_TYPE_ORDER.filter(t => has.has(t)); };
+// The kinds of job being installed (selected quotes), for what needs booking.
+const jobTypes = d => d.install_types || installTypes([], d);
 const leadTypes = d => d.quote_types?.length ? d.quote_types : [PRODUCT[d.product] ? d.product : 'solar'];
 // For the filters: a lead with only maintenance quotes goes under what it asked about.
 const leadProducts = d => { const t = leadTypes(d).filter(x => PRODUCT[x]); return t.length ? t : [PRODUCT[d.product] ? d.product : 'solar']; };
@@ -2071,7 +2088,6 @@ function leadStageKey(d) {
 const DEFAULT_HIDDEN_STAGES = ['lost'];
 const defaultStatusKeys = () => STAGE_FILTERS.map(f => f.key).filter(k => !DEFAULT_HIDDEN_STAGES.includes(k));
 let activeStatusFilters = new Set(defaultStatusKeys());
-let activeInstallHubFilters = new Set(['sent', 'not_sent']);
 let activeAssignedFilters = new Set([...REP_ORDER, UNASSIGNED_KEY]);
 // Origin filter — replaces the old Website/Manual "Source" filter. Keys
 // are leadOriginKey() values; suppliers are added once loaded (boot).
@@ -2104,12 +2120,6 @@ function renderSidebarFilters() {
   document.getElementById('sidebar-status-list').innerHTML = STAGE_FILTERS
     .map(f => sidebarChipHtml(f.key, f.color, f.label, stageCounts[f.key], activeStatusFilters)).join('');
 
-  const sentCount = allLeads.filter(d => d.install_hub_job_id).length;
-  document.getElementById('sidebar-installhub-list').innerHTML = [
-    sidebarChipHtml('sent', 'var(--accent)', 'Sent', sentCount, activeInstallHubFilters),
-    sidebarChipHtml('not_sent', 'var(--text3)', 'Not sent', allLeads.length - sentCount, activeInstallHubFilters),
-  ].join('');
-
   const assignedCounts = Object.fromEntries([...REP_ORDER, UNASSIGNED_KEY].map(k => [k, 0]));
   allLeads.forEach(d => { assignedCounts[d.assigned_to_email || UNASSIGNED_KEY]++; });
   document.getElementById('sidebar-assigned-list').innerHTML = [
@@ -2138,7 +2148,6 @@ function bindSidebarFilterGroup(containerId, activeSet) {
 bindSidebarFilterGroup('sidebar-type-list', activeTypeFilters);
 bindSidebarFilterGroup('sidebar-product-list', activeProductFilters);
 bindSidebarFilterGroup('sidebar-status-list', activeStatusFilters);
-bindSidebarFilterGroup('sidebar-installhub-list', activeInstallHubFilters);
 bindSidebarFilterGroup('sidebar-assigned-list', activeAssignedFilters);
 bindSidebarFilterGroup('sidebar-source-list', activeSourceFilters);
 
@@ -2147,7 +2156,6 @@ document.getElementById('sidebar-reset-btn').addEventListener('click', () => {
   activeProductFilters.clear(); PRODUCT_ORDER.forEach(p => activeProductFilters.add(p));
   activeStatusFilters.clear(); defaultStatusKeys().forEach(k => activeStatusFilters.add(k));
   activeAssignedFilters.clear(); [...REP_ORDER, UNASSIGNED_KEY].forEach(k => activeAssignedFilters.add(k));
-  activeInstallHubFilters.clear(); ['sent', 'not_sent'].forEach(k => activeInstallHubFilters.add(k));
   activeSourceFilters.clear(); originFilterKeys().forEach(k => activeSourceFilters.add(k));
   document.getElementById('leads-search').value = '';
   renderSidebarFilters();
@@ -2172,7 +2180,6 @@ function renderLeadsTable() {
     if (!activeTypeFilters.has(d.lead_type)) return false;
     if (!leadProducts(d).some(p => activeProductFilters.has(p))) return false;
     if (!activeStatusFilters.has(leadStageKey(d))) return false;
-    if (!activeInstallHubFilters.has(d.install_hub_job_id ? 'sent' : 'not_sent')) return false;
     if (!activeAssignedFilters.has(d.assigned_to_email || UNASSIGNED_KEY)) return false;
     if (!activeSourceFilters.has(leadOriginKey(d))) return false;
     return true;
@@ -2208,9 +2215,6 @@ function renderLeadsTable() {
       d.contact_email ? escapeHtml(d.contact_email) : '',
     ].filter(Boolean).join('<br>') || '—';
     const quoteCell = d.selected_quote_price != null ? `£${Number(d.selected_quote_price).toLocaleString()}` : '—';
-    const installHubCell = d.install_hub_job_id
-      ? `<span class="tag"><span class="tag-dot" style="background:var(--accent)"></span>Sent</span>`
-      : '—';
     const assignedCell = d.assigned_to_email
       ? `<span class="tag"><span class="tag-dot" style="background:${REP[d.assigned_to_email]?.color || '#94a3b8'}"></span>${escapeHtml(repName(d.assigned_to_email))}</span>`
       : '—';
@@ -2225,7 +2229,6 @@ function renderLeadsTable() {
       <td class="contact-cell">${contact}</td>
       <td>${escapeHtml(d.address || '') || '—'}</td>
       <td>${escapeHtml(d.postcode || '') || '—'}</td>
-      <td>${installHubCell}</td>
       <td>${assignedCell}</td>
       <td>${formatShortDate(lastActivityOf(d)) || '—'}</td>
       <td>${formatShortDate(d.created_at) || '—'}</td>`;
@@ -2503,13 +2506,11 @@ document.getElementById('leads-board').addEventListener('click', e => {
    this, next week and the week after - added 2026-10-22; arrows move the window), a "Needs an install date"
    side list (2026-12-23: plus a one-week view with hours), and the install date taken from the lead's latest
    "Scheduled for Install" contact log (rescheduling = log it again with
-   the new date). Falls back to the date given when the job was sent to
-   install-hub. Each card shows the install checklist: red = still to
+   the new date). Each card shows the install checklist: red = still to
    book/order, green = done, grey = N/A. Uses the same sidebar filters and
    search as the other views. Read-only: nothing here writes. ── */
 const CAL_WON_UNSCHEDULED = ['Converted', 'Contract Signed', 'DNO Submitted', 'DNO Approved'];
 const CAL_INSTALLED = ['Completed', 'Job Closed'];
-const CAL_TASK_NAMES = { scaffold: 'Scaffold', electrician: 'Electrician', roofer: 'Roofer', plumber: 'Plumber', installer: 'Installer', kit: 'Kit' };
 const CAL_CACHE_MS = 30000;
 let calWeekOffset = 0;            // 0 = last week to the week after next
 let calEpoch = 0;                 // bumped whenever calData is thrown away (calStale)
@@ -2527,9 +2528,9 @@ function calMonday(d) {
 
 async function fetchCalendarData() {
   const ids = allLeads.map(l => l.id);
-  const dates = {}, endDates = {}, surveys = {}, meetings = {}, surveyTimes = {}, meetingTimes = {}, meetingKinds = {}, checklists = {};
+  const dates = {}, endDates = {}, surveys = {}, meetings = {}, surveyTimes = {}, meetingTimes = {}, meetingKinds = {}, checklists = {}, bookings = {};
   if (ids.length) {
-    const [logs, lists, surveyLogs, meetingLogs] = await Promise.all([
+    const [logs, lists, surveyLogs, meetingLogs, booked] = await Promise.all([
       db.from('prospect_contacts').select('prospect_id, follow_up_date, install_end_date, contacted_at')
         .eq('outcome', 'Scheduled for Install').in('prospect_id', ids)
         .order('contacted_at', { ascending: false }),
@@ -2544,6 +2545,9 @@ async function fetchCalendarData() {
       db.from('prospect_contacts').select('prospect_id, outcome, follow_up_date, appointment_time, meeting_kind, contacted_at')
         .in('outcome', ['Meeting Booked', 'Meeting Cancelled']).in('prospect_id', ids).is('deleted_at', null)
         .order('contacted_at', { ascending: false }),
+      // Each firm's own dates (111). Without them the checklist still shows who.
+      fetchForLeads('install_bookings', 'prospect_id, trade, starts_on, ends_on', q => q.order('prospect_id').order('trade'))
+        .catch(e => { console.error('Failed to load install bookings:', e); return []; }),
     ]);
     if (logs.error) console.error('Failed to load install dates:', logs.error);
     if (lists.error) console.error('Failed to load install checklists:', lists.error);
@@ -2572,30 +2576,27 @@ async function fetchCalendarData() {
     takeLatest(liveMeetings, meetings, meetingTimes);
     liveMeetings.data.forEach(r => { if (r.follow_up_date && !(r.prospect_id in meetingKinds)) meetingKinds[r.prospect_id] = r.meeting_kind || ''; });
     (lists.data || []).forEach(r => { checklists[r.prospect_id] = r; });
+    booked.forEach(b => { (bookings[b.prospect_id] ||= {})[b.trade] = b; });
   }
   allLeads.forEach(l => { if (!dates[l.id] && l.install_scheduled_date) dates[l.id] = l.install_scheduled_date; });
-  return { at: Date.now(), dates, endDates, surveys, meetings, surveyTimes, meetingTimes, meetingKinds, checklists };
+  return { at: Date.now(), dates, endDates, surveys, meetings, surveyTimes, meetingTimes, meetingKinds, checklists, bookings };
 }
 
-function calTasksHtml(checklist, product) {
-  return `<div class="cal-tasks">${installTasksFor(product).map(t => {
-    const name = CAL_TASK_NAMES[t.key] || t.label;
-    if (checklist?.[`${t.key}_na`]) return `<span class="cal-task na">${escapeHtml(name)} N/A</span>`;
-    if (checklist?.[`${t.key}_done`]) {
-      const who = checklist[`${t.key}_name`];
-      return `<span class="cal-task done" title="${escapeHtml(who || '')}">✔ ${escapeHtml(name)}</span>`;
-    }
-    return `<span class="cal-task todo">✗ ${escapeHtml(name)}</span>`;
+function calTasksHtml(d) {
+  const checklist = calData.checklists[d.id], booked = calData.bookings[d.id] || {};
+  return `<div class="cal-tasks">${installTasksFor(jobTypes(d), checklist).map(t => {
+    const who = checklist?.[`${t.key}_name`], b = booked[t.key];
+    if (checklist?.[`${t.key}_na`]) return `<span class="cal-task na">${escapeHtml(t.label)} N/A</span>`;
+    const rest = who ? `: ${who}${b?.starts_on ? `, ${installRangeText(b.starts_on, b.ends_on)}` : ''}` : '';
+    if (checklist?.[`${t.key}_done`]) return `<span class="cal-task done">✔ ${escapeHtml(t.label + rest)}</span>`;
+    return `<span class="cal-task todo">${escapeHtml(who ? `${t.label}${rest}, not confirmed` : `${t.label} ${t.key === 'kit' ? 'to order' : 'to book'}`)}</span>`;
   }).join('')}</div>`;
 }
-function calOutstandingCount(checklist, product) {
-  return installTasksFor(product).filter(t => !checklist?.[`${t.key}_na`] && !checklist?.[`${t.key}_done`]).length;
-}
+const calOutstandingCount = d => installOutstanding(jobTypes(d), calData.checklists[d.id]).length;
 
 function calCardHtml(d, dateKey, todayKey, part) {
-  const checklist = calData.checklists[d.id];
   const installed = CAL_INSTALLED.includes(d.latest_outcome);
-  const outstanding = calOutstandingCount(checklist, d.product);
+  const outstanding = calOutstandingCount(d);
   let flag = '';
   if (installed) flag = '<div class="cal-flag ok">✔ Installed</div>';
   else if ((part ? part.last : dateKey) < todayKey) flag = '<div class="cal-flag late">Date passed, not marked installed</div>';
@@ -2608,7 +2609,7 @@ function calCardHtml(d, dateKey, todayKey, part) {
     ${part ? `<div class="bc-outcome"><span class="cal-time">Install day ${part.n} of ${part.of}</span></div>` : ''}
     <div class="bc-name">${escapeHtml(d.customer_name || 'Unnamed lead')}</div>
     <div class="bc-meta">${meta}</div>
-    ${installed ? '' : calTasksHtml(checklist, d.product)}
+    ${installed ? '' : calTasksHtml(d)}
     ${flag}
   </button>`;
 }
@@ -2681,8 +2682,7 @@ function calMeetingCardHtml(d, dateKey, todayKey) {
 function calUnscheduledCardHtml(d) {
   const cfg = CONTACT_OUTCOME[d.latest_outcome];
   const color = cfg?.color || 'var(--warn)';
-  const list = calData.checklists[d.id];
-  const left = installTasksFor(d.product).filter(x => !list?.[`${x.key}_na`] && !list?.[`${x.key}_done`]).map(x => CAL_TASK_NAMES[x.key] || x.label);
+  const left = installOutstanding(jobTypes(d), calData.checklists[d.id]).map(x => x.label);
   const meta = [d.postcode ? escapeHtml(d.postcode) : '', d.assigned_to_email ? escapeHtml(repName(d.assigned_to_email)) : 'Unassigned']
     .filter(Boolean).map(m => `<span>${m}</span>`).join('');
   return `<button type="button" class="board-card" data-id="${escapeHtml(d.id)}" style="--card-color:${color}">
@@ -2806,7 +2806,7 @@ function calDetail(x) {
   if (x.kind !== 'install') return x.kind === 'meeting' && calData.meetingKinds?.[x.d.id] === 'call' ? 'Call' : CAL_KINDS[x.kind].one;
   const day = x.part ? `Day ${x.part.n} of ${x.part.of}` : '';
   if (CAL_INSTALLED.includes(x.d.latest_outcome)) return ['Installed ✓', day].filter(Boolean).join(' · ');
-  const left = calOutstandingCount(calData.checklists[x.d.id], x.d.product);
+  const left = calOutstandingCount(x.d);
   return [left ? `${left} to book` : '', day].filter(Boolean).join(' · ') || 'Install';
 }
 // style is only passed in the week view, where the hour is already beside it:
@@ -3212,9 +3212,9 @@ function openLeadDetail(lead, addToHistory = true) {
   loadFinalCosts(lead.id);
   ensureRoadMiles(lead);
   loadLeadDocuments(lead.id);
-  renderInstallHubStatus();
   loadActivity(lead.id);
-  currentChecklist = null;
+  currentChecklist = null; currentBookings = {}; icDraft = icBase = icInstall = icProblem = null; icEditing = icSaving = false; icLoadedFor = icQuotesFor = null;
+  document.getElementById('ic-status').textContent = '';
   renderInstallChecklist();
   loadInstallChecklist(lead.id);
   currentHandover = null; hoEditing = false; hoQuoteDocs = []; hoQuoteLabel = '';
@@ -3352,6 +3352,7 @@ async function loadActivity(prospectId) {
 
   currentProgress = leadProgress(contacts, currentLead.created_at);
   renderProgress();
+  icInstall = installDatesFrom(contacts);
   renderInstallChecklist();
 
   mcState = {
@@ -3979,7 +3980,6 @@ function applyLeadRow(row) {
   if (listRow) Object.assign(listRow, fields);
   if (document.getElementById('ld-form').style.display === 'none') populateLeadFields(currentLead);
   applyLeadEditAccess();
-  renderInstallHubStatus();
   renderSidebarFilters();
   renderLeadsTable();
   loadActivity(row.id);
@@ -4056,13 +4056,11 @@ function subscribeToLead(leadId) {
     })
     .on('postgres_changes', { event: '*', table: 'install_checklists', ...forLead }, ({ new: row }) => {
       if (currentLead?.id !== leadId || !row) return;
-      const typing = document.activeElement && document.getElementById('ic-rows').contains(document.activeElement);
-      if (typing) return; // don't re-render under someone's cursor; their next save reloads it anyway
-      const changedByOther = Object.values(INSTALL_TASK_DEFS).some(t => row[`${t.key}_updated_by`] && !isMe(row[`${t.key}_updated_by`]) && row[`${t.key}_updated_at`] !== currentChecklist?.[`${t.key}_updated_at`]);
-      currentChecklist = row;
-      renderInstallChecklist();
-      refreshPaperwork();
-      if (changedByOther) showToast('Someone else just updated the install checklist.');
+      const changedByOther = INSTALL_TASKS.some(t => row[`${t.key}_updated_by`] && !isMe(row[`${t.key}_updated_by`]) && row[`${t.key}_updated_at`] !== currentChecklist?.[`${t.key}_updated_at`]);
+      // A booking always touches this row too (111), so this covers both. What
+      // someone is part way through typing here stays as it is.
+      loadInstallChecklist(leadId);
+      if (changedByOther) showToast(icEditing ? "Someone else just changed this job's bookings. If you both changed the same one, your save will be stopped." : 'Someone else just updated the install bookings.');
     })
     .on('postgres_changes', { event: 'INSERT', table: 'email_log', ...forLead }, ({ new: l }) => {
       if (currentLead?.id !== leadId) return;
@@ -4257,202 +4255,292 @@ document.getElementById('details-save-btn').addEventListener('click', async () =
   loadActivity(currentLead.id);
 });
 
-/* ── Install checklist (install_checklists, migration 044) ─────────────
-   Lives in the Install section, which unlocks once the quote is accepted
-   (stage 5 "Won" or later), or whenever the job has already been sent to
-   install-hub or has a checklist. Until then the section stays visible but
-   locked, listing what comes next, so new staff can see the whole flow.
-   Each tick/name saves on its own via upsert; the database stamps who
-   changed it and when. */
-const INSTALL_TASK_DEFS = {
-  scaffold:    { key: 'scaffold',    label: 'Scaffold scheduled',    placeholder: 'Scaffolding company' },
-  electrician: { key: 'electrician', label: 'Electrician scheduled', placeholder: 'Electrician' },
-  roofer:      { key: 'roofer',      label: 'Roofer scheduled',      placeholder: 'Roofer' },
-  plumber:     { key: 'plumber',     label: 'Plumber scheduled',     placeholder: 'Plumber' },
-  installer:   { key: 'installer',   label: 'Installer scheduled',   placeholder: 'Installer' },   // air con (093)
-  kit:         { key: 'kit',         label: 'Kit ordered',           placeholder: 'Supplier' },
-};
-// Which tasks each kind of install needs (migration 068, Greg 2026-11-11).
-// Every lead has a product (solar by default), so every checklist has a list.
-// Follows the lead's product (prospects.product), set with the job type in Details.
-const INSTALL_TYPES = {
-  solar: { label: 'Solar',                tasks: ['scaffold', 'electrician', 'roofer', 'kit'] },
-  ashp:  { label: 'Air source heat pump', tasks: ['electrician', 'plumber', 'scaffold', 'kit'] },
-  ac:    { label: 'Air conditioning',     tasks: ['installer', 'kit'] },   // 092, 093: installer, not electrician (Greg)
-};
-function installTasksFor(product) {
-  return (INSTALL_TYPES[product] || INSTALL_TYPES.solar).tasks.map(k => INSTALL_TASK_DEFS[k]);
+/* ── The Install tab (install_checklists 044, installers and bookings 111) ──
+   Unlocks once the quote is accepted (stage 5 "Won" or later), or whenever the
+   job already has a checklist. Until then it stays visible but locked, listing
+   what comes next, so new staff can see the whole flow.
+   Which rows show comes from shared/install-config.js. Edit works on icDraft;
+   Save sends only what changed, in one go (install_plan_save), together with
+   what this page had loaded, so it is refused if someone else got there first. ── */
+let currentChecklist = null, currentBookings = {};
+let installers = null;        // every firm, inactive ones too; null = not loaded
+let icEditing = false, icSaving = false;
+let icDraft = null, icBase = null;               // { rows: {key: {firm, from, to, name, done, na}}, extra, notes }
+let icLoadedFor = null, icQuotesFor = null;      // lead id once its bookings / quotes are in
+let icProblem = null;                            // why the bookings can't be shown or changed
+let icInstall = null;                            // { first, last, movedAt } from the contact log
+
+// Read again with every lead, so a firm someone else just added or renamed shows.
+async function loadInstallers() {
+  const { data, error } = await db.from('installers').select('*').order('name');
+  if (error) { console.error('Failed to load installers:', error); return !!installers; }
+  installers = data || [];
+  return true;
 }
-let currentChecklist = null;
-// The checklist is greyed out until Edit is clicked; Save writes every row
-// at once (the database only stamps "Updated by" on rows that changed).
-let icEditing = false;
+// The checklist holds the booked firm's name too, for when the list is behind.
+const firmName = (id, key) => (installers || []).find(f => f.id === id)?.name
+  || (currentBookings[key]?.installer_id === id && currentChecklist?.[`${key}_name`]) || 'Firm';
 
 async function loadInstallChecklist(prospectId) {
-  const { data, error } = await db.from('install_checklists').select('*').eq('prospect_id', prospectId).maybeSingle();
+  const [list, booked, firmsOk] = await Promise.all([
+    db.from('install_checklists').select('*').eq('prospect_id', prospectId).maybeSingle(),
+    db.from('install_bookings').select('*').eq('prospect_id', prospectId),
+    loadInstallers(),
+  ]);
   // Stale-response guard: the user may have opened another lead meanwhile.
   if (!currentLead || currentLead.id !== prospectId) return;
-  if (error) { console.error('Failed to load install checklist:', error); return; }
-  if (data && data.prospect_id !== prospectId) { console.error('Install checklist prospect mismatch — ignoring', data); return; }
-  currentChecklist = data;
-  icEditing = false;
+  if (list.error || (list.data && list.data.prospect_id !== prospectId)) {
+    console.error('Failed to load install checklist:', list.error || 'wrong lead');
+    icProblem = "The install details didn't load. Refresh the page to try again.";
+  } else {
+    currentChecklist = list.data;
+    icProblem = booked.error || !firmsOk ? "The bookings didn't load, so they can't be changed. Refresh the page to try again." : null;
+    if (booked.error) console.error('Failed to load bookings:', booked.error);
+    else currentBookings = Object.fromEntries((booked.data || []).filter(b => b.prospect_id === prospectId).map(b => [b.trade, b]));
+  }
+  icLoadedFor = prospectId;
   renderInstallChecklist();
   refreshPaperwork();   // the HIES tick box lives on this row (077)
 }
 
-function installTaskMeta(task) {
-  const at = currentChecklist?.[`${task.key}_updated_at`];
-  const by = currentChecklist?.[`${task.key}_updated_by`];
-  if (!at) return '';
-  return `Updated by ${escapeHtml(repName(by))} · ${escapeHtml(formatShortDate(at))}`;
+// The dates of the newest "Scheduled for install" entry, and when they last changed.
+function installDatesFrom(contacts) {   // newest first
+  const logs = contacts.filter(c => c.outcome === 'Scheduled for Install' && c.follow_up_date);
+  if (!logs.length) return null;
+  const same = c => c.follow_up_date === logs[0].follow_up_date && (c.install_end_date || null) === (logs[0].install_end_date || null);
+  const old = logs.findIndex(c => !same(c));
+  return { first: logs[0].follow_up_date, last: logs[0].install_end_date || logs[0].follow_up_date, movedAt: old > 0 ? logs[old - 1].contacted_at : null };
+}
+function icDates() {
+  if (icInstall) return icInstall;
+  const first = currentLead?.install_date || currentLead?.install_scheduled_date;
+  return first ? { first, last: currentLead.install_end_date || first, movedAt: null } : null;
 }
 
-function renderInstallChecklistProgress() {
-  const tasks = installTasksFor(currentLead?.product);
-  const resolved = tasks.filter(t => currentChecklist?.[`${t.key}_done`] || currentChecklist?.[`${t.key}_na`]).length;
-  const el = document.getElementById('ic-progress');
-  el.textContent = resolved === tasks.length ? 'All booked' : `${resolved} of ${tasks.length} resolved`;
-  el.classList.toggle('all-done', resolved === tasks.length);
-  tasks.forEach(t => { const m = document.getElementById(`ic-meta-${t.key}`); if (m) m.innerHTML = installTaskMeta(t); });
+function icState() {
+  const c = currentChecklist || {}, rows = {};
+  INSTALL_TASKS.forEach(({ key }) => {
+    const b = currentBookings[key];
+    rows[key] = { firm: b?.installer_id || null, from: b?.starts_on || null, to: b?.ends_on || null,
+      name: b ? null : c[`${key}_name`] ?? null, done: !!c[`${key}_done`], na: !!c[`${key}_na`] };
+  });
+  return { rows, extra: [...(c.extra_tasks || [])], notes: c.installer_notes ?? null };
+}
+const icTypes = () => installTypes(currentQuoteOptions, currentLead);
+// The draft in the shape the shared list works on.
+function icAsChecklist(s) {
+  const out = { extra_tasks: s.extra };
+  Object.entries(s.rows).forEach(([k, r]) => { out[`${k}_name`] = r.firm ? firmName(r.firm, k) : r.name; out[`${k}_done`] = r.firm ? !!r.from : r.done; out[`${k}_na`] = r.na; });
+  return out;
+}
+
+function installTaskMeta(key) {
+  const at = currentChecklist?.[`${key}_updated_at`], by = currentChecklist?.[`${key}_updated_by`];
+  return at ? `Updated by ${escapeHtml(repName(by))} · ${escapeHtml(formatShortDate(at))}` : '';
 }
 
 function installUnlocked() {
   if (!currentLead) return false;
-  if (currentLead.install_hub_job_id || currentChecklist) return true;
+  if (currentChecklist) return true;
   const stage = CONTACT_OUTCOME[currentLead.latest_outcome]?.stage;
   return typeof stage === 'number' && stage >= 4;
 }
 
-function renderInstallChecklist() {
+function icRowHtml(task) {
+  const { key, label } = task, kit = key === 'kit', r = (icEditing ? icDraft : icState()).rows[key], e = escapeHtml;
+  if (!icEditing) {
+    const who = r.firm ? firmName(r.firm, key) : r.name;
+    const booked = r.firm ? !!r.from : r.done;
+    const [cls, word] = r.na ? ['na', 'N/A'] : booked ? ['ok', kit ? 'Ordered' : 'Booked'] : [who ? 'maybe' : '', who ? 'Not confirmed' : kit ? 'To order' : 'To book'];
+    return `<div class="ic-row view${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
+      <span class="ic-task">${e(label)}</span>
+      <span class="ic-who">${who && !r.na ? e(who) : '<span class="ic-none">–</span>'}</span>
+      <span class="ic-when">${r.from && !r.na ? e(installRangeText(r.from, r.to)) : ''}</span>
+      <span class="ic-state ${cls}">${word}</span>
+      <span class="ic-meta">${installTaskMeta(key)}</span>
+    </div>`;
+  }
+  const off = r.na || icSaving ? 'disabled' : '';
+  const na = `<label class="ic-na"><input type="checkbox" data-ic-na="${key}" ${r.na ? 'checked' : ''} ${icSaving ? 'disabled' : ''}> N/A</label>`;
+  if (kit) return `<div class="ic-row${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
+      <span class="ic-task">${e(label)}</span>
+      <input type="text" class="ic-in" data-ic-name="kit" maxlength="200" aria-label="Kit supplier" placeholder="Supplier" value="${e(r.name || '')}" ${off}>
+      <label class="ic-ordered"><input type="checkbox" data-ic-done="kit" ${r.done ? 'checked' : ''} ${off}> Ordered</label>
+      ${na}
+    </div>`;
+  // Active firms that do this trade, plus whoever is booked now.
+  const firms = (installers || []).filter(f => (f.active && f.trades.includes(key)) || f.id === r.firm || f.id === icBase.rows[key].firm);
+  if (r.firm && !firms.some(f => f.id === r.firm)) firms.push({ id: r.firm, name: firmName(r.firm, key), active: true });
+  // From before firms were picked from a list: a typed name, or a tick with no name.
+  const before = icBase.rows[key], typed = before.firm ? '' : before.name ? `${before.name} (typed in before)` : before.done ? 'Booked, no name given' : '';
+  return `<div class="ic-row${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
+      <span class="ic-task">${e(label)}</span>
+      <span class="ic-pick"><select class="ic-in" data-ic-firm="${key}" aria-label="${e(label)} firm" ${off}>
+        <option value="">Nobody yet</option>
+        ${typed ? `<option value="typed" ${!r.firm && (r.name || r.done) ? 'selected' : ''}>${e(typed)}</option>` : ''}
+        ${firms.map(f => `<option value="${e(f.id)}" ${f.id === r.firm ? 'selected' : ''}>${e(f.name)}${f.active ? '' : ' (no longer active)'}</option>`).join('')}
+      </select>${firms.length ? '' : `<small>No firm for this trade yet. ${isAdmin(currentUser) ? '<button type="button" class="ic-link" data-ic-settings>Add one in Settings</button>' : 'Ask a manager to add one.'}</small>`}</span>
+      <span class="ic-days"><input type="date" class="ic-in" data-ic-from="${key}" aria-label="${e(label)} first day" value="${e(r.from || '')}" ${r.firm ? off : 'disabled'}><span>to</span>
+        <input type="date" class="ic-in" data-ic-to="${key}" aria-label="${e(label)} last day" value="${e(r.to || '')}" ${r.firm ? off : 'disabled'}></span>
+      ${na}
+    </div>`;
+}
+
+// Redrawing while someone is typing would take the cursor away, so anything
+// that isn't this form itself (live updates, quotes, contacts) leaves it alone.
+function renderInstallChecklist(own) {
+  if ((icEditing || icSaving) && !own) return;
+  const el = id => document.getElementById(id);
   const unlocked = installUnlocked();
   const closed = !!currentLead && typeof CONTACT_OUTCOME[currentLead.latest_outcome]?.stage === 'string';
-  document.getElementById('install-sec').classList.toggle('locked', !unlocked);
-  document.getElementById('install-unlocked').style.display = unlocked ? '' : 'none';
-  const lockedEl = document.getElementById('install-locked');
-  lockedEl.style.display = unlocked ? 'none' : '';
+  el('install-sec').classList.toggle('locked', !unlocked);
+  el('install-unlocked').style.display = unlocked ? '' : 'none';
+  el('install-locked').style.display = unlocked ? 'none' : '';
+  const progress = el('ic-progress');
   if (!unlocked) {
-    document.getElementById('ic-progress').textContent = 'Locked';
-    document.getElementById('ic-progress').classList.remove('all-done');
-    lockedEl.innerHTML = closed
+    progress.textContent = 'Locked';
+    progress.classList.remove('all-done');
+    el('install-locked').innerHTML = closed
       ? '<span>This lead is closed, so there is no install to plan.</span>'
       : `<span>Unlocks when the quote is accepted. Then you will:</span>
-         <ul><li>Send the order contract and take the £200 deposit</li><li>Apply to the DNO and wait for approval</li><li>Book the install date and send it to the installs team</li><li>Book the trades and order the kit (the list depends on whether it is a solar or heat pump install)</li></ul>`;
+         <ul><li>Send the order contract and take the £200 deposit</li><li>Apply to the DNO and wait for approval</li><li>Book the install date</li><li>Book the firms and order the kit (the list depends on what the job is)</li></ul>`;
     return;
   }
-  const tasks = installTasksFor(currentLead?.product);
-  const lock = icEditing ? '' : 'disabled';
-  const typeRow = `<div class="ic-type">${escapeHtml((INSTALL_TYPES[currentLead?.product] || INSTALL_TYPES.solar).label)} install <span class="ic-type-hint">Change the job type with Edit at the top to switch the list</span></div>`;
-  document.getElementById('ic-rows').innerHTML = typeRow + tasks.map(t => {
-    const na = !!currentChecklist?.[`${t.key}_na`];
-    return `
-    <div class="ic-row ${na ? 'ic-na-active' : ''}" id="ic-row-${t.key}">
-      <label class="ic-check"><input type="checkbox" id="ic-done-${t.key}" ${currentChecklist?.[`${t.key}_done`] ? 'checked' : ''} ${na ? 'disabled' : lock}> ${escapeHtml(t.label)}</label>
-      <input type="text" id="ic-name-${t.key}" placeholder="${escapeHtml(t.placeholder)}" value="${escapeHtml(currentChecklist?.[`${t.key}_name`] || '')}" ${na ? 'disabled' : lock}>
-      <label class="ic-na"><input type="checkbox" id="ic-na-${t.key}" ${na ? 'checked' : ''} ${lock}> N/A</label>
-      <span class="ic-meta" id="ic-meta-${t.key}"></span>
-    </div>`;
-  }).join('');
-  // N/A greys out that row's tick and name straight away (saved on Save).
-  tasks.forEach(t => {
-    document.getElementById(`ic-na-${t.key}`).addEventListener('change', e => {
-      const na = e.target.checked;
-      document.getElementById(`ic-done-${t.key}`).disabled = na;
-      document.getElementById(`ic-name-${t.key}`).disabled = na;
-      document.getElementById(`ic-row-${t.key}`).classList.toggle('ic-na-active', na);
-    });
-  });
-  document.getElementById('ic-rows').classList.toggle('ic-locked', !icEditing);
-  document.getElementById('ic-edit-btn').style.display = icEditing ? 'none' : '';
-  document.getElementById('ic-save-btn').style.display = icEditing ? '' : 'none';
-  document.getElementById('ic-cancel-btn').style.display = icEditing ? '' : 'none';
-  renderInstallChecklistProgress();
+  const s = icEditing ? icDraft : icState(), types = icTypes(), dates = icDates();
+  const tasks = installTasksFor(types, icAsChecklist(s)), left = installOutstanding(types, icAsChecklist(s)).length;
+  const ready = icLoadedFor === currentLead.id && icQuotesFor === currentLead.id && !icProblem;
+  progress.textContent = left ? `${tasks.length - left} of ${tasks.length} sorted` : 'All booked';
+  progress.classList.toggle('all-done', !left);
+
+  // Firms booked before the install date last changed, and still on other days.
+  const moved = dates?.movedAt ? tasks.filter(({ key }) => {
+    const b = currentBookings[key];
+    return b?.starts_on && b.updated_at < dates.movedAt && !(b.starts_on === dates.first && b.ends_on === dates.last);
+  }).map(t => `${t.label.toLowerCase()} (${installRangeText(currentBookings[t.key].starts_on, currentBookings[t.key].ends_on)})`) : [];
+  const problem = icProblem || (icQuotesFor === 'failed' ? "The quotes didn't load, so this can't be changed. Refresh the page to try again." : '');
+  el('ic-top').innerHTML = `<div class="ic-date">${dates ? `<b>Install ${escapeHtml(installRangeText(dates.first, dates.last))}</b>` : '<b>No install date yet</b><span>Log contact, then "Scheduled for install"</span>'}
+      <span class="ic-types">${types.map(t => `${QUOTE_TYPE[t].icon} ${escapeHtml(QUOTE_TYPE[t].label)}`).join(' + ')}</span></div>
+    ${moved.length ? `<div class="ic-moved">The install date has changed since these were booked: ${escapeHtml(moved.join(', '))}. Check the days still suit.</div>` : ''}
+    ${problem ? `<div class="ic-moved">${escapeHtml(problem)}</div>` : ''}`;
+  el('ic-rows').innerHTML = tasks.map(icRowHtml).join('');
+  const extras = icEditing ? installExtrasFor(types, icAsChecklist(s)) : [];
+  el('ic-extra').innerHTML = extras.map(t => `<button type="button" class="btn-ghost" data-ic-add="${t.key}" ${icSaving ? 'disabled' : ''}>+ Add ${t.label.toLowerCase()}</button>`).join('');
+  el('ic-notes').innerHTML = icEditing
+    ? `<label for="ic-notes-in">Notes for installers</label>
+       <textarea id="ic-notes-in" maxlength="2000" rows="3" ${icSaving ? 'disabled' : ''}>${escapeHtml(s.notes || '')}</textarea>
+       <small>Installers will see this. Don't put phone numbers or private details here.</small>`
+    : s.notes ? `<b>Notes for installers</b><p>${escapeHtml(s.notes)}</p>` : '';
+  el('ic-edit-btn').style.display = icEditing ? 'none' : '';
+  el('ic-edit-btn').disabled = !ready;
+  el('ic-save-btn').style.display = el('ic-cancel-btn').style.display = icEditing ? '' : 'none';
+  el('ic-save-btn').disabled = el('ic-cancel-btn').disabled = icSaving;
 }
 
 document.getElementById('ic-edit-btn').addEventListener('click', () => {
   if (!currentLead || blockedReadOnly()) return;
+  icBase = icState(); icDraft = icState();
   icEditing = true;
+  document.getElementById('ic-status').textContent = '';
+  renderInstallChecklist(true);
+});
+document.getElementById('ic-cancel-btn').addEventListener('click', () => {
+  icEditing = false; icDraft = icBase = null;   // redraw from what is saved, anyone else's changes included
   document.getElementById('ic-status').textContent = '';
   renderInstallChecklist();
 });
-document.getElementById('ic-cancel-btn').addEventListener('click', () => {
-  icEditing = false;   // discard: redraw from the saved checklist
-  document.getElementById('ic-status').textContent = '';
-  renderInstallChecklist();
+
+// Everything typed goes straight into icDraft; only the row it changes is redrawn.
+function icRedrawRow(key, focus) {
+  document.getElementById(`ic-row-${key}`).outerHTML = icRowHtml(INSTALL_TASKS.find(t => t.key === key));
+  document.querySelector(`#ic-row-${key} ${focus}`)?.focus({ preventScroll: true });
+}
+const icCard = document.getElementById('install-checklist-card');
+icCard.addEventListener('input', e => {
+  if (!icEditing) return;
+  if (e.target.id === 'ic-notes-in') icDraft.notes = e.target.value;
+  if (e.target.dataset.icName) icDraft.rows[e.target.dataset.icName].name = e.target.value;
+});
+icCard.addEventListener('change', e => {
+  if (!icEditing) return;
+  const d = e.target.dataset, key = d.icFirm || d.icFrom || d.icTo || d.icNa || d.icDone;
+  if (!key) return;
+  const r = icDraft.rows[key], was = icBase.rows[key];
+  if (d.icDone) { r.done = e.target.checked; return; }
+  if (d.icFrom) {
+    r.from = e.target.value || null;
+    if (!r.from) r.to = null; else if (!r.to || r.to < r.from) r.to = r.from;
+    document.querySelector(`[data-ic-to="${key}"]`).value = r.to || '';
+    return;
+  }
+  if (d.icTo) { r.to = e.target.value || null; return; }
+  if (d.icNa) {
+    if (e.target.checked && r.firm && !confirm(`Take ${firmName(r.firm, key)} off this job and mark ${INSTALL_TASKS.find(t => t.key === key).label.toLowerCase()} N/A?`)) { e.target.checked = false; return; }
+    // A typed name or kit supplier is kept, so N/A can be undone, now or later.
+    if (e.target.checked && r.firm) Object.assign(r, { firm: null, from: null, to: null, name: null, done: false });
+    else if (!e.target.checked && !r.name && !r.done) Object.assign(r, was);
+    r.na = e.target.checked;
+    icRedrawRow(key, '[data-ic-na]');
+    return;
+  }
+  const pick = e.target.value;
+  if (!pick || pick === 'typed') Object.assign(r, { firm: null, from: null, to: null, name: pick ? was.name : null, done: pick ? was.done : false });
+  else {
+    const days = icDates();
+    Object.assign(r, { firm: pick, name: null, done: false, from: r.from || days?.first || null, to: r.to || days?.last || null });
+  }
+  icRedrawRow(key, '[data-ic-firm]');
+});
+icCard.addEventListener('click', e => {
+  const add = e.target.closest('[data-ic-add]');
+  if (add && icEditing) {
+    icDraft.extra.push(add.dataset.icAdd);
+    renderInstallChecklist(true);
+    document.querySelector(`#ic-row-${add.dataset.icAdd} .ic-in`)?.focus({ preventScroll: true });
+  }
+  if (e.target.closest('[data-ic-settings]')) openFuelModal().then(() => document.getElementById('in-section').scrollIntoView());
 });
 document.getElementById('ic-save-btn').addEventListener('click', saveInstallChecklist);
 
 async function saveInstallChecklist() {
-  if (!currentLead || blockedReadOnly()) return;
-  const prospectId = currentLead.id;
-  const statusEl = document.getElementById('ic-status');
-  const payload = { prospect_id: prospectId };
-  installTasksFor(currentLead.product).forEach(({ key }) => {
-    // N/A and Done are mutually exclusive: N/A wins.
-    const na = document.getElementById(`ic-na-${key}`).checked;
-    payload[`${key}_na`] = na;
-    payload[`${key}_done`] = na ? false : document.getElementById(`ic-done-${key}`).checked;
-    payload[`${key}_name`] = document.getElementById(`ic-name-${key}`).value.trim() || null;
-  });
-  const btn = document.getElementById('ic-save-btn');
-  btn.disabled = true;
-  statusEl.textContent = 'Saving…';
-  const { data, error } = await db.from('install_checklists')
-    .upsert(payload, { onConflict: 'prospect_id' })
-    .select('*').single();
-  btn.disabled = false;
-  if (!currentLead || currentLead.id !== prospectId) return;
-  if (error) { statusEl.textContent = 'Failed to save: ' + error.message; return; }
-  currentChecklist = data;
-  icEditing = false;
-  renderInstallChecklist();
-  statusEl.textContent = 'Saved';
-}
-
-function renderInstallHubStatus() {
-  const sent = !!currentLead?.install_hub_job_id;
-  document.getElementById('ih-not-sent').style.display = sent ? 'none' : 'block';
-  document.getElementById('ih-sent').style.display = sent ? 'block' : 'none';
-  if (sent) {
-    document.getElementById('ih-sent-status').textContent =
-      `Sent to the installs team ${formatShortDate(currentLead.sent_to_install_hub_at)}${currentLead.sent_to_install_hub_by_email ? ' by ' + currentLead.sent_to_install_hub_by_email : ''}.`;
-  } else {
-    document.getElementById('ih-scheduled-date').value = '';
-    document.getElementById('ih-status').textContent = '';
+  if (!currentLead || !icEditing || icSaving || blockedReadOnly()) return;
+  const prospectId = currentLead.id, status = document.getElementById('ic-status');
+  const rows = [];
+  for (const { key, label } of INSTALL_TASKS) {
+    const was = icBase.rows[key], d = icDraft.rows[key];
+    // done follows the dates once a firm is booked, so it isn't a change of its own.
+    const now = { ...d, name: d.firm ? null : (d.name || '').trim() || null, done: d.firm ? !!d.from : d.na && !was.na ? false : d.done };
+    if (JSON.stringify(now) === JSON.stringify(was)) continue;
+    if (now.firm && !now.from !== !now.to) { status.textContent = `${label}: give both days, or leave both empty.`; return; }
+    if (now.from && now.to < now.from) { status.textContent = `${label}: the last day is before the first.`; return; }
+    rows.push({ trade: key, was, now });
   }
-}
-
-document.getElementById('ih-send-btn').addEventListener('click', async () => {
-  if (blockedReadOnly()) return;
-  if (!currentLead) return;
-  const scheduledDate = document.getElementById('ih-scheduled-date').value;
-  const statusEl = document.getElementById('ih-status');
-  if (!scheduledDate) { statusEl.textContent = 'Pick a scheduled date first.'; return; }
-
-  const btn = document.getElementById('ih-send-btn');
-  btn.disabled = true; btn.textContent = 'Sending…';
-  statusEl.textContent = '';
-
-  lastOwnLeadSaveAt = Date.now();
-  const { data, error } = await db.functions.invoke('send-to-install-hub', {
-    body: { prospect_id: currentLead.id, scheduled_date: scheduledDate },
-  });
-
-  btn.disabled = false; btn.textContent = 'Send to installs team';
-
-  if (error || data?.error) {
-    statusEl.textContent = `Failed: ${data?.error || error.message}`;
-    return;
+  const extra = icDraft.extra.join() !== icBase.extra.join() ? { was: icBase.extra, now: icDraft.extra } : null;
+  const notes = (icDraft.notes || '').trim() !== (icBase.notes || '') ? { was: icBase.notes, now: icDraft.notes } : null;
+  if (rows.length || extra || notes) {
+    icSaving = true;
+    status.textContent = 'Saving…';
+    renderInstallChecklist(true);
+    let error;
+    try { ({ error } = await db.rpc('install_plan_save', { p_prospect: prospectId, p_rows: rows, p_extra: extra, p_notes: notes })); }
+    catch (err) { error = err; }
+    if (!currentLead || currentLead.id !== prospectId) return;   // openLead has already reset the form
+    icSaving = false;
+    if (error) {
+      // All or nothing: what was typed stays, ready to try again.
+      status.textContent = /^Someone else/.test(error.message || '')
+        ? `Not saved. ${error.message}. Press Cancel to see their change, then add yours.`
+        : `Not saved, nothing was changed: ${error.message || 'no connection'}`;
+      renderInstallChecklist(true);
+      return;
+    }
+    calStale();
+    await loadInstallChecklist(prospectId);
+    if (!currentLead || currentLead.id !== prospectId) return;
   }
-
-  currentLead.install_hub_job_id = data.job_id;
-  currentLead.install_hub_customer_id = data.customer_id;
-  currentLead.sent_to_install_hub_at = new Date().toISOString();
-  currentLead.sent_to_install_hub_by_email = currentUser?.email || null;
-  const listRow = allLeads.find(l => l.id === currentLead.id);
-  if (listRow) Object.assign(listRow, currentLead);
-  renderInstallHubStatus();
+  icEditing = false; icDraft = icBase = null;
   renderInstallChecklist();
-});
+  status.textContent = rows.length || extra || notes ? 'Saved' : '';
+}
 
 document.getElementById('back-btn').addEventListener('click', () => {
   if (history.state?.fromList) { history.back(); return; }
@@ -4536,15 +4624,7 @@ const mayEditQuotes = () => !!currentLead && canEditLead(currentLead);
 const openQuote = () => currentQuoteOptions.find(o => o.id === openQuoteId);
 const quoteNum = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
 
-// Same rule as migration 108, for quotes from before it.
-function quoteType(o, lead = currentLead) {
-  if (QUOTE_TYPE[o.quote_type]) return o.quote_type;
-  const name = o.label || '', price = Number(o.quote_price) || 0;
-  if (/annual|inspection|mainten|servic|clean/i.test(name) || (lead?.lead_type === 'commercial' && price > 0 && price <= 500)) return 'maint';
-  if (/\bashp\b|heat ?pump|air source/i.test(name)) return 'ashp';
-  if (/air ?con|split system/i.test(name)) return 'ac';
-  return ['ashp', 'ac'].includes(lead?.product) ? lead.product : 'solar';
-}
+const quoteType = (o, lead = currentLead) => typeOfQuote(o, lead);
 function quoteKits(o) {
   if (Array.isArray(o.kit_lines)) return o.kit_lines.map(k => ({ id: k.id, supplier: k.supplier || '', covers: k.covers || '', amount: quoteNum(k.amount) }));
   return Number(o.kit_price) ? [{ id: 'k1', supplier: '', covers: '', amount: Number(o.kit_price) }] : [];
@@ -4847,6 +4927,8 @@ function syncLeadSelectedQuotePrice() {
   const selected = currentQuoteOptions.filter(o => o.is_selected && o.quote_price != null);
   [listRow, currentLead].forEach(l => { l.quote_chosen = currentQuoteOptions.some(o => o.is_selected); l.commission_nobody = quoteCommissionNobody(); });
   listRow.quote_types = quoteTypesOf(currentQuoteOptions, listRow);
+  listRow.install_types = installTypes(currentQuoteOptions, listRow);
+  renderInstallChecklist();
   renderLeadType();
   listRow.selected_quote_price = selected.length ? selected.reduce((t, o) => t + Number(o.quote_price), 0) : null;
   renderOverviewQuotes();
@@ -4991,6 +5073,7 @@ async function loadQuoteOptions(prospectId) {
   if (!currentLead || currentLead.id !== prospectId) return; // detail view moved on while this was in flight
   if (error) {
     console.error('Failed to load quote options:', error);
+    if (icQuotesFor !== prospectId) { icQuotesFor = 'failed'; renderInstallChecklist(); }
     if (!currentQuoteOptions.length) document.getElementById('quote-options-list').innerHTML = '<div class="sec ld-lock"><b>The quotes didn’t load</b>Refresh the page to try again.</div>';
     return;
   }
@@ -5025,6 +5108,7 @@ async function loadQuoteOptions(prospectId) {
     });
   }
   currentQuoteOptions = options;
+  icQuotesFor = prospectId;
   let overtaken = false;
   options.forEach(o => {
     const d = quoteDrafts[o.id];
@@ -5036,6 +5120,7 @@ async function loadQuoteOptions(prospectId) {
   if (overtaken) showToast("Someone else saved this quote, so your unsaved changes to it were dropped.");
   renderQuotes();
   updateQuotesCount();
+  renderInstallChecklist();   // what needs booking follows the selected quotes
   [currentLead, allLeads.find(l => l.id === prospectId)].forEach(l => { if (l) { l.quote_chosen = options.some(o => o.is_selected); l.commission_nobody = quoteCommissionNobody(); } });
   renderProgress();
   if (docsLoaded) renderDocs();   // quote folders need the quotes' names
@@ -7327,7 +7412,7 @@ document.getElementById('lm-submit').addEventListener('click', async () => {
     created_by_email: currentUser?.email || null,
     assigned_to_email: isAdmin(currentUser) ? null : (currentUser?.email || '').toLowerCase() || null,
     lead_origin_id: originId,
-  }]).select('id, customer_name, lead_type, product, contact_phone, contact_email, address, postcode, created_at, install_hub_job_id, sent_to_install_hub_at, sent_to_install_hub_by_email, assigned_to_email, lead_channel, lead_origin_id, lead_cost').single();
+  }]).select('id, customer_name, lead_type, product, contact_phone, contact_email, address, postcode, created_at, assigned_to_email, lead_channel, lead_origin_id, lead_cost').single();
 
   btn.disabled = false; btn.textContent = 'Add lead';
 
@@ -7585,6 +7670,7 @@ async function openFuelModal() {
   document.getElementById('fuel-modal-overlay').classList.add('open');
   loadProducts();
   openCertSettings();
+  openInstallerSettings();
 }
 function closeFuelModal() { document.getElementById('fuel-modal-overlay').classList.remove('open'); }
 document.getElementById('settings-btn').addEventListener('click', openFuelModal);
@@ -7623,6 +7709,68 @@ document.getElementById('fm-save-btn').addEventListener('click', async () => {
   renderAllFuelBoxes();
   closeFuelModal();
   showToast('Settings saved. Fuel changes apply to new quote options.');
+});
+
+// ── Installers (migration 111, 2026-12-24): the firms offered on the Install
+// tab. Managers only, like the rest of Settings; each firm saves on its own. ──
+const INSTALL_TRADES = INSTALL_TASKS.filter(t => t.key !== 'kit');
+let inEditing = null;   // the firm being edited, {} for a new one
+async function openInstallerSettings() {
+  closeInstallerEditor();
+  const ok = await loadInstallers();
+  if (ok) renderInstallerList();
+  else document.getElementById('in-list').innerHTML = '<div class="quote-status" style="padding:10px">The installers didn\'t load. Close Settings and try again.</div>';
+}
+function renderInstallerList() {
+  document.getElementById('in-list').innerHTML = [...installers].sort((a, b) => b.active - a.active || a.name.localeCompare(b.name)).map(f => `
+    <div class="pm-row${f.active ? '' : ' retired'}"><div><div class="pm-name">${escapeHtml(f.name)}${f.active ? '' : ' (not active)'}</div>
+      <div class="pm-facts">${escapeHtml([INSTALL_TRADES.filter(t => f.trades.includes(t.key)).map(t => t.label).join(', '), f.contact_name, f.phone, f.email].filter(Boolean).join(' · '))}</div></div>
+      <button type="button" class="ic-link" data-in-edit="${escapeHtml(f.id)}">Edit</button></div>`).join('')
+    || '<div class="quote-status" style="padding:10px">No firms yet. Add the first one.</div>';
+}
+function closeInstallerEditor() { inEditing = null; const el = document.getElementById('in-editor'); el.style.display = 'none'; el.innerHTML = ''; }
+function openInstallerEditor(f) {
+  inEditing = f;
+  const el = document.getElementById('in-editor'), e = escapeHtml;
+  el.innerHTML = `<div class="pm-grid">
+      <div><label for="in-name">Firm or person</label><input id="in-name" maxlength="120" value="${e(f.name || '')}"></div>
+      <div><label for="in-contact">Contact name</label><input id="in-contact" maxlength="120" value="${e(f.contact_name || '')}"></div>
+      <div><label for="in-phone">Phone</label><input id="in-phone" type="tel" maxlength="40" value="${e(f.phone || '')}"></div>
+      <div><label for="in-email">Email (their own, not a Turbine one)</label><input id="in-email" type="email" maxlength="200" value="${e(f.email || '')}"></div>
+      <div class="full"><label>Trades</label><div class="in-trades">${INSTALL_TRADES.map(t => `<label><input type="checkbox" value="${t.key}" ${f.trades?.includes(t.key) ? 'checked' : ''}> ${e(t.label)}${t.key === 'installer' ? ' (air con)' : ''}</label>`).join('')}</div></div>
+      ${f.id ? `<div class="full in-trades"><label><input type="checkbox" id="in-active" ${f.active ? 'checked' : ''}> Active (untick to stop offering them; jobs they are booked on keep them)</label></div>` : ''}
+    </div>
+    <div class="pm-editor-btns"><span class="quote-status" id="in-status" role="status"></span>
+      <button class="btn-secondary" type="button" id="in-cancel">Cancel</button><button class="btn-primary" type="button" id="in-save">Save installer</button></div>`;
+  el.style.display = '';
+  document.getElementById('in-name').focus();
+}
+async function saveInstaller() {
+  const val = id => document.getElementById(id).value.trim(), status = document.getElementById('in-status'), f = inEditing;
+  const row = { name: val('in-name'), contact_name: val('in-contact') || null, phone: val('in-phone') || null, email: val('in-email') || null,
+    trades: [...document.querySelectorAll('#in-editor .in-trades input[value]')].filter(b => INSTALL_TRADES.some(t => t.key === b.value) && b.checked).map(b => b.value),
+    active: document.getElementById('in-active')?.checked ?? true };
+  if (!row.name) { status.textContent = 'Give the firm a name.'; return; }
+  if (!row.trades.length) { status.textContent = 'Tick at least one trade.'; return; }
+  const btn = document.getElementById('in-save');
+  btn.disabled = true; status.textContent = 'Saving…';
+  const { data, error } = f.id
+    ? await db.from('installers').update(row).eq('id', f.id).eq('updated_at', f.updated_at).select('id')
+    : await db.from('installers').insert([row]).select('id');
+  if (inEditing !== f) return;   // closed meanwhile
+  btn.disabled = false;
+  if (error) { status.textContent = error.code === '23505' ? 'That firm is already on the list.' : 'Not saved: ' + error.message; return; }
+  if (!data.length) { status.textContent = 'Someone else just changed this firm. Cancel, then open it again.'; return; }
+  calStale();
+  await openInstallerSettings();
+  if (currentLead) { if (icEditing) renderInstallChecklist(true); else loadInstallChecklist(currentLead.id); }
+}
+document.getElementById('in-add-btn').addEventListener('click', () => openInstallerEditor({}));
+document.getElementById('in-section').addEventListener('click', e => {
+  const edit = e.target.closest('[data-in-edit]');
+  if (edit) openInstallerEditor(installers.find(f => f.id === edit.dataset.inEdit));
+  if (e.target.id === 'in-cancel') closeInstallerEditor();
+  if (e.target.id === 'in-save') saveInstaller();
 });
 
 // ── Products (migration 074, Greg 2026-11-19). Managers only (the whole
@@ -8203,6 +8351,7 @@ async function refreshLeadsList(alongside) {
       l.selected_quote_price = quotePrices[l.id]?.price ?? null;
       l.quote_chosen = !!quotePrices[l.id]?.chosen;
       l.quote_types = quoteTypesOf(quotePrices[l.id]?.quotes || [], l);
+      l.install_types = installTypes(quotePrices[l.id]?.quotes, l);
       l.commission_nobody = !!quotePrices[l.id]?.nobody;
     }
   });

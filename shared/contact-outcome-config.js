@@ -48,8 +48,8 @@ const CONTACT_OUTCOME = {
   // 6 Install — DNO approval comes back before the install can be booked
   // (added at the user's request 2026-10-12).
   "DNO Submitted":     { stage: 5, color: "#5b8fc9", soft: "#e0eaf6", label: "DNO application submitted", requiresDate: false, next: "Wait for the DNO decision. Chase them if there's no answer" },
-  "DNO Approved":      { stage: 5, color: "#3f7fc0", soft: "#dbe6f3", label: "DNO approved", requiresDate: false, next: "Book the install date and send the job to the installs team" },
-  "Scheduled for Install": { stage: 5, color: "#2f6fb3", soft: "#dbe6f2", label: "Scheduled for install", requiresDate: true, dateLabel: "Install date", next: "Finish the install checklist: scaffold, electrician, roofer, kit" },
+  "DNO Approved":      { stage: 5, color: "#3f7fc0", soft: "#dbe6f3", label: "DNO approved", requiresDate: false, next: "Book the install date, then the firms on the Install tab" },
+  "Scheduled for Install": { stage: 5, color: "#2f6fb3", soft: "#dbe6f2", label: "Scheduled for install", requiresDate: true, dateLabel: "Install date", next: "Book the firms and kit on the Install tab" },
   "Completed":         { stage: 5, color: "#1f8a52", soft: "#dcf0e4", label: "Installed", requiresDate: false, next: "Send the handover pack, MCS certificate and the balance invoice (payable within 7 days)" },
   // 7 Complete
   "Job Closed":        { stage: 6, color: "#16703f", soft: "#d6ebde", label: "Paid, job closed", requiresDate: false, next: "Ask for a Google review and a referral. Nothing else to do." },
@@ -60,7 +60,7 @@ const CONTACT_OUTCOME = {
   "Not Suitable":      { stage: "lost", color: "#9a8478", soft: "#eee6e1", label: "Not suitable", requiresDate: false, next: "Closed. Note why in the log (roof, shading, property or grant eligibility)." },
   "Lost On Price":     { stage: "lost", color: "#b85544", soft: "#f0d3ce", label: "Lost on price", requiresDate: false, next: "Closed. Note the price they were comparing against, if known." },
   "Lost To Competitor":{ stage: "lost", color: "#a0473a", soft: "#ecd0cb", label: "Went with competitor", requiresDate: false, next: "Closed. Note which company, if known." },
-  "Cancelled":         { stage: "lost", color: "#8c3a2f", soft: "#e8cdc8", label: "Cancelled after signing", requiresDate: false, next: "Closed. Tell the installs team. Inside the 14-day cooling-off the £200 deposit is refunded (less any DNO admin they asked us to start); after it, the deposit is kept and other costs incurred may be invoiced." },
+  "Cancelled":         { stage: "lost", color: "#8c3a2f", soft: "#e8cdc8", label: "Cancelled after signing", requiresDate: false, next: "Closed. Tell any booked firms and take them off the Install tab. Inside the 14-day cooling-off the £200 deposit is refunded (less any DNO admin they asked us to start); after it, the deposit is kept and other costs incurred may be invoiced." },
   // Bad lead — counts against the lead supplier
   "Invalid Details":   { stage: "bad", color: "#7d5ba6", soft: "#e7def2", label: "Wrong number / invalid details", requiresDate: false, next: "Closed. Counts against the lead supplier." },
   "Duplicate":         { stage: "bad", color: "#8f72b3", soft: "#ebe4f4", label: "Duplicate", requiresDate: false, next: "Closed. Note which lead it duplicates." },

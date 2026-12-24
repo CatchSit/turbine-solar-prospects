@@ -1,5 +1,13 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-24: stage 4A, installers and bookings: LIVE 24 Dec, migrations 110, 093 and 111 RUN.** `crm.html`, `home.html`, `shared/install-config.js`, `shared/contact-outcome-config.js`.
+> - **Installers:** firms are kept in Settings (`installers`, managers only). The Install tab books one firm per trade with its own dates (`install_bookings`), saved all or nothing by `install_plan_save`. No dates means "not confirmed".
+> - **The checklist follows the booking:** triggers in 111 copy the firm and Done onto `install_checklists`, so Home and the calendar keep reading the checklist, and an old page can't undo a booking.
+> - **Which trades a job needs** goes by the types of its selected quotes (`installTasksFor`), one list for `crm.html` and `home.html`. Maintenance needs an electrician; roofer and kit can be added (`extra_tasks`).
+> - **Removed:** "Send to installs team" and its Leads filter and column. The `prospects` columns and the `send-to-install-hub` function stay until the hub website is retired.
+> - **Tested:** the three migrations on a throwaway local Postgres; screens with faked saves. Real saves not yet confirmed.
+> - **Next:** 4B, the installers' app on this database with a login per firm (customer name and address only); 4C, site features. Notes are outside this public repo, in `Projects/installers-plan/`.
+
 > **2026-12-23: lead page tweaks (LIVE 23 Dec, no migration).** `crm.html`.
 > - **Top card:** the "Next:" bar, "Missing:" line and Email button are gone. Status sits beside the job type (`.lh-status`), with any booked date (`#ns-due`) and "customer email to send" (`#ns-email`).
 > - **Quotes:** the buttons are at the end of the quotes row (`.q-acts`). The open quote joins its details like a folder tab (`.q-card.on.join`, `.q-open`): dark outline, or green when it is the selected quote. Only cards in the bottom row can join; an upper-row card, or any card on a phone, shares the outline colour only.

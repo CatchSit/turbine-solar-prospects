@@ -576,6 +576,7 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 <script src="shared/rep-config.js"></script>
 <script src="shared/commission-config.js"></script>
 <script src="shared/final-costs.js"></script>
+<script src="shared/install-config.js"></script>
 <script src="shared/grant-area-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -810,25 +811,6 @@ function leadLink(p) { return p.source === 'manual' ? `crm.html?lead=${encodeURI
 const LEAD_COLUMNS = 'id, source, customer_name, address, postcode, lead_type, product, assigned_to_email, created_at, install_hub_job_id, install_scheduled_date, lead_channel, lead_cost';
 // Same cost fields and margin formula as crm.html's QUOTE_COST_FIELDS /
 // quoteOptionTotals(): margin = quote price − (sum of costs + lead cost).
-// Install checklist items (install_checklists, migration 044) — edited on
-// crm.html's lead page. short = how they read in "still to book: …".
-// Solar jobs need scaffold, electrician, roofer, kit; heat pump (ASHP) jobs
-// need electrician, plumber, scaffold, kit, going by the lead's product
-// (migration 068). INSTALL_TASKS is every task, in the Install prep
-// table's column order.
-const INSTALL_TASKS = [
-  { key: 'scaffold',    label: 'Scaffold',    short: 'scaffold' },
-  { key: 'electrician', label: 'Electrician', short: 'electrician' },
-  { key: 'roofer',      label: 'Roofer',      short: 'roofer' },
-  { key: 'plumber',     label: 'Plumber',     short: 'plumber' },
-  { key: 'installer',   label: 'Installer',   short: 'installer' },
-  { key: 'kit',         label: 'Kit',         short: 'kit order' },
-];
-const INSTALL_TYPE_TASKS = { solar: ['scaffold', 'electrician', 'roofer', 'kit'], ashp: ['electrician', 'plumber', 'scaffold', 'kit'], ac: ['installer', 'kit'] };
-function installTasksFor(product) {
-  const keys = INSTALL_TYPE_TASKS[product] || INSTALL_TYPE_TASKS.solar;
-  return keys.map(k => INSTALL_TASKS.find(t => t.key === k));
-}
 const QUOTE_COST_FIELDS = ['kit_price', 'scaffold_price', 'electrical_cost', 'roofer_cost', 'mcs_cost',
   'fuel_cost', 'commission_cost', 'heat_loss_epc_cost', 'plumbing_cost'];
 
@@ -836,7 +818,7 @@ async function loadPipelineData() {
   const [manual, contacts, options, checklists, enquiries, commissions, claimLines, fcJobs, fcQuotes, fcLines] = await Promise.all([
     fetchAll(() => db.from('prospects').select(LEAD_COLUMNS).eq('source', 'manual').is('deleted_at', null).order('id')),
     fetchAll(() => db.from('prospect_contacts').select('prospect_id, outcome, contacted_at, follow_up_date, install_end_date').is('deleted_at', null).order('contacted_at', { ascending: false })),
-    fetchAll(() => db.from('quote_options').select(`id, prospect_id, label, quote_price, is_selected, ${QUOTE_COST_FIELDS.join(', ')}`).is('deleted_at', null).order('id')),
+    fetchAll(() => db.from('quote_options').select(`id, prospect_id, label, quote_price, quote_type, is_selected, ${QUOTE_COST_FIELDS.join(', ')}`).is('deleted_at', null).order('id')),
     fetchAll(() => db.from('install_checklists').select('*').order('prospect_id')),
     fetchAll(() => db.from('website_enquiries').select('prospect_id, received_at, form, channel, is_new_lead, utm_campaign, gclid').order('received_at', { ascending: false })),
     // Who earns each option's commission (migration 061). Losing this shouldn't take the whole pipeline down.
@@ -927,9 +909,10 @@ async function loadPipelineData() {
     const checklist = checklistByLead[p.id] || null;
     // N/A tasks (migration 047) count as resolved, same as done — a job
     // with no scaffold needed shouldn't sit in "To pick up" forever.
-    const outstanding = installTasksFor(p.product).filter(t => !checklist?.[`${t.key}_done`] && !checklist?.[`${t.key}_na`]);
+    const jobTypes = installTypes(opts, p);
+    const outstanding = installOutstanding(jobTypes, checklist);
     const webEnquiries = enquiriesByLead[p.id] || [];
-    return { ...p, contacts: cs, latest, stage, value, valueOption, valueOptions, fc, installDate, installEnd, completedAt, closedAt, earned, claim, commission, commissionTo, commissionState, checklist, outstanding, webEnquiries, wonAt: wonContact?.contacted_at || null };
+    return { ...p, contacts: cs, latest, stage, value, valueOption, valueOptions, fc, installDate, installEnd, completedAt, closedAt, earned, claim, commission, commissionTo, commissionState, checklist, jobTypes, outstanding, webEnquiries, wonAt: wonContact?.contacted_at || null };
   });
 }
 
@@ -1067,7 +1050,7 @@ LOADERS.pipeline = async function () {
    one shows the name if entered ("not confirmed") or "To book". */
 function prepCell(l, task, soon) {
   const c = l.checklist;
-  if (!installTasksFor(l.product).includes(task)) return '<span class="muted">Not needed</span>';
+  if (!installTasksFor(l.jobTypes, c).includes(task)) return '<span class="muted">Not needed</span>';
   const name = c?.[`${task.key}_name`];
   if (c?.[`${task.key}_na`]) {
     return `<span class="prep na"><span class="status-icon neutral" aria-hidden="true">–</span><span class="muted">N/A</span></span>`;
@@ -1089,15 +1072,15 @@ function installPrepCard(leads) {
     const soon = daysTo != null && daysTo <= 7;
     const when = daysTo == null ? '<span class="muted">No install date</span>'
       : `${fmtDate(l.installDate)}${l.installEnd ? ` to ${fmtDate(l.installEnd)}` : ''}<div class="muted">${daysTo < 0 ? `${-daysTo} day${daysTo === -1 ? '' : 's'} ago` : daysTo === 0 ? 'Today' : `In ${daysTo} day${daysTo === 1 ? '' : 's'}`}</div>`;
-    const needed = installTasksFor(l.product).length;
+    const needed = installTasksFor(l.jobTypes, l.checklist).length;
     const resolved = needed - l.outstanding.length; // done + N/A
-    return `<tr><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a><div class="muted">${l.product === 'ashp' ? 'Heat pump' : l.product === 'ac' ? 'Air con' : 'Solar'}</div></td>
+    return `<tr><td><a href="${leadLink(l)}">${escapeHtml(leadName(l))}</a><div class="muted">${l.jobTypes.map(t => t === 'maint' ? 'Maintenance' : PRODUCT_LABEL[t]).join(' + ')}</div></td>
       <td style="white-space:nowrap">${when}</td>
       ${INSTALL_TASKS.map(t => `<td>${prepCell(l, t, soon)}</td>`).join('')}
       <td class="num"><strong>${resolved}</strong> / ${needed}</td></tr>`;
   }).join('');
   return `<div class="card">
-    <div class="card-head"><h2>Install prep</h2><span class="hint">${jobs.length} scheduled job${jobs.length === 1 ? '' : 's'} · ${outstanding} item${outstanding === 1 ? '' : 's'} still to book · tick items off on the CRM lead page</span></div>
+    <div class="card-head"><h2>Install prep</h2><span class="hint">${jobs.length} scheduled job${jobs.length === 1 ? '' : 's'} · ${outstanding} item${outstanding === 1 ? '' : 's'} still to book · book them on the lead's Install tab</span></div>
     <table><thead><tr><th>Job</th><th>Install date</th>${INSTALL_TASKS.map(t => `<th>${t.label}</th>`).join('')}<th class="num">Resolved</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="8" class="empty">No jobs scheduled for install.</td></tr>'}</tbody></table>
   </div>`;
