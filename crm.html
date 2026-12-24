@@ -5339,7 +5339,7 @@ async function restoreLeadDocument(docId, reloadContext) {
    (they get linked from the proposal). Building Control was added
    2026-11-19 (migration 077). Null = Other. */
 const DOC_CATEGORIES = [
-  { key: 'survey',          label: 'Site survey' },
+  { key: 'survey',          label: 'Survey Paperwork' },
   { key: 'bills',           label: 'Bills and usage' },
   // 'design' is not offered at lead level any more (Greg 2026-11-14): the
   // design / MCS estimate and the quote live inside each quote option,
@@ -5369,9 +5369,9 @@ const DOC_CATEGORIES = [
   // stray row still shows (as Install: Other).
   { key: 'install_photos',  label: 'Installation photos', leadUpload: false, photo: true },
   // Photo folders (Greg 2026-12-08, migration 099), shown as a grid.
-  { key: 'survey_roof',        label: 'Survey: Roof',         photo: true, group: 'Survey' },
-  { key: 'survey_electrical',  label: 'Survey: Electrical',   photo: true, group: 'Survey' },
-  { key: 'survey_other',       label: 'Survey: Other',        photo: true, group: 'Survey' },
+  { key: 'survey_roof',        label: 'Site Images: Roof',         photo: true, group: 'Survey' },
+  { key: 'survey_electrical',  label: 'Site Images: Electrical',   photo: true, group: 'Survey' },
+  { key: 'survey_other',       label: 'Site Images: Other',        photo: true, group: 'Survey' },
   { key: 'install_roof',       label: 'Install: Roof',        photo: true, group: 'Install' },
   { key: 'install_electrical', label: 'Install: Electrical',  photo: true, group: 'Install' },
   { key: 'install_other',      label: 'Install: Other',       photo: true, group: 'Install' },
@@ -5462,7 +5462,7 @@ function renderDocs() {
     <section class="sec"><div class="doc-top"><h3>${escapeHtml(docFolderTitle(docFolder))}</h3><span class="n">${shown.length || 'No'} file${shown.length === 1 ? '' : 's'}</span><span class="ld-sp"></span>
       ${photos && shown.length ? `<button type="button" class="btn-ghost ph-pick" onclick="togglePhotoSelect()">${photoSelecting ? 'Done' : 'Select'}</button>` : ''}
       ${shown.length > 1 ? '<button type="button" class="btn-ghost" onclick="downloadDocs(null)">Download all</button>' : ''}</div>
-      ${/^survey_/.test(docFolder) ? '<p class="doc-seen">Booked installers can see the photos in this folder.</p>' : ''}
+      ${/^survey_/.test(docFolder) ? '<p class="doc-seen">Booked installers can see the photos in this folder.</p>' : docFolder === 'survey' ? '<p class="doc-seen">Installers can\'t see this folder. Put photos of the property in Site Images.</p>' : ''}
       ${!shown.length ? '<div class="doc-none">Nothing in this folder yet.<br><button type="button" class="doc-txt" data-doc-pick>Upload a file here</button></div>'
         : photos ? photoGridHtml(shown) : shown.map(row).join('')}</section></div>`;
   queueDocThumbs();
