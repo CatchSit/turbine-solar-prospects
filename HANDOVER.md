@@ -1,5 +1,11 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-31: feel and polish: LIVE, no migration.** `shared/feel.js` (new), `crm.html`, `home.html`, `invoices.html`, `prices.html`, `commission.html`.
+> - **`shared/feel.js`** (global `Feel`, loaded right after `app-menu.js`): save confirmation, tooltips, plain-English errors (it replaces `alert`), field messages (`Feel.check`), busy buttons, and going back to the same place on a page. Movement fades with use, counted per user in the browser; "reduce motion" switches it off.
+> - **Rule:** nothing says saved until the database has answered.
+> - **`crm.html`:** shorter Leads toolbar (a "..." menu; Order by is in Filter and sort), and Install tab lines edit in place with a pencil.
+> - Not on `index.html` or `monitoring.html`. The browser's own confirm and prompt boxes are unchanged. Tested on made-up data in Chrome, desktop and phone width; not yet with real leads, Safari or a real phone.
+
 > **2026-12-31: telling installer firms: LIVE (114 and 115 run, function deployed, page published); app 1.4.0 being built.** `crm.html`, `114_installer_alerts.sql`, `115_installer_alerts_schedule.sql`, `functions/installer-alerts`, `_shared/installer-messages.ts`.
 > - **What it does:** when a firm is booked, moved or taken off a job, it gets an app notification and an email once the change has stood for 15 minutes, so a mistake put right in that time is never sent. When a firm marks its work finished, the lead's assigned rep is emailed (info@ if there isn't one).
 > - **How:** every 5 minutes the function takes what is due from `installer_alerts_take()`, which compares the bookings with what each firm was last told (`installer_notices`). Three tries, then the Install tab says to ring them. Bookings made before 114 is run are treated as known.

@@ -752,7 +752,7 @@ tbody tr:hover { background: var(--surface2); }
    controls that would fail. Uploading documents stays open to everyone
    (migration 071, Greg 2026-11-17), so the upload controls are not hidden. */
 .readonly-banner { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 500; }
-#detail-view.lead-readonly :is(#log-contact-btn, #create-proposal-btn, #ic-edit-btn, #log-contact-btn-2, #details-edit-btn,
+#detail-view.lead-readonly :is(#log-contact-btn, #create-proposal-btn, #ic-edit-btn, .ic-change, #log-contact-btn-2, #details-edit-btn,
   #ho-edit-btn, #ho-upload-row, #ho-build-btn,
   .doc-remove-link, .doc-cat-move, .ph-pick,
   .email-due-actions) { display: none !important; }
@@ -764,7 +764,7 @@ tbody tr:hover { background: var(--surface2); }
 .sidebar-phone-head + h4 { margin-top: 0; }
 /* The main menu takes 218px, so on laptops the filters open beside the list only when asked for. */
 @media (min-width: 761px) and (max-width: 1600px) {
-  #filters-btn { display: inline-block; }
+  #filters-btn { display: inline-flex; }
   body:not(.filters-open) .leads-sidebar { display: none; }
 }
 @media (max-width: 760px) {
@@ -801,7 +801,7 @@ tbody tr:hover { background: var(--surface2); }
   .view-toggle { width: 100%; }
   .view-toggle button { flex: 1; padding: 9px 6px; font-size: 13.5px; }
   #leads-search { order: -1; width: 100%; max-width: none; padding: 10px 12px; }
-  #filters-btn { display: inline-block; flex: 1; }
+  #filters-btn { display: inline-flex; flex: 1; }
   .sort-by { flex: 1 1 100%; }
   .sort-by select { flex: 1; }
   .table-header-tools > button { flex: 1 1 auto; }
@@ -1108,7 +1108,7 @@ tbody tr:hover { background: var(--surface2); }
 .q-open :is(.q-f, .q-kr) :is(input, select) { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: #fff; color: var(--text); font: inherit; font-size: 13.5px; }
 .q-open :is(input, select):disabled { opacity: .75; }
 .q-open input[type=number] { font-variant-numeric: tabular-nums; }
-.q-fg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.q-fg { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
 .q-fix { padding: 8px 0; }
 .q-kr { display: grid; grid-template-columns: 1.2fr 1fr 96px 58px; gap: 10px; align-items: center; margin-bottom: 8px; }
 .q-kr.h { font-size: 12.5px; color: var(--text2); margin-bottom: 3px; }
@@ -1152,6 +1152,78 @@ tbody tr:hover { background: var(--surface2); }
   body:has(#panel-quotes:not([hidden]) #q-save:not([hidden])) .am-ff { display: none; }
   .q-open :is(input, select) { font-size: 16px !important; }
 }
+/* ── Feel and polish (Greg 2026-12-31): the Leads toolbar, one line across
+   each row, and one booking opened at a time. The rest is shared/feel.js. ── */
+.tb-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.table-header { padding: 14px 16px; }
+.table-header h2 { font-size: 18px; margin-right: 8px; }
+.table-header-tools { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; }
+.table-header-tools > :is(button, .more) { flex: none; }
+.table-header-tools :is(.btn-ghost, .btn-primary), #leads-search { height: 36px; }
+.table-header-tools .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px 0 11px; white-space: nowrap; }
+.table-header .view-toggle { height: 36px; flex: none; }
+.table-header input#leads-search { flex: 0 1 400px; width: auto; min-width: 120px; max-width: none; font-size: 13px; }
+.tb-sp { flex: 1; }
+.only-chip { height: 30px; padding: 0 11px; border: 0; border-radius: 100px; background: var(--text); color: #fff; font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.only-chip span { margin-left: 4px; opacity: .8; } .only-chip[hidden] { display: none; }
+#wrap.cal-mode .only-chip { display: none; }
+.more { position: relative; }
+#leads-more-btn { width: 36px; padding: 0; } #leads-more-btn .tb-i { stroke-width: 3; }
+#leads-more-btn.working .tb-i { animation: fl-spin .8s linear infinite; }
+.more-menu { position: absolute; right: 0; top: 42px; z-index: 50; min-width: 214px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px rgba(13,24,18,.18); transform-origin: 100% 0; animation: more-in .16s cubic-bezier(.2,.8,.2,1); }
+.more-menu.quick { animation-duration: .07s; } .more-menu[hidden] { display: none; }
+@keyframes more-in { from { opacity: 0; transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .more-menu { animation: none; } }
+.more-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; }
+.more-menu button:hover { background: var(--surface2); }
+.more-menu .tb-i { color: var(--text2); }
+.more-menu b { margin-left: auto; padding: 1px 8px; border-radius: 100px; background: var(--surface2); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.more-menu button[aria-pressed=true], .more-menu button[aria-pressed=true] .tb-i { background: var(--accentDim); color: var(--accentDk); }
+.more-menu .ruled { margin-top: 6px; padding-top: 11px; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }
+.table-card { overflow: visible; } .table-card > :last-child, #leads-table-scroll { border-radius: 0 0 12px 12px; }   /* the menu hangs below a short list */
+#sort-by-wrap label { cursor: pointer; }
+#leads-sort { width: 100%; font: inherit; font-size: 13px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.leads-sidebar h4 { letter-spacing: .055em; }
+.sidebar-chip-count { font-variant-numeric: tabular-nums; }
+.type-prod { display: inline-block; margin: 0 6px 0 0; padding: 0; font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+.type-who { color: var(--text2); }
+@media (min-width: 761px) {
+  #leads-table-scroll td { vertical-align: middle; height: 52px; padding-top: 6px; padding-bottom: 6px; }
+  #leads-table-scroll td:first-child { font-weight: 500; font-size: 13px; min-width: 112px; }
+  #leads-table-scroll :is(th, td) { padding-left: 8px; padding-right: 8px; } #leads-table-scroll :is(th, td):first-child { padding-left: 16px; }
+  #leads-table-scroll .num { text-align: right; white-space: nowrap; }
+  #leads-table-scroll td:nth-child(5) { font-weight: 600; }
+  #leads-table-scroll :is(th, td):last-child { padding-right: 16px; }
+}
+.ld-tabs button { flex: 1 0 150px; }
+.ld-link.copy-all svg { margin: 0; }
+.ho-grid .ho-ticks { display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 4px 0; }
+.q-save.done [data-q-act=undo] { display: none; }
+.ic-row.view { grid-template-columns: 110px minmax(140px, 1fr) minmax(130px, 200px) 150px 34px; min-height: 57px; }
+.ic-row.view .ic-meta { grid-column: 2 / 5; }
+.ic-change { width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--accentDk); }
+.ic-change:hover:not(:disabled) { background: var(--accentDim); border-color: var(--accentDk); }
+.ic-change:disabled { opacity: .4; cursor: default; }
+.ic-change svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic-row.open { margin: 0 -12px; padding: 14px 12px; background: #f0f8f3; border-radius: 10px; }
+.ic-foot { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ic-msg { font-size: 13px; color: #a3402f; font-weight: 500; }
+@media (max-width: 760px) {
+  .table-header h2 { margin: 0; }
+  .table-header-tools { flex-wrap: wrap; }
+  .table-header .view-toggle { height: auto; }
+  .table-header input#leads-search { flex: 1 0 100%; height: 44px; }
+  .table-header-tools :is(.btn-ghost, .btn-primary) { height: 44px; } #leads-more-btn { width: 48px; }
+  .table-header-tools > .btn-ghost, .table-header-tools > .btn-primary { flex: 1; }
+  .tb-sp { display: none; }
+  .more-menu button { padding: 13px 12px; font-size: 15px; }
+  .only-chip { height: 38px; }
+  #leads-sort { padding: 11px 10px; }
+  .ic-row.view { grid-template-columns: minmax(0, 1fr) auto 44px; }
+  .ic-row.view .ic-change { order: 2; width: 44px; height: 44px; }
+  .ic-row.view .ic-meta { grid-column: 1 / -1; }
+  .ic-foot { order: 5; grid-column: 1 / -1; } .ic-foot button { flex: 1; min-height: 44px; } .ic-msg:not(:empty) { flex: 1 0 100%; }
+}
 </style>
 </head>
 <body>
@@ -1170,13 +1242,23 @@ tbody tr:hover { background: var(--surface2); }
 </div>
 <script src="shared/manager-config.js"></script>
 <script src="shared/app-menu.js"></script>
+<script src="shared/feel.js"></script>
 
 <div id="wrap" style="display:none">
 
   <div id="leads-view">
     <div class="leads-layout">
-      <aside class="leads-sidebar" id="leads-sidebar" aria-label="Filters">
-        <div class="sidebar-phone-head"><strong>Filters</strong><button class="modal-close" type="button" id="filters-close-btn" aria-label="Close filters">✕</button></div>
+      <aside class="leads-sidebar" id="leads-sidebar" aria-label="Filter and sort">
+        <div class="sidebar-phone-head"><strong>Filter and sort</strong><button class="modal-close" type="button" id="filters-close-btn" aria-label="Close filters">✕</button></div>
+        <div id="sort-by-wrap"><h4><label for="leads-sort">Order by</label></h4>
+        <select id="leads-sort">
+                <option value="activity">Latest activity</option>
+                <option value="newest">Newest added</option>
+                <option value="oldest">Oldest added</option>
+                <option value="due">Next booked date</option>
+                <option value="name">Name A to Z</option>
+                <option value="quote">Highest quote</option>
+              </select></div>
         <h4>Type</h4>
         <div id="sidebar-type-list"></div>
         <h4>Job</h4>
@@ -1199,24 +1281,21 @@ tbody tr:hover { background: var(--surface2); }
               <button type="button" data-view="list" aria-pressed="true" class="active">List</button>
               <button type="button" data-view="board" aria-pressed="false">Stages</button>
             </div>
-            <label class="sort-by" id="sort-by-wrap">Order by
-              <select id="leads-sort">
-                <option value="activity">Latest activity</option>
-                <option value="newest">Newest added</option>
-                <option value="oldest">Oldest added</option>
-                <option value="due">Next booked date</option>
-                <option value="name">Name A to Z</option>
-                <option value="quote">Highest quote</option>
-              </select>
-            </label>
-            <input type="text" id="leads-search" placeholder="Search by name, address, phone, email…"/>
-            <button class="btn-secondary" type="button" id="missing-btn" aria-pressed="false">Missing details</button>
-            <button class="btn-secondary" type="button" id="filters-btn" aria-controls="leads-sidebar" aria-expanded="false">Filters</button>
-            <button class="btn-secondary" type="button" id="refresh-leads-btn" title="Reload the leads list">↻ Refresh</button>
-            <button class="btn-secondary" type="button" id="show-deleted-leads-btn" style="display:none">Recently deleted</button>
-            <button class="btn-secondary" type="button" id="lead-suppliers-btn" style="display:none">Lead suppliers</button>
-            <button class="btn-secondary" type="button" id="settings-btn" style="display:none">Settings</button>
-            <button class="btn-primary" id="add-lead-btn">+ Add lead</button>
+            <input type="text" id="leads-search" placeholder="Search name, address, phone or email" aria-label="Search leads"/>
+            <button class="only-chip" type="button" id="missing-chip" hidden>Missing details only <span aria-hidden="true">✕</span></button>
+            <span class="tb-sp"></span>
+            <button class="btn-ghost" type="button" id="filters-btn" aria-controls="leads-sidebar" aria-expanded="false"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter and sort</button>
+            <span class="more">
+              <button class="btn-ghost" type="button" id="leads-more-btn" aria-label="More" data-tip="More" aria-haspopup="true" aria-expanded="false" aria-controls="leads-more"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+              <span class="more-menu" id="leads-more" hidden>
+                <button type="button" id="missing-btn" aria-pressed="false"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h9M4 18h6M17 14v3M17 20.5h.01"/></svg><span>Missing details</span><b id="missing-n"></b></button>
+                <button type="button" id="lead-suppliers-btn" style="display:none"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg><span>Lead suppliers</span></button>
+                <button type="button" id="refresh-leads-btn"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span>Refresh</span></button>
+                <button type="button" id="show-deleted-leads-btn" class="ruled" style="display:none"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Recently deleted</span></button>
+              </span>
+            </span>
+            <button type="button" id="settings-btn" style="display:none">Settings</button>
+            <button class="btn-primary" id="add-lead-btn">Add lead</button>
           </div>
         </div>
         <div class="pk-wait" id="pockla-wait" style="display:none"></div>
@@ -1226,7 +1305,7 @@ tbody tr:hover { background: var(--surface2); }
         <div class="table-scroll" id="leads-table-scroll">
           <table>
             <thead><tr>
-              <th>Customer</th><th>Type</th><th>Origin</th><th>Status</th><th>Quote</th><th>Contact</th><th>Address</th><th>Postcode</th><th>Assigned to</th><th>Last activity</th><th>Added</th>
+              <th>Customer</th><th>Type</th><th>Origin</th><th>Status</th><th class="num">Quote</th><th>Contact</th><th>Address</th><th>Postcode</th><th>Assigned to</th><th class="num">Last activity</th><th class="num">Added</th>
             </tr></thead>
             <tbody id="leads-body"></tbody>
           </table>
@@ -1364,7 +1443,7 @@ tbody tr:hover { background: var(--surface2); }
                 <div class="ic-extra" id="ic-extra"></div>
                 <div class="ic-notes" id="ic-notes"></div>
                 <div class="ic-actions">
-                  <button class="btn-secondary" type="button" id="ic-edit-btn">Edit</button>
+                  <button class="btn-secondary" type="button" id="ic-edit-btn">Edit all and notes</button>
                   <button class="btn-secondary" type="button" id="ic-cancel-btn" style="display:none">Cancel</button>
                   <button class="btn-primary" type="button" id="ic-save-btn" style="display:none">Save</button>
                 </div>
@@ -2076,9 +2155,10 @@ function blockedReadOnly() {
 }
 
 let toastTimer = null;
-function showToast(text) {
+// done = it really happened, so it gets the tick.
+function showToast(text, done) {
   const el = document.getElementById('live-toast');
-  el.textContent = text;
+  if (done) Feel.ok(el, text); else el.textContent = text;
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 7000);
@@ -2219,7 +2299,7 @@ function renderLeadsTable() {
     if (!activeSourceFilters.has(leadOriginKey(d))) return false;
     return true;
   }).filter((d, i, list) => {
-    if (i === 0) document.getElementById('missing-btn').textContent = `Missing details ${list.filter(x => leadGaps(x).length).length}`;
+    if (i === 0) document.getElementById('missing-n').textContent = list.filter(x => leadGaps(x).length).length;
     return !missingOnly || leadsView === 'calendar' || leadGaps(d).length;
   });
   document.getElementById('empty-state').style.display = leads.length ? 'none' : 'block';
@@ -2242,9 +2322,8 @@ function renderLeadsTable() {
   body.innerHTML = '';
   sorted.forEach(d => {
     const cfg = LEAD_TYPE[d.lead_type];
-    // Two short lines (Greg 2026-12-04): Domestic / Commercial, then the job.
-    const prodHtml = leadTypes(d).map(t => `<div class="type-prod" style="color:${QUOTE_TYPE[t].color}">${QUOTE_TYPE[t].icon} ${QUOTE_TYPE[t].label}</div>`).join('');
-    const typeTag = (cfg ? `<span class="tag"><span class="tag-dot" style="background:${cfg.color}"></span>${cfg.label}</span>` : '') + prodHtml;
+    // The job, then domestic / commercial beside it (Greg 2026-12-31).
+    const typeTag = leadTypes(d).map(t => `<span class="type-prod" style="color:${QUOTE_TYPE[t].color}">${QUOTE_TYPE[t].icon} ${QUOTE_TYPE[t].label}</span>`).join('') + (cfg ? `<span class="type-who">${cfg.label.toLowerCase()}</span>` : '');
     const contact = [
       d.contact_phone ? escapeHtml(d.contact_phone) : '',
       d.contact_email ? escapeHtml(d.contact_email) : '',
@@ -2257,26 +2336,49 @@ function renderLeadsTable() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${escapeHtml(d.customer_name || 'Unnamed lead')}${missingOnly ? `<span class="lead-missing">Missing: ${leadGaps(d).map(g => g[0]).join(', ')}</span>` : ''}</td>
-      <td>${typeTag}</td>
+      <td class="type-cell">${typeTag}</td>
       <td><span class="tag"><span class="tag-dot" style="background:${originColor(leadOriginKey(d))}"></span>${escapeHtml(originLabel(leadOriginKey(d)))}</span></td>
       <td class="status-cell">${statusBadgeHtml(d.latest_outcome, leadStatusDates(d))}${openSuggestionLeadIds.has(d.id) ? '<br><span class="status-email">✉ Email suggests a change</span>' : ''}</td>
-      <td>${quoteCell}</td>
+      <td class="num">${quoteCell}</td>
       <td class="contact-cell">${contact}</td>
       <td>${escapeHtml(d.address || '') || '—'}</td>
       <td>${escapeHtml(d.postcode || '') || '—'}</td>
       <td>${assignedCell}</td>
-      <td>${formatShortDate(lastActivityOf(d)) || '—'}</td>
-      <td>${formatShortDate(d.created_at) || '—'}</td>`;
+      <td class="num">${formatShortDate(lastActivityOf(d)) || '—'}</td>
+      <td class="num">${formatShortDate(d.created_at) || '—'}</td>`;
     tr.addEventListener('click', () => openLeadDetail(d));
     body.appendChild(tr);
   });
 }
 
 document.getElementById('leads-search').addEventListener('input', renderLeadsTable);
-document.getElementById('missing-btn').addEventListener('click', e => {
+['missing-btn', 'missing-chip'].forEach(id => document.getElementById(id).addEventListener('click', () => {
   missingOnly = !missingOnly;
-  e.currentTarget.setAttribute('aria-pressed', missingOnly);
+  document.getElementById('missing-btn').setAttribute('aria-pressed', missingOnly);
+  document.getElementById('missing-chip').hidden = !missingOnly;   // always in sight while it is hiding leads
   renderLeadsTable();
+}));
+
+/* The "…" menu: everything on this page that isn't used every day. */
+const moreBtn = document.getElementById('leads-more-btn'), moreMenu = document.getElementById('leads-more');
+function setMoreOpen(open, refocus) {
+  if (moreMenu.hidden === !open) return;
+  moreMenu.hidden = !open;
+  moreBtn.setAttribute('aria-expanded', open);
+  if (open) moreMenu.classList.toggle('quick', Feel.level('more-menu') > 1);
+  else if (refocus) moreBtn.focus();
+}
+moreBtn.addEventListener('click', () => { Feel.hideTip(); setMoreOpen(moreMenu.hidden); });
+moreMenu.addEventListener('click', e => { if (e.target.closest('button')) setMoreOpen(false); });
+document.addEventListener('click', e => { if (!e.target.closest('.more')) setMoreOpen(false); });
+document.querySelector('.more').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { setMoreOpen(false, true); return; }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  setMoreOpen(true);
+  const items = [...moreMenu.querySelectorAll('button')].filter(b => b.offsetParent), at = items.indexOf(document.activeElement);
+  items[at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length].focus();
 });
 document.getElementById('leads-sort').value = leadsSort;
 document.getElementById('leads-sort').addEventListener('change', e => {
@@ -2525,11 +2627,13 @@ function renderLeadsBoard(leads) {
     });
   visibleLeadIds = columns.flatMap(c => c.leads.map(d => d.id));
   if (currentLead) updatePrevNextButtons();
+  const spots = document.getElementById('leads-view').style.display === 'none' ? listSpots : boardSpots();
   document.getElementById('leads-board').innerHTML = columns.map(({ col, leads: colLeads }) => `
-    <section class="board-col" style="--col-color:${col.color}">
+    <section class="board-col" data-col="${escapeHtml(col.label)}" style="--col-color:${col.color}">
       <div class="board-col-h">${col.num ? `<small>${col.num}</small>` : ''}${escapeHtml(col.label)}<span class="board-col-count">${colLeads.length}</span></div>
       <div class="board-col-b">${colLeads.length ? colLeads.map(boardCardHtml).join('') : '<div class="board-empty">No leads</div>'}</div>
     </section>`).join('');
+  putBoardSpots(spots);
 }
 document.getElementById('leads-board').addEventListener('click', e => {
   const card = e.target.closest('.board-card');
@@ -3004,10 +3108,11 @@ function toggleDeletedLeads() {
   const section = document.getElementById('deleted-leads-section');
   const btn = document.getElementById('show-deleted-leads-btn');
   const showing = section.style.display !== 'none';
-  if (showing) { section.style.display = 'none'; btn.textContent = 'Recently deleted'; return; }
+  if (showing) { section.style.display = 'none'; btn.lastElementChild.textContent = 'Recently deleted'; return; }
   section.style.display = 'block';
-  btn.textContent = 'Hide recently deleted';
+  btn.lastElementChild.textContent = 'Hide recently deleted';
   if (!deletedLeadsLoaded) { deletedLeadsLoaded = true; loadDeletedLeads(); }
+  section.scrollIntoView({ block: 'nearest' });
 }
 document.getElementById('show-deleted-leads-btn').addEventListener('click', toggleDeletedLeads);
 
@@ -3070,12 +3175,12 @@ document.getElementById('details-copy-btn').addEventListener('click', async e =>
   if (!btn.dataset.copy) return;
   const ok = await copyText(btn.dataset.copy);
   if (!ok) { showToast("Couldn't copy. Select the text and press Ctrl+C instead."); return; }
-  btn.classList.add('copied');
-  btn.innerHTML = `${COPIED_ICON}<span>Copied</span>`;
+  btn.classList.add('copied', 'fl-on');
+  btn.setAttribute('aria-label', 'Copied');
   clearTimeout(btn._copyTimer);
   btn._copyTimer = setTimeout(() => {
-    btn.classList.remove('copied');
-    btn.innerHTML = `${COPY_ICON}<span>Copy all</span>`;
+    btn.classList.remove('copied', 'fl-on');
+    btn.removeAttribute('aria-label');
   }, 1500);
 });
 
@@ -3113,8 +3218,8 @@ function populateLeadFields(lead) {
   const allText = [lead.customer_name, lead.address, lead.postcode, lead.contact_phone, lead.contact_email].map(v => (v || '').trim()).filter(Boolean).join('\n');
   const copyAll = document.getElementById('details-copy-btn');
   copyAll.dataset.copy = allText;
-  copyAll.innerHTML = `${COPY_ICON}<span>Copy all</span>`;
-  copyAll.classList.remove('copied');
+  if (!copyAll.innerHTML) copyAll.innerHTML = `<span class="fl-sw">${COPY_ICON}${COPIED_ICON}</span><span class="fl-w"><span>Copy all</span><span aria-hidden="true">Copied</span></span>`;
+  copyAll.classList.remove('copied', 'fl-on');
   copyAll.style.display = allText && document.getElementById('ld-form').style.display === 'none' ? '' : 'none';
 
   document.getElementById('ld-name').value = lead.customer_name || '';
@@ -3155,6 +3260,21 @@ function populateLeadFields(lead) {
 }
 
 let listScrollY = 0;
+/* Where everything was left: the list (and each stage's own column), and
+   each lead with its tab, for as long as this page is open. */
+let listSpots = null;
+const leadSpots = {};
+function noteLeadSpot() { if (currentLead) leadSpots[currentLead.id] = { y: scrollY, tab: leadTab }; }
+function boardSpots() {
+  const b = document.getElementById('leads-board');
+  return { left: b.scrollLeft, table: document.getElementById('leads-table-scroll').scrollLeft, cols: Object.fromEntries([...b.querySelectorAll('.board-col')].map(c => [c.dataset.col, c.querySelector('.board-col-b').scrollTop])) };
+}
+function putBoardSpots(s) {
+  if (!s) return;
+  const b = document.getElementById('leads-board');
+  b.scrollLeft = s.left; document.getElementById('leads-table-scroll').scrollLeft = s.table;
+  b.querySelectorAll('.board-col').forEach(c => { c.querySelector('.board-col-b').scrollTop = s.cols[c.dataset.col] || 0; });
+}
 function showLeadsList() {
   unsubscribeFromLead();
   currentLead = null;
@@ -3167,14 +3287,21 @@ function showFromAddress() {
   document.querySelectorAll('[id$="modal-overlay"].open, .dv-overlay.open').forEach(o => o.classList.remove('open'));
   const id = new URLSearchParams(location.search).get('lead');
   const lead = id && allLeads.find(l => l.id === id);
-  if (lead) { if (currentLead?.id !== id) openLeadDetail(lead, false); return; }
+  if (lead) {
+    if (currentLead?.id === id) return;
+    openLeadDetail(lead, false);
+    const spot = leadSpots[id];   // gone back to it: same tab, same place
+    if (spot) { if (!tabFromAddress()) setLeadTab(spot.tab, false); if (leadTab === spot.tab) Feel.goTo(spot.y); }
+    return;
+  }
+  noteLeadSpot();
   const view = location.hash === '#calendar' ? 'calendar' : listView;
   const wasLead = !!currentLead;
   showLeadsList();
   if (view === 'calendar') calStale();   // the lead page may have changed a date or checklist tick
   if (view !== leadsView || view === 'calendar') setLeadsView(view);
   AppMenu.setActive(view === 'calendar' ? 'crm.html#calendar' : 'crm.html#leads');
-  if (wasLead) window.scrollTo(0, listScrollY);
+  if (wasLead) { putBoardSpots(listSpots); Feel.goTo(listScrollY); }
 }
 window.addEventListener('popstate', showFromAddress);
 window.menuGo = key => {
@@ -3182,9 +3309,9 @@ window.menuGo = key => {
   if (key === 'crm.html#settings' && isAdmin(currentUser)) { document.getElementById('settings-btn').click(); return true; }
   const address = key === 'crm.html#calendar' ? 'crm.html#calendar' : 'crm.html';
   if (currentLead || (leadsView === 'calendar') !== (key === 'crm.html#calendar')) history.pushState(null, '', address);
-  listScrollY = 0;
+  listScrollY = 0; listSpots = null;
   showFromAddress();
-  window.scrollTo(0, 0);
+  Feel.goTo(0);
   return true;
 };
 window.menuOpenLead = id => {
@@ -3195,7 +3322,10 @@ window.menuOpenLead = id => {
 };
 
 function openLeadDetail(lead, addToHistory = true) {
-  if (!currentLead) listScrollY = window.scrollY;
+  if (!currentLead) { listScrollY = window.scrollY; listSpots = boardSpots(); }
+  else noteLeadSpot();
+  Object.keys(tabSpots).forEach(k => delete tabSpots[k]);
+  seenTabs.clear();
   if (addToHistory && currentLead?.id !== lead.id) {
     history.pushState({ fromList: !currentLead }, '', `crm.html?lead=${encodeURIComponent(lead.id)}`);
   }
@@ -3208,7 +3338,7 @@ function openLeadDetail(lead, addToHistory = true) {
   renderEmailsDue();
   document.getElementById('leads-view').style.display = 'none';
   document.getElementById('detail-view').style.display = 'block';
-  window.scrollTo(0, 0);
+  Feel.goTo(0);
   // Nothing of the last lead may show while this one loads.
   currentQuoteOptions = []; openQuoteId = null; quoteRenaming = quoteAdding = false; fcData = null; leadDocRows = []; allDocRows = []; currentLeadEmails = [];
   docFolder = 'all'; upFiles = []; photoSel.clear(); photoSelecting = false; docsLoaded = false;
@@ -3221,6 +3351,7 @@ function openLeadDetail(lead, addToHistory = true) {
   renderOverviewQuotes(); renderStaging();
   document.getElementById('doc-list').innerHTML = '<div class="sec ld-lock">Loading…</div>';
   setLeadTab(tabFromAddress() || defaultLeadTab(lead), false);
+  seenTabs.add(leadTab);
 
   populateLeadFields(lead);
   applyLeadEditAccess();
@@ -3248,7 +3379,7 @@ function openLeadDetail(lead, addToHistory = true) {
   ensureRoadMiles(lead);
   loadLeadDocuments(lead.id);
   loadActivity(lead.id);
-  currentChecklist = null; currentBookings = {}; icNotices = []; icDraft = icBase = icInstall = icProblem = null; icEditing = icSaving = false; icLoadedFor = icQuotesFor = null;
+  currentChecklist = null; currentBookings = {}; icNotices = []; icDraft = icBase = icInstall = icProblem = icOnly = null; icMsg = ''; icEditing = icSaving = false; icLoadedFor = icQuotesFor = null;
   document.getElementById('ic-status').textContent = '';
   renderInstallChecklist();
   loadInstallChecklist(lead.id);
@@ -3508,7 +3639,7 @@ document.getElementById('rv-send').addEventListener('click', async () => {
   btn.disabled = true; btn.textContent = 'Sending…';
   const { reason } = await rvInvoke({ contact_id: rvContactId, send: true });
   if (reason) { alert(reason); btn.disabled = false; btn.textContent = 'Send email'; }
-  else { closeRvModal(); showToast(`${rvKind.done} emailed to ${who}.`); }
+  else { closeRvModal(); showToast(`${rvKind.done} emailed to ${who}.`, true); }
   if (currentLead?.id === leadId) loadActivity(leadId);
 });
 
@@ -3638,7 +3769,7 @@ document.getElementById('mc-send').addEventListener('click', async () => {
     btn.disabled = false; btn.textContent = 'Send email';
   } else {
     closeMcModal();
-    showToast(`Confirmation emailed to ${who}.`);
+    showToast(`Confirmation emailed to ${who}.`, true);
   }
   if (currentLead?.id === leadId) loadActivity(leadId);
 });
@@ -3868,7 +3999,7 @@ document.getElementById('activity-list').addEventListener('click', async e => {
   const id = currentLead.id;
   const { error } = await db.rpc('undo_auto_quote_sent', { p_contact: btn.dataset.undoSent });
   if (error) { btn.disabled = false; alert("Couldn't undo it: " + error.message); return; }
-  showToast('Undone.');
+  showToast('Undone.', true);
   await refreshLeadsList();
   if (currentLead?.id === id) loadActivity(id);
 });
@@ -4236,6 +4367,8 @@ document.getElementById('create-proposal-btn').addEventListener('click', () => {
 function setDetailsEditing(editing) {
   document.getElementById('ld-contact').style.display = editing ? 'none' : '';
   document.getElementById('ld-form').style.display = editing ? '' : 'none';
+  if (editing) Feel.grow('#ld-form', 'details');
+  else Feel.check(['#ld-name', '#ld-address', '#ld-postcode', '#ld-type-chips'].map(id => [id, true]));   // clears any marks
   document.getElementById('details-edit-btn').style.display = editing ? 'none' : '';
   document.getElementById('details-copy-btn').style.display = editing || !document.getElementById('details-copy-btn').dataset.copy ? 'none' : '';
 }
@@ -4243,6 +4376,7 @@ function setDetailsEditing(editing) {
 document.getElementById('details-edit-btn').addEventListener('click', () => { if (!blockedReadOnly()) setDetailsEditing(true); });
 document.getElementById('details-cancel-btn').addEventListener('click', () => {
   populateLeadFields(currentLead); // discard any unsaved typing
+  renderLeadType();
   setDetailsEditing(false);
 });
 
@@ -4253,9 +4387,12 @@ document.getElementById('details-save-btn').addEventListener('click', async () =
   const newPostcode = document.getElementById('ld-postcode').value.trim();
   const newPhone = document.getElementById('ld-phone').value.trim();
   const newEmail = document.getElementById('ld-email').value.trim();
-  if (!newName) { alert('Please enter a customer name.'); return; }
-  if (!newAddress || !newPostcode) { alert('Please enter an address and postcode.'); return; }
-  if (!selectedEditLeadType) { alert('Please pick the job type.'); return; }
+  if (!Feel.check([
+    ['#ld-name', newName, "Add the customer's name."],
+    ['#ld-address', newAddress, 'Add the address.'],
+    ['#ld-postcode', newPostcode, 'Add the postcode.'],
+    ['#ld-type-chips', selectedEditLeadType, 'Pick the job type.'],
+  ])) return;
 
   const btn = document.getElementById('details-save-btn');
   btn.disabled = true; btn.textContent = 'Saving…';
@@ -4441,9 +4578,12 @@ function installUnlocked() {
   return typeof stage === 'number' && stage >= 4;
 }
 
+// The one line being changed, or null when "Edit all" has them all open.
+let icOnly = null, icMsg = '';
+const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19zM14.5 6l3.5 3.5"/></svg>';
 function icRowHtml(task) {
-  const { key, label } = task, kit = key === 'kit', r = (icEditing ? icDraft : icState()).rows[key], e = escapeHtml;
-  if (!icEditing) {
+  const { key, label } = task, kit = key === 'kit', shut = !icEditing || (icOnly && icOnly !== key), r = (shut ? icState() : icDraft).rows[key], e = escapeHtml;
+  if (shut) {
     const who = r.firm ? firmName(r.firm, key) : r.name;
     const booked = r.firm ? !!r.from : r.done;
     const done = r.firm && currentBookings[key]?.finished_at;   // the firm's own tick, from the app (112)
@@ -4453,23 +4593,25 @@ function icRowHtml(task) {
       <span class="ic-who">${who && !r.na ? e(who) : '<span class="ic-none">–</span>'}</span>
       <span class="ic-when">${r.from && !r.na ? e(installRangeText(r.from, r.to)) : ''}</span>
       <span class="ic-state ${cls}">${word}</span>
+      <button type="button" class="ic-change" data-ic-change="${key}" aria-label="Change ${e(label.toLowerCase())}" data-tip="Change ${e(label.toLowerCase())}" ${icCanEdit() ? '' : 'disabled'}><span class="fl-sw">${PENCIL}${Feel.TICK}</span></button>
       <span class="ic-meta">${[installTaskMeta(key), r.na ? '' : icToldHtml(key)].filter(Boolean).join(' · ')}</span>
     </div>`;
   }
-  const off = r.na || icSaving ? 'disabled' : '';
+  const off = r.na || icSaving ? 'disabled' : '', open = icOnly ? ' open' : '';
+  const foot = !icOnly ? '' : `<div class="ic-foot"><button type="button" class="btn-primary" data-ic-save ${icSaving ? 'disabled' : ''}>${icSaving ? 'Saving…' : 'Save'}</button><button type="button" class="btn-ghost" data-ic-cancel ${icSaving ? 'disabled' : ''}>Cancel</button><span class="ic-msg" role="status">${e(icMsg)}</span></div>`;
   const na = `<label class="ic-na"><input type="checkbox" data-ic-na="${key}" ${r.na ? 'checked' : ''} ${icSaving ? 'disabled' : ''}> N/A</label>`;
-  if (kit) return `<div class="ic-row${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
+  if (kit) return `<div class="ic-row${open}${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
       <span class="ic-task">${e(label)}</span>
       <input type="text" class="ic-in" data-ic-name="kit" maxlength="200" aria-label="Kit supplier" placeholder="Supplier" value="${e(r.name || '')}" ${off}>
       <label class="ic-ordered"><input type="checkbox" data-ic-done="kit" ${r.done ? 'checked' : ''} ${off}> Ordered</label>
-      ${na}
+      ${na}${foot}
     </div>`;
   // Active firms that do this trade, plus whoever is booked now.
   const firms = (installers || []).filter(f => (f.active && f.trades.includes(key)) || f.id === r.firm || f.id === icBase.rows[key].firm);
   if (r.firm && !firms.some(f => f.id === r.firm)) firms.push({ id: r.firm, name: firmName(r.firm, key), active: true });
   // From before firms were picked from a list: a typed name, or a tick with no name.
   const before = icBase.rows[key], typed = before.firm ? '' : before.name ? `${before.name} (typed in before)` : before.done ? 'Booked, no name given' : '';
-  return `<div class="ic-row${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
+  return `<div class="ic-row${open}${r.na ? ' ic-na-active' : ''}" id="ic-row-${key}">
       <span class="ic-task">${e(label)}</span>
       <span class="ic-pick"><select class="ic-in" data-ic-firm="${key}" aria-label="${e(label)} firm" ${off}>
         <option value="">Nobody yet</option>
@@ -4478,9 +4620,11 @@ function icRowHtml(task) {
       </select>${firms.length ? '' : `<small>No firm for this trade yet. ${isAdmin(currentUser) ? '<button type="button" class="ic-link" data-ic-settings>Add one in Settings</button>' : 'Ask a manager to add one.'}</small>`}</span>
       <span class="ic-days"><input type="date" class="ic-in" data-ic-from="${key}" aria-label="${e(label)} first day" value="${e(r.from || '')}" ${r.firm ? off : 'disabled'}><span>to</span>
         <input type="date" class="ic-in" data-ic-to="${key}" aria-label="${e(label)} last day" value="${e(r.to || '')}" ${r.firm ? off : 'disabled'}></span>
-      ${na}
+      ${na}${foot}
     </div>`;
 }
+
+const icCanEdit = () => !!currentLead && icLoadedFor === currentLead.id && icQuotesFor === currentLead.id && !icProblem;
 
 // Redrawing while someone is typing would take the cursor away, so anything
 // that isn't this form itself (live updates, quotes, contacts) leaves it alone.
@@ -4504,7 +4648,7 @@ function renderInstallChecklist(own) {
   }
   const s = icEditing ? icDraft : icState(), types = icTypes(), dates = icDates();
   const tasks = installTasksFor(types, icAsChecklist(s)), left = installOutstanding(types, icAsChecklist(s)).length;
-  const ready = icLoadedFor === currentLead.id && icQuotesFor === currentLead.id && !icProblem;
+  const ready = icCanEdit();
   progress.textContent = left ? `${tasks.length - left} of ${tasks.length} sorted` : 'All booked';
   progress.classList.toggle('all-done', !left);
 
@@ -4516,31 +4660,49 @@ function renderInstallChecklist(own) {
     ${icNotToldOff().map(n => `<div class="ic-moved"><b class="ic-untold">${escapeHtml(firmName(n.installer_id))} hasn't been told they are off this job (${escapeHtml(installRangeText(n.told_from, n.told_to))}). Ring them.</b></div>`).join('')}
     ${problem ? `<div class="ic-moved">${escapeHtml(problem)}</div>` : ''}`;
   el('ic-rows').innerHTML = tasks.map(icRowHtml).join('');
-  const extras = icEditing ? installExtrasFor(types, icAsChecklist(s)) : [];
+  const all = icEditing && !icOnly;
+  const extras = all ? installExtrasFor(types, icAsChecklist(s)) : [];
   el('ic-extra').innerHTML = extras.map(t => `<button type="button" class="btn-ghost" data-ic-add="${t.key}" ${icSaving ? 'disabled' : ''}>+ Add ${t.label.toLowerCase()}</button>`).join('');
-  el('ic-notes').innerHTML = icEditing
+  el('ic-notes').innerHTML = all
     ? `<label for="ic-notes-in">Notes for installers</label>
        <textarea id="ic-notes-in" maxlength="2000" rows="3" ${icSaving ? 'disabled' : ''}>${escapeHtml(s.notes || '')}</textarea>
        <small>Installers will see this. Don't put phone numbers or private details here.</small>`
     : s.notes ? `<b>Notes for installers</b><p>${escapeHtml(s.notes)}</p>` : '';
   el('ic-edit-btn').style.display = icEditing ? 'none' : '';
   el('ic-edit-btn').disabled = !ready;
-  el('ic-save-btn').style.display = el('ic-cancel-btn').style.display = icEditing ? '' : 'none';
+  el('ic-save-btn').style.display = el('ic-cancel-btn').style.display = all ? '' : 'none';
+  el('ic-save-btn').textContent = icSaving ? 'Saving…' : 'Save';
   el('ic-save-btn').disabled = el('ic-cancel-btn').disabled = icSaving;
 }
 
-document.getElementById('ic-edit-btn').addEventListener('click', () => {
-  if (!currentLead || blockedReadOnly()) return;
+// What went wrong, or how it is going: beside the open line, or under the whole form.
+function icSay(text) {
+  icMsg = icOnly ? text : '';
+  const line = document.querySelector('#ic-rows .ic-msg');
+  if (line) line.textContent = icMsg;
+  document.getElementById('ic-status').textContent = icOnly ? '' : text;
+}
+// only = one line, opened where it is (Greg 2026-12-31); none = everything, with notes and extras.
+function icStart(only = null) {
+  if (!icCanEdit() || blockedReadOnly()) return;
   icBase = icState(); icDraft = icState();
-  icEditing = true;
-  document.getElementById('ic-status').textContent = '';
+  icEditing = true; icOnly = only;
+  icSay('');
+  const was = only && document.getElementById(`ic-row-${only}`).offsetHeight;
   renderInstallChecklist(true);
-});
-document.getElementById('ic-cancel-btn').addEventListener('click', () => {
-  icEditing = false; icDraft = icBase = null;   // redraw from what is saved, anyone else's changes included
-  document.getElementById('ic-status').textContent = '';
+  if (!only) return;
+  Feel.grow(`#ic-row-${only}`, 'ic-row', was);
+  (document.querySelector(`#ic-row-${only} .ic-in:not(:disabled)`) || document.querySelector(`#ic-row-${only} input`)).focus({ preventScroll: true });
+}
+function icStop() {
+  const was = icOnly;
+  icEditing = false; icDraft = icBase = icOnly = null;   // redraw from what is saved, anyone else's changes included
+  icSay('');
   renderInstallChecklist();
-});
+  return was;
+}
+document.getElementById('ic-edit-btn').addEventListener('click', () => icStart());
+document.getElementById('ic-cancel-btn').addEventListener('click', icStop);
 
 // Everything typed goes straight into icDraft; only the row it changes is redrawn.
 function icRedrawRow(key, focus) {
@@ -4583,7 +4745,18 @@ icCard.addEventListener('change', e => {
   }
   icRedrawRow(key, '[data-ic-firm]');
 });
+icCard.addEventListener('keydown', e => { if (e.key === 'Escape' && icOnly && !icSaving) { const was = icStop(); document.querySelector(`[data-ic-change="${was}"]`)?.focus({ preventScroll: true }); } });
 icCard.addEventListener('click', e => {
+  const change = e.target.closest('[data-ic-change]');
+  if (change && !icSaving) {
+    if (icOnly && JSON.stringify(icDraft) !== JSON.stringify(icBase)) {
+      icSay('Save or cancel this one first.');
+      document.querySelector('[data-ic-save]').focus({ preventScroll: true });
+    } else icStart(change.dataset.icChange);
+    return;
+  }
+  if (e.target.closest('[data-ic-save]')) { saveInstallChecklist(); return; }
+  if (e.target.closest('[data-ic-cancel]')) { const was = icStop(); document.querySelector(`[data-ic-change="${was}"]`)?.focus({ preventScroll: true }); return; }
   const add = e.target.closest('[data-ic-add]');
   if (add && icEditing) {
     icDraft.extra.push(add.dataset.icAdd);
@@ -4597,22 +4770,22 @@ document.getElementById('ic-save-btn').addEventListener('click', saveInstallChec
 
 async function saveInstallChecklist() {
   if (!currentLead || !icEditing || icSaving || blockedReadOnly()) return;
-  const prospectId = currentLead.id, status = document.getElementById('ic-status');
+  const prospectId = currentLead.id, only = icOnly;
   const rows = [];
   for (const { key, label } of INSTALL_TASKS) {
     const was = icBase.rows[key], d = icDraft.rows[key];
     // done follows the dates once a firm is booked, so it isn't a change of its own.
     const now = { ...d, name: d.firm ? null : (d.name || '').trim() || null, done: d.firm ? !!d.from : d.na && !was.na ? false : d.done };
     if (JSON.stringify(now) === JSON.stringify(was)) continue;
-    if (now.firm && !now.from !== !now.to) { status.textContent = `${label}: give both days, or leave both empty.`; return; }
-    if (now.from && now.to < now.from) { status.textContent = `${label}: the last day is before the first.`; return; }
+    if (now.firm && !now.from !== !now.to) { icSay(`${label}: give both days, or leave both empty.`); return; }
+    if (now.from && now.to < now.from) { icSay(`${label}: the last day is before the first.`); return; }
     rows.push({ trade: key, was, now });
   }
   const extra = icDraft.extra.join() !== icBase.extra.join() ? { was: icBase.extra, now: icDraft.extra } : null;
   const notes = (icDraft.notes || '').trim() !== (icBase.notes || '') ? { was: icBase.notes, now: icDraft.notes } : null;
   if (rows.length || extra || notes) {
     icSaving = true;
-    status.textContent = 'Saving…';
+    icSay('');
     renderInstallChecklist(true);
     let error;
     try { ({ error } = await db.rpc('install_plan_save', { p_prospect: prospectId, p_rows: rows, p_extra: extra, p_notes: notes })); }
@@ -4621,9 +4794,9 @@ async function saveInstallChecklist() {
     icSaving = false;
     if (error) {
       // All or nothing: what was typed stays, ready to try again.
-      status.textContent = /^Someone else/.test(error.message || '')
+      icSay(/^Someone else/.test(error.message || '')
         ? `Not saved. ${error.message}. Press Cancel to see their change, then add yours.`
-        : `Not saved, nothing was changed: ${error.message || 'no connection'}`;
+        : `Not saved. ${Feel.why(error)}`);
       renderInstallChecklist(true);
       return;
     }
@@ -4631,9 +4804,16 @@ async function saveInstallChecklist() {
     await loadInstallChecklist(prospectId);
     if (!currentLead || currentLead.id !== prospectId) return;
   }
-  icEditing = false; icDraft = icBase = null;
-  renderInstallChecklist();
-  status.textContent = rows.length || extra || notes ? 'Saved' : '';
+  icStop();
+  const line = only && document.getElementById(`ic-row-${only}`);
+  if (line) line.querySelector('.ic-change').focus({ preventScroll: true });
+  if (!rows.length && !extra && !notes) return;
+  if (!line) { Feel.ok('#ic-status', 'Saved'); rows.forEach(r => Feel.glow(`#ic-row-${r.trade}`, 'install')); return; }
+  // The pencil turns into a tick for a moment, on the line that changed.
+  Feel.glow(line, 'install');
+  const b = line.querySelector('.ic-change');
+  b.classList.add('fl-on');
+  setTimeout(() => b.classList.remove('fl-on'), 1500);
 }
 
 /* The install date changed: offer to move the booked firms with it (Greg
@@ -4682,7 +4862,7 @@ document.getElementById('mv-submit').addEventListener('click', async () => {
   } catch (err) { error = err; }
   m.saving = false;
   if (error) {
-    status.textContent = /^Someone else/.test(error.message || '') ? `Not moved. ${error.message}. Close this and check the Install tab.` : `Not moved: ${error.message || 'no connection'}`;
+    status.textContent = /^Someone else/.test(error.message || '') ? `Not moved. ${error.message}. Close this and check the Install tab.` : `Not moved. ${Feel.why(error)}`;
     mvButton();
     return;
   }
@@ -4854,15 +5034,15 @@ function openQuoteHtml(o) {
       <div class="q-f"><label for="q-type">Type</label><select id="q-type">${QUOTE_TYPE_ORDER.map(t => `<option value="${t}"${t === d.type ? ' selected' : ''}>${QUOTE_TYPE[t].label}</option>`).join('')}</select></div></div>` : ''}
     <div class="q-eq">
       <div class="q-fig pay"><label for="q-price">Customer pays</label><span class="q-price">£<input id="q-price" type="number" min="0" step="any" value="${d.price ?? ''}" ${ro}/></span></div><i aria-hidden="true">−</i>
-      <div class="q-fig out"><span>Our costs</span><strong id="q-cost"></strong></div><i aria-hidden="true">=</i>
-      <div class="q-fig mar" id="q-mar"><span>Our margin</span><strong><span id="q-margin"></span><small id="q-pct"></small></strong></div>
+      <div class="q-fig out" data-tip="Kit, labour, fees, commission and fuel added up."><span>Our costs</span><strong id="q-cost"></strong></div><i aria-hidden="true">=</i>
+      <div class="q-fig mar" id="q-mar" data-tip="What the customer pays, less all our costs."><span>Our margin</span><strong><span id="q-margin"></span><small id="q-pct"></small></strong></div>
     </div>
     </div>
     <div class="q-body">
       <div class="q-box"><h4>Kit</h4>${d.kits.length ? '<div class="q-kr h"><span>Supplier</span><span>What it covers</span><span>Price (£)</span><span></span></div>' : ''}
         ${d.kits.map((k, i) => kitRowHtml(k, i, ro)).join('')}
         <div class="q-kt">${ro ? (d.kits.length ? '' : 'No kit on this quote') : `<button type="button" class="ld-link" data-q-act="kit">${d.kits.length ? '+ Add kit from another supplier' : '+ Add kit'}</button>`}<span${d.kits.length > 1 ? '' : ' hidden'}>Kit total <b id="q-kit"></b></span></div></div>
-      <div class="q-box"><h4>Labour and fees</h4><div class="q-fg">${labour.map(f => `<div class="q-f"><label for="q-${f.key}">${f.label} (£)</label><input id="q-${f.key}" type="number" min="0" step="any" data-q-cost="${f.key}" value="${d.costs[f.key] ?? ''}" ${ro}/></div>`).join('')}
+      <div class="q-box"><h4>Labour and fees</h4><div class="q-fg" style="--n:${[4, 7, 8].includes(labour.length + !!currentLeadCost()) ? 4 : 3}">${labour.map(f => `<div class="q-f"><label for="q-${f.key}">${f.label} (£)</label><input id="q-${f.key}" type="number" min="0" step="any" data-q-cost="${f.key}" value="${d.costs[f.key] ?? ''}" ${ro}/></div>`).join('')}
         ${currentLeadCost() ? `<div class="q-f" title="Set by where the lead came from"><label>Lead cost</label><div class="q-fix">${gbpShort(currentLeadCost())}</div></div>` : ''}</div></div>
       <div class="q-side"><div class="q-box">${commissionBoxHtml(o, d, ro)}</div>
         <div class="q-box q-files"><div><h4>Files for this quote</h4><span class="fuel-na" id="q-files-n">${quoteFilesText(o.id)}</span></div><span class="ld-sp"></span>
@@ -4948,8 +5128,8 @@ document.getElementById('quote-options-list').addEventListener('click', e => {
   if (b.dataset.kitX) { d.kits.splice(Number(b.dataset.kitX), 1); renderQuotes(); return; }
   const act = b.dataset.qAct;
   if (act === 'select') (o.is_selected ? unselectQuoteOption : selectQuoteOption)(o.id);
-  else if (act === 'rename') { quoteRenaming = !quoteRenaming; quoteAdding = false; renderQuotes(); if (quoteRenaming) document.getElementById('q-label').focus({ preventScroll: true }); }
-  else if (act === 'add') { quoteAdding = !quoteAdding; quoteRenaming = false; renderQuotes(); if (quoteAdding) document.querySelector('[data-q-new]').focus({ preventScroll: true }); }
+  else if (act === 'rename') { quoteRenaming = !quoteRenaming; quoteAdding = false; renderQuotes(); if (quoteRenaming) { Feel.grow('.q-ren', 'q-rename'); document.getElementById('q-label').focus({ preventScroll: true }); } }
+  else if (act === 'add') { quoteAdding = !quoteAdding; quoteRenaming = false; renderQuotes(); if (quoteAdding) { Feel.grow('.q-add', 'q-add'); document.querySelector('[data-q-new]').focus({ preventScroll: true }); } }
   else if (act === 'copy') copyQuote(o);
   else if (act === 'delete') deleteQuoteOption(o.id);
   else if (act === 'kit') { d.kits.push({ id: newKitId(), supplier: '', covers: '', amount: null }); renderQuotes(); document.querySelector(`select[data-kit="${d.kits.length - 1}"]`)?.focus({ preventScroll: true }); }
@@ -4987,7 +5167,7 @@ async function addSupplier(typed) {
   const { error } = await db.from('suppliers').insert({ name, created_by_email: (currentUser?.email || '').toLowerCase() });
   if (error && error.code !== '23505') { alert("Couldn't add the supplier: " + error.message); return ''; }
   await fetchSuppliers();
-  showToast(`${name} is in the list for every quote now.`);
+  showToast(`${name} is in the list for every quote now.`, true);
   return findSupplier(name)?.name || name;
 }
 
@@ -5027,6 +5207,7 @@ async function saveQuoteOption(optionId) {
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   lastOwnQuoteActionAt = Date.now();
   // Only if nobody else changed this quote since it was loaded.
+  const before = quoteOptionTotals(loaded);
   const { data: savedRows, error } = await whereUnchanged(db.from('quote_options').update(updates).eq('id', optionId), loaded,
     ['label', ...QUOTE_COST_FIELDS.map(f => f.key), 'quote_price', 'updated_at']).select('*');
   const undoBtn = () => { const b = document.getElementById('q-save-btn'); if (b) { b.disabled = false; b.textContent = 'Save changes'; } };
@@ -5044,7 +5225,14 @@ async function saveQuoteOption(optionId) {
   quoteDrafts[optionId] = quoteDraftFrom(loaded);
   if (!currentQuoteOptions.includes(loaded)) return;   // gone to another lead meanwhile
   renderQuotes();
-  showToast('Quote saved.');
+  if (openQuoteId === optionId) {
+    const now = quoteOptionTotals(loaded), bar = document.getElementById('q-save');
+    [['.q-fig.pay', now.price !== before.price], ['.q-fig.out', now.total !== before.total], ['.q-fig.mar', now.margin !== before.margin]].forEach(([f, moved]) => { if (moved) Feel.glow(`#quote-options-list ${f}`, 'quote'); });
+    // The bar stays a moment to say it worked, then goes.
+    bar.hidden = false; bar.classList.add('done');
+    document.getElementById('q-save-text').textContent = '';
+    Feel.saved('#q-save-btn', 'Saved', () => { bar.classList.remove('done'); if (bar.isConnected) updateQuoteSums(); });
+  } else showToast('Quote saved.', true);
   updateQuotesCount();
   renderProgress();
   if (docsLoaded) renderDocs();
@@ -5088,7 +5276,9 @@ function syncLeadSelectedQuotePrice() {
 async function selectQuoteOption(optionId) {
   if (blockedReadOnly()) return;
   lastOwnQuoteActionAt = Date.now();
+  const free = Feel.busy('[data-q-act=select]', 'Selecting…');
   const { error } = await db.rpc('select_quote_option', { p_option_id: optionId });
+  free();
   if (error) { alert('Failed to mark as selected: ' + error.message); return; }
   if (currentLead) await loadQuoteOptions(currentLead.id); // is_selected changed on every option, not just this one
   syncLeadSelectedQuotePrice();
@@ -5103,7 +5293,9 @@ async function unselectQuoteOption(optionId) {
   const opt = currentQuoteOptions.find(o => o.id === optionId);
   if (!confirm(`Unselect "${opt?.label || 'this quote'}"? It stays on the lead, but stops counting as a job the customer is going ahead with.`)) return;
   lastOwnQuoteActionAt = Date.now();
+  const free = Feel.busy('[data-q-act=select]', 'Unselecting…');
   const { error } = await db.rpc('unselect_quote_option', { p_option_id: optionId });
+  free();
   if (error) { alert('Failed to unselect: ' + error.message); return; }
   if (currentLead) await loadQuoteOptions(currentLead.id);
   syncLeadSelectedQuotePrice();
@@ -5119,9 +5311,11 @@ async function deleteQuoteOption(optionId) {
   // option_soft_delete (037) rejects this update outright for a
   // non-manager, so a permission failure surfaces as a genuine error here,
   // not a silently-empty result.
+  const free = Feel.busy('[data-q-act=delete]', 'Deleting…');
   const { error } = await db.from('quote_options')
     .update({ deleted_at: new Date().toISOString(), deleted_by_email: currentUser?.email || null })
     .eq('id', optionId);
+  free();
   if (error) { alert('Failed to delete: ' + error.message); return; }
   currentQuoteOptions = currentQuoteOptions.filter(o => o.id !== optionId);
   delete quoteDrafts[optionId];
@@ -5678,7 +5872,7 @@ document.getElementById('doc-staging').addEventListener('click', async e => {
     }
   } finally { upBusy = false; }
   const done = batch.filter(f => f.ok).length;
-  if (done) showToast(`Added ${done} file${done === 1 ? '' : 's'}.`);
+  if (done) showToast(`Added ${done} file${done === 1 ? '' : 's'}.`, true);
   if (currentLead?.id !== prospectId) return;
   if (here()) { upFiles = batch.filter(f => !f.ok); renderStaging(); }   // anything that failed stays, saying why
   if (done) reloadDocs();
@@ -5996,8 +6190,7 @@ function renderHandoverDetails() {
     <div class="quote-field"><label>Handed over by</label><input type="text" id="ho-by" maxlength="80" value="${v(h.handed_over_by)}" ${dis}></div>
     <div class="quote-field"><label>Monitoring app</label><input type="text" id="ho-app" maxlength="120" placeholder="e.g. mySigen, SOFAR Monitor" value="${v(h.monitoring_app)}" ${dis}></div>
     <div class="quote-field"><label>Customer's app login email</label><input type="email" id="ho-login" maxlength="160" value="${v(h.customer_login_email)}" ${dis}></div>
-    <div class="quote-field"><label class="ho-tick"><input type="checkbox" id="ho-login-given" ${h.login_given ? 'checked' : ''} ${dis}> Customer has their app login</label></div>
-    <div class="quote-field"><label class="ho-tick"><input type="checkbox" id="ho-warr" ${h.warranties_registered ? 'checked' : ''} ${dis}> Warranties registered</label></div>
+    <div class="quote-field wide ho-ticks"><label class="ho-tick"><input type="checkbox" id="ho-login-given" ${h.login_given ? 'checked' : ''} ${dis}> Customer has their app login</label><label class="ho-tick"><input type="checkbox" id="ho-warr" ${h.warranties_registered ? 'checked' : ''} ${dis}> Warranties registered</label></div>
     <div class="quote-field wide"><label>Warranty registration references</label><input type="text" id="ho-warr-refs" maxlength="1000" value="${v(h.warranty_refs)}" ${dis}></div>
     <div class="quote-field wide"><label>Internal notes (not put in the pack)</label><textarea id="ho-notes" maxlength="2000" ${dis}>${v(h.notes)}</textarea></div>
   </div>`;
@@ -6040,7 +6233,7 @@ document.getElementById('ho-save-btn').addEventListener('click', async () => {
   if (!saved) return;
   hoEditing = false;
   renderHandover();
-  document.getElementById('ho-details-status').textContent = 'Saved';
+  Feel.ok('#ho-details-status', 'Saved');
 });
 document.getElementById('ho-dno').addEventListener('change', async e => {
   const box = e.target, on = box.checked;
@@ -6171,7 +6364,7 @@ document.getElementById('ho-build-btn').addEventListener('click', async () => {
     }
   } catch (err) {
     delete statusEl.dataset.busy;
-    statusEl.textContent = "Couldn't build the pack: " + (err.message || err);
+    statusEl.textContent = "Couldn't build the pack: " + Feel.why(err);
   } finally {
     btn.disabled = false;
     delete statusEl.dataset.busy;
@@ -6577,9 +6770,9 @@ document.getElementById('pv-sign-btn').addEventListener('click', async () => {
     if (currentLead?.id === lead.id) await loadLeadDocuments(lead.id);
     closePvModal();
     renderHandover();
-    showToast('Both PDFs made and added to Documents (Handover and Commissioning).');
+    showToast('Both PDFs made and added to Documents (Handover and Commissioning).', true);
   } catch (err) {
-    statusEl.textContent = "Couldn't make the PDFs: " + (err.message || err);
+    statusEl.textContent = "Couldn't make the PDFs: " + Feel.why(err);
   } finally {
     btn.disabled = false;
   }
@@ -6757,7 +6950,7 @@ document.getElementById('cs-save-btn').addEventListener('click', async () => {
   if (!name) { status.textContent = 'Enter the full name.'; return; }
   if (!csSignature) { status.textContent = 'Choose the signature image.'; return; }
   const { error } = await db.from('app_settings').upsert({ key: 'crm_pv_signer', value: JSON.stringify({ name, signature: csSignature }), updated_at: new Date().toISOString(), updated_by: currentUser?.email || null }, { onConflict: 'key' });
-  status.textContent = error ? 'Failed to save: ' + error.message : 'Saved.';
+  status.textContent = error ? 'Not saved. ' + Feel.why(error) : 'Saved.';
 });
 
 /* ── Complaints log (migration 079, Greg 2026-11-23) ───────────────────
@@ -6946,6 +7139,7 @@ const LEAD_TABS = [
   { key: 'costs', label: 'Final costs', icon: 'M15 6.5A4 4 0 0 0 8 9v9M6 13h7M6 18h11' },
   { key: 'handover', label: 'Handover', icon: 'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8' },
 ];
+const LOCKED_TIP = { install: 'Opens once the quote is accepted.', costs: 'Opens once the contract is signed.', handover: 'Opens once the quote is accepted.' };
 let leadTab = 'overview';
 function tabFromAddress() {
   const key = location.hash.slice(1);
@@ -6955,16 +7149,23 @@ function defaultLeadTab(lead) {
   const stage = CONTACT_OUTCOME[lead.latest_outcome]?.stage;
   return typeof stage !== 'number' || stage < 2 ? 'overview' : stage < 4 ? 'quotes' : stage < 6 ? 'install' : 'handover';
 }
+const tabSpots = {};      // how far down each tab was left, for the lead that is open
+const seenTabs = new Set();   // tabs already uncovered on this lead
+const panelTop = () => Math.max(0, scrollY + document.getElementById('lead-panels').getBoundingClientRect().top - document.querySelector('.ld-tabw').offsetHeight - 46 - 16);
 function setLeadTab(key, byPerson = true) {
+  if (byPerson && key !== leadTab) tabSpots[leadTab] = scrollY;
+  const again = key === leadTab;
   leadTab = key;
   LEAD_TABS.forEach(t => { document.getElementById(`panel-${t.key}`).hidden = t.key !== key; });
   renderLeadTabs();
   document.querySelector('#lead-tabs .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (!byPerson) return;
   history.replaceState(history.state, '', `crm.html?lead=${encodeURIComponent(currentLead.id)}#${key}`);
-  // Scrolled down inside the last tab: start this one at its top. Otherwise nothing moves.
-  const start = document.getElementById('lead-panels').getBoundingClientRect().top - document.querySelector('.ld-tabw').offsetHeight - 46 - 16;
-  if (start < 0) window.scrollBy(0, start);
+  // Back on a tab that was scrolled: where it was left. A new one starts at its top. Otherwise nothing moves.
+  const top = panelTop();
+  if (!again && tabSpots[key] > top) Feel.goTo(tabSpots[key]);
+  else if (scrollY > top) window.scrollTo(0, top);
+  if (!again && !seenTabs.has(key)) { seenTabs.add(key); Feel.wipe(`#panel-${key}`, 'tab'); }
 }
 function leadTabNotes() {
   const text = id => document.getElementById(id).textContent.trim();
@@ -6987,7 +7188,7 @@ function renderLeadTabs() {
   const notes = leadTabNotes(), bar = document.getElementById('lead-tabs');
   document.getElementById('fc-locked').hidden = !!fcData;
   const had = bar.contains(document.activeElement);
-  const html = LEAD_TABS.map(t => `<button type="button" role="tab" id="tab-${t.key}" data-tab="${t.key}" aria-controls="panel-${t.key}" aria-selected="${t.key === leadTab}" tabindex="${t.key === leadTab ? 0 : -1}" class="${t.key === leadTab ? 'on' : ''}${notes[t.key][1] ? ' lk' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t.icon}"/></svg><span>${t.label}<small>${escapeHtml(notes[t.key][0])}</small></span></button>`).join('');
+  const html = LEAD_TABS.map(t => `<button type="button" role="tab" id="tab-${t.key}" data-tab="${t.key}" aria-controls="panel-${t.key}" aria-selected="${t.key === leadTab}" tabindex="${t.key === leadTab ? 0 : -1}" class="${t.key === leadTab ? 'on' : ''}${notes[t.key][1] ? ' lk' : ''}"${notes[t.key][1] ? ` data-tip="${LOCKED_TIP[t.key]}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t.icon}"/></svg><span>${t.label}<small>${escapeHtml(notes[t.key][0])}</small></span></button>`).join('');
   if (bar.dataset.html === html) return;
   const left = bar.scrollLeft;
   bar.innerHTML = bar.dataset.html = html;
@@ -7377,6 +7578,7 @@ function openContactModal(prospectId, prospectName) {
   document.getElementById('cm-notes').value = '';
   document.getElementById('cm-next-action').value = '';
   pendingEmailSuggestionId = null;
+  Feel.check(['#cm-outcome-chips', '#cm-followup-date', '#cm-kind', '#cm-end-date'].map(id => [id, true]));   // clears marks left from last time
   document.getElementById('contact-modal-overlay').classList.add('open');
 }
 function closeContactModal() {
@@ -7409,10 +7611,12 @@ document.getElementById('cm-submit').addEventListener('click', async () => {
   const nextAction = document.getElementById('cm-next-action').value.trim();
 
   if (!employee) { alert('Please enter your name.'); return; }
-  if (!outcome) { alert('Please pick an outcome.'); return; }
-  if (CONTACT_OUTCOME[outcome].requiresDate && !followUpDate) { alert('Please set a date.'); return; }
-  if (outcome === 'Meeting Booked' && !meetingKind) { alert('Please pick Phone call or Site visit.'); return; }
-  if (installEnd && installEnd < followUpDate) { alert('The last day is before the first day. Please check the dates.'); return; }
+  if (!Feel.check([
+    ['#cm-outcome-chips', outcome, 'Pick what happened first.'],
+    ['#cm-followup-date', !outcome || !CONTACT_OUTCOME[outcome].requiresDate || followUpDate, 'Pick a date.'],
+    ['#cm-kind', outcome !== 'Meeting Booked' || meetingKind, 'Pick phone call or site visit.'],
+    ['#cm-end-date', !installEnd || installEnd >= followUpDate, 'This is before the first day. Pick a later day, or leave it blank.'],
+  ])) return;
 
   const btn = document.getElementById('cm-submit');
   btn.disabled = true; btn.textContent = 'Saving…';
@@ -7468,6 +7672,8 @@ document.getElementById('cm-submit').addEventListener('click', async () => {
   if (currentLead && currentLead.id === prospectId) {
     currentLead.latest_outcome = outcome;
     document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml(outcome);
+    Feel.glow('#lead-status-sub .tag', 'contact');
+    showToast('Contact logged.', true);
     loadActivity(prospectId).then(() => { if (currentLead?.id === prospectId && icInstall?.movedAt && icInstall.movedAt === insertedContact?.contacted_at) openMoveFirms(); });
     renderInstallChecklist();
     loadFinalCosts(prospectId);   // "Contract signed" fixes the quoted figures (095)
@@ -7508,6 +7714,7 @@ function openLeadModal() {
   document.querySelectorAll('#lm-type-chips .outcome-chip').forEach(c => { c.classList.remove('on'); c.style.background = ''; c.style.borderColor = ''; });
   document.getElementById('lm-origin').innerHTML = originOptionsHtml(null);
   document.getElementById('lm-origin').value = '';
+  Feel.check(['#lm-customer-name', '#lm-type-chips', '#lm-address', '#lm-postcode'].map(id => [id, true]));
   document.getElementById('lead-modal-overlay').classList.add('open');
 }
 function closeLeadModal() {
@@ -7533,13 +7740,15 @@ document.getElementById('lm-submit').addEventListener('click', async () => {
   const email = document.getElementById('lm-email').value.trim();
   const originId = document.getElementById('lm-origin').value || null;
 
-  if (!customerName) { alert('Please enter the customer name.'); return; }
-  if (!selectedLeadType) { alert('Please pick the job type.'); return; }
-  if (!address) { alert('Please enter an address.'); return; }
-  if (!postcode) { alert('Please enter a postcode.'); return; }
+  if (!Feel.check([
+    ['#lm-customer-name', customerName, "Add the customer's name."],
+    ['#lm-type-chips', selectedLeadType, 'Pick the job type.'],
+    ['#lm-address', address, 'Add the address.'],
+    ['#lm-postcode', postcode, 'Add the postcode.'],
+  ])) return;
 
   const btn = document.getElementById('lm-submit');
-  btn.disabled = true; btn.textContent = 'Geocoding…';
+  btn.disabled = true; btn.textContent = 'Finding the postcode…';
 
   // Same free postcodes.io lookup index.html's map modal and its own
   // geocode-postcodes.mjs use — postcode-level accuracy only, hence the
@@ -7552,7 +7761,8 @@ document.getElementById('lm-submit').addEventListener('click', async () => {
     geo = json.result;
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Add lead';
-    alert('Could not find that postcode — please check it and try again.');
+    if (e.message === 'Postcode not found') Feel.check([['#lm-postcode', false, "That postcode isn't on the list. Check it, for example DN5 7TR."]]);
+    else alert("Couldn't look up the postcode: " + e.message);
     return;
   }
 
@@ -7635,7 +7845,7 @@ document.getElementById('origins-list').addEventListener('click', async e => {
   const { error } = await db.from('lead_origins')
     .update({ name, cost_per_lead: cost.value, active: document.getElementById(`om-active-${id}`).checked })
     .eq('id', id);
-  if (error) { status.textContent = error.code === '23505' ? 'A supplier with that name already exists.' : 'Failed to save: ' + error.message; return; }
+  if (error) { status.textContent = error.code === '23505' ? 'A supplier with that name already exists.' : 'Not saved. ' + Feel.why(error); return; }
   status.textContent = `Saved ${name}.`;
   await afterOriginsChanged();
 });
@@ -7648,7 +7858,7 @@ document.getElementById('om-add-btn').addEventListener('click', async () => {
   if (cost.error) { status.textContent = cost.error; return; }
   status.textContent = 'Adding…';
   const { error } = await db.from('lead_origins').insert({ name, cost_per_lead: cost.value });
-  if (error) { status.textContent = error.code === '23505' ? 'A supplier with that name already exists.' : 'Failed to add: ' + error.message; return; }
+  if (error) { status.textContent = error.code === '23505' ? 'A supplier with that name already exists.' : 'Not saved. ' + Feel.why(error); return; }
   document.getElementById('om-new-name').value = '';
   document.getElementById('om-new-cost').value = '';
   status.textContent = `Added ${name}.`;
@@ -7741,7 +7951,7 @@ async function enterRoadMiles() {
   [lead, allLeads.find(l => l.id === lead.id)].forEach(l => { if (l) { l.road_miles_from_office = miles; l.road_miles_postcode = pc; } });
   roadMilesStatus = { leadId: lead.id, text: '' };
   renderAllFuelBoxes();
-  showToast(`Saved: ${miles} road miles.`);
+  showToast(`Saved: ${miles} road miles.`, true);
 }
 
 function newFuelBreakdown() {
@@ -7869,11 +8079,11 @@ document.getElementById('fm-save-btn').addEventListener('click', async () => {
     { key: 'crm_fuel_pence_per_mile', value: String(ppm), updated_at: now, updated_by: by },
     { key: 'crm_fuel_installers', value: JSON.stringify(installers), updated_at: now, updated_by: by },
   ], { onConflict: 'key' });
-  if (error) { status.textContent = 'Failed to save: ' + error.message; return; }
+  if (error) { status.textContent = 'Not saved. ' + Feel.why(error); return; }
   await fetchFuelSettings();
   renderAllFuelBoxes();
   closeFuelModal();
-  showToast('Settings saved. Fuel changes apply to new quote options.');
+  showToast('Settings saved. Fuel changes apply to new quote options.', true);
 });
 
 // ── Installers (migration 111, 2026-12-24): the firms offered on the Install
@@ -7931,7 +8141,7 @@ async function changeInstallerLogin(id, action, password) {
   if (inPass !== p) return;
   if (problem) { p.busy = false; p.note = problem; renderInstallerList(); return; }
   const firm = installers.find(f => f.id === id)?.name || 'the firm';
-  showToast(action === 'password' ? `Password set for ${firm}` : `${firm}'s login is ${action}`);
+  showToast(action === 'password' ? `Password set for ${firm}` : `${firm}'s login is ${action}`, true);
   await openInstallerSettings();
 }
 function closeInstallerEditor() { inEditing = null; const el = document.getElementById('in-editor'); el.style.display = 'none'; el.innerHTML = ''; }
@@ -7965,7 +8175,7 @@ async function saveInstaller() {
     : await db.from('installers').insert([row]).select('id');
   if (inEditing !== f) return;   // closed meanwhile
   btn.disabled = false;
-  if (error) { status.textContent = error.code === '23505' ? 'That firm is already on the list.' : 'Not saved: ' + error.message; return; }
+  if (error) { status.textContent = error.code === '23505' ? 'That firm is already on the list.' : 'Not saved. ' + Feel.why(error); return; }
   if (!data.length) { status.textContent = 'Someone else just changed this firm. Cancel, then open it again.'; return; }
   calStale();
   await openInstallerSettings();
@@ -8006,7 +8216,7 @@ async function loadProducts() {
   const { data, error } = await db.from('products').select('*').order('kind').order('position').order('brand').order('model');
   if (error) {
     list.innerHTML = `<div class="quote-status" style="padding:10px">${/products/.test(error.message || '') && /exist|schema cache/i.test(error.message || '')
-      ? 'The product list isn\'t set up yet (migration 074).' : "Couldn't load products: " + escapeHtml(error.message)}</div>`;
+      ? 'The product list isn\'t set up yet (migration 074).' : "Couldn't load products. " + escapeHtml(Feel.why(error))}</div>`;
     pmProducts = [];
     return;
   }
@@ -8132,11 +8342,11 @@ async function saveProduct() {
     ? await db.from('products').update(row).eq('id', id).select('id').single()
     : await db.from('products').insert({ ...row, position: 1000 }).select('id').single();
   btn.disabled = false;
-  if (error) { status.textContent = 'Failed to save: ' + error.message; return; }
+  if (error) { status.textContent = 'Not saved. ' + Feel.why(error); return; }
   closeProductEditor();
   document.getElementById('pm-kind').value = row.kind;
   await loadProducts();
-  showToast('Product saved.');
+  showToast('Product saved.', true);
 }
 document.getElementById('pm-kind').addEventListener('change', () => { closeProductEditor(); renderProductList(); });
 document.getElementById('pm-show-retired').addEventListener('change', renderProductList);
@@ -8557,8 +8767,8 @@ async function refreshLeadsList(alongside) {
   const [leads, outcomes, quotePrices, suggestionIds, activity] = await Promise.all([
     fetchLeads(), fetchLatestOutcomes(), fetchSelectedQuotePrices(), fetchOpenEmailSuggestionLeadIds(), fetchLastActivity(), loadPocklaWarnings(), alongside]);
   if (!leads) {   // couldn't be read: keep what's on screen and say so
-    showToast("Couldn't refresh the leads. Check your connection and press Refresh.");
-    return;
+    showToast("Couldn't refresh the leads. Check your internet, then refresh from the menu at the top.");
+    return false;
   }
   allLeads = leads;
   openSuggestionLeadIds = suggestionIds;
@@ -8588,6 +8798,7 @@ async function refreshLeadsList(alongside) {
   saveLeadsForTab();
   loadPocklaWaiting();
   checkMeetingAlerts(true).catch(err => console.error('Meeting reminders:', err));
+  return true;
 }
 
 /* The list as last seen, kept for this browser tab only (it goes when the tab
@@ -8632,12 +8843,12 @@ function tickNewOrigins() {
 document.getElementById('refresh-leads-btn').addEventListener('click', async () => {
   const btn = document.getElementById('refresh-leads-btn');
   btn.disabled = true;
-  btn.textContent = 'Refreshing…';
+  moreBtn.classList.add('working');
   try {
-    await refreshLeadsList();
+    if (await refreshLeadsList()) showToast('Leads are up to date.', true);
   } finally {
     btn.disabled = false;
-    btn.textContent = '↻ Refresh';
+    moreBtn.classList.remove('working');
   }
 });
 

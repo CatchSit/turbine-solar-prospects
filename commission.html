@@ -138,6 +138,7 @@ label.row.pick:hover { background: var(--surface2); }
 </div>
 <script src="shared/manager-config.js"></script>
 <script src="shared/app-menu.js"></script>
+<script src="shared/feel.js"></script>
 
 <div id="wrap"></div>
 
@@ -273,7 +274,7 @@ function render() {
 async function submitClaim(sel, total, btn) {
   btn.disabled = true; btn.textContent = 'Sending…';
   const { error } = await db.rpc('commission_submit', { p_prospect_ids: sel.map(j => j.prospect_id), p_confirmed: true, p_expected_total: total });
-  notice = error ? { kind: 'bad', text: error.message }
+  notice = error ? { kind: 'bad', text: Feel.why(error) }
     : { kind: 'good', text: `Claim for ${money(total)} sent in. It's now waiting for a manager to approve it.` };
   if (!error) picked.clear();
   await refresh();
@@ -298,7 +299,7 @@ async function refresh() {
 
 function showProblem(e) {
   console.error(e);
-  wrap.innerHTML = `<div class="card"><div class="empty">${escapeHtml(notSetUp(e) ? NOT_SET_UP : 'Couldn\'t load commission: ' + (e?.message || e))}</div></div>`;
+  wrap.innerHTML = `<div class="card"><div class="empty">${escapeHtml(notSetUp(e) ? NOT_SET_UP : 'Couldn\'t load commission. ' + Feel.why(e))}</div></div>`;
 }
 
 /* ── The document: frozen when the claim was approved ── */

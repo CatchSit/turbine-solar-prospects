@@ -110,6 +110,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .modal-footer { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
   .modal-footer button { min-height: 44px; }
 }
+:is(th, td):first-child { padding-left: 16px; } :is(th, td):last-child { padding-right: 16px; }
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 </div>
 <script src="shared/manager-config.js"></script>
 <script src="shared/app-menu.js"></script>
+<script src="shared/feel.js"></script>
 
 <div id="wrap">
   <div class="card">
@@ -302,7 +304,7 @@ async function runSearch() {
   words.forEach(w => { query = query.ilike('search_text', `%${w.replace(/[\\%_]/g, '\\$&')}%`); });
   const { data, error } = await query;
   if (seq !== searchSeq) return;
-  if (error) { status.textContent = 'Couldn\'t search: ' + error.message; return; }
+  if (error) { status.textContent = 'Couldn\'t search. ' + Feel.why(error); return; }
   shownLines = data;
   renderResults(data, words);
 }
@@ -395,7 +397,7 @@ document.getElementById('line-save').addEventListener('click', async () => {
     ? await db.from('price_lines').update(row).eq('id', editingLine.id)
     : await db.from('price_lines').insert({ ...row, created_by_email: currentUser?.email || null });
   btn.disabled = false;
-  if (error) { err.textContent = 'Couldn\'t save: ' + error.message; return; }
+  if (error) { err.textContent = 'Couldn\'t save. ' + Feel.why(error); return; }
   closeModal('line-modal');
   loadSuppliers();
   runSearch();
@@ -404,7 +406,7 @@ document.getElementById('line-save').addEventListener('click', async () => {
 document.getElementById('line-delete').addEventListener('click', async () => {
   if (!editingLine || !confirm('Delete this price? This can\'t be undone.')) return;
   const { error } = await db.from('price_lines').delete().eq('id', editingLine.id);
-  if (error) { document.getElementById('line-error').textContent = 'Couldn\'t delete: ' + error.message; return; }
+  if (error) { document.getElementById('line-error').textContent = 'Couldn\'t delete. ' + Feel.why(error); return; }
   closeModal('line-modal');
   runSearch();
 });
@@ -543,7 +545,7 @@ document.getElementById('import-go').addEventListener('click', async () => {
     if (error) {
       // Take back anything already saved from this file, so a retry doesn't double up.
       await db.from('price_lines').delete().eq('import_batch', batch);
-      err.textContent = 'Import failed and nothing was saved: ' + error.message;
+      err.textContent = 'Import failed and nothing was saved. ' + Feel.why(error);
       btn.disabled = false; btn.textContent = 'Import';
       return;
     }
@@ -570,7 +572,7 @@ function fileToBase64(file) {
 
 async function functionError(error) {
   try { const body = await error.context.json(); if (body?.error) return body.error; } catch (e) { /* not JSON */ }
-  return error.message || 'Something went wrong';
+  return Feel.why(error);
 }
 
 function reviewRowHtml(l, i) {
@@ -624,7 +626,7 @@ document.getElementById('pdf-file').addEventListener('change', async e => {
     status.textContent = '';
     openReview(file.name, data);
   } catch (ex) {
-    status.textContent = `Couldn't read ${file.name}: ${ex.message}`;
+    status.textContent = `Couldn't read ${file.name}. ${Feel.why(ex)}`;
   } finally {
     status.classList.remove('busy');
     btn.disabled = false;
@@ -658,7 +660,7 @@ document.getElementById('p-save').addEventListener('click', async () => {
   btn.disabled = false;
   if (error) {
     await db.from('price_lines').delete().eq('import_batch', batch);
-    err.textContent = 'Couldn\'t save, nothing was saved: ' + error.message;
+    err.textContent = 'Couldn\'t save, nothing was saved. ' + Feel.why(error);
     return;
   }
   closeModal('pdf-modal');
@@ -682,7 +684,7 @@ async function loadDocuments() {
     db.from('price_mail_mailboxes').select('mailbox, synced_through, last_run_at, last_error'),
   ]);
   const body = document.getElementById('docs');
-  if (docs.error) { body.innerHTML = `<tr><td colspan="7" class="empty">Couldn't load: ${escapeHtml(docs.error.message)}</td></tr>`; return; }
+  if (docs.error) { body.innerHTML = `<tr><td colspan="7" class="empty">Couldn't load. ${escapeHtml(Feel.why(docs.error))}</td></tr>`; return; }
   const runs = (boxes.data || []).filter(b => b.last_run_at).map(b => new Date(b.last_run_at));
   const errors = (boxes.data || []).filter(b => b.last_error).map(b => `${b.mailbox}: ${b.last_error}`);
   const behind = (boxes.data || []).filter(b => Date.now() - new Date(b.synced_through) > 86400000).length;
@@ -707,7 +709,7 @@ document.getElementById('docs').addEventListener('click', async e => {
   if (!id || !confirm('Remove every price saved from this document? It won\'t be read again.')) return;
   const { error } = await db.from('price_lines').delete().eq('document_id', id);
   if (!error) await db.from('price_documents').update({ status: 'undone' }).eq('id', id);
-  if (error) { alert('Couldn\'t undo: ' + error.message); return; }
+  if (error) { alert('Couldn\'t undo. ' + Feel.why(error)); return; }
   await Promise.all([loadDocuments(), runSearch()]);
 });
 

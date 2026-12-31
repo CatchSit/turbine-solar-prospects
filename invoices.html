@@ -46,7 +46,7 @@ h1 { font-size: 22px; letter-spacing: -0.01em; }
 .tab[aria-pressed=true] { background: var(--text); border-color: var(--text); color: #fff; }
 .tab .n { font-variant-numeric: tabular-nums; margin-left: 4px; opacity: .8; }
 .tabs .sp { flex: 1; }
-.tabs input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--surface); min-width: 220px; }
+.tabs input { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--surface); min-width: 270px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
 .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 110px 110px auto; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--border); }
 .row:last-child { border-bottom: 0; }
@@ -132,6 +132,7 @@ h3 { font-size: 13.5px; margin: 16px 0 8px; }
 </div>
 <script src="shared/manager-config.js"></script>
 <script src="shared/app-menu.js"></script>
+<script src="shared/feel.js"></script>
 
 <div id="wrap"></div>
 
@@ -347,7 +348,7 @@ async function uploadFiles(files) {
       const { error: fnErr } = await db.functions.invoke('read-supplier-invoice', { body: { invoice_id: row.id } });
       say(fnErr ? `${file.name}: added, but couldn't be read. Open it to fill it in or press Read again.` : `${file.name}: added to To check.`);
     } catch (err) {
-      say(`${file.name}: couldn't add it (${err.message || err}).`);
+      say(`${file.name}: couldn't add it. ${/^already here$/.test(err.message) ? 'It is already here.' : Feel.why(err)}`);
     }
   }
   tab = 'check';
@@ -699,7 +700,7 @@ async function fileBill() {
   const { error } = await db.rpc('supplier_invoice_file', {
     p_invoice: b.id, p_supplier: d.supplier.trim(), p_ref: d.ref.trim(), p_date: d.date || null, p_gross: r2(d.gross), p_parts: payload,
   });
-  if (error) { btn.disabled = false; document.getElementById('p-status').textContent = "Couldn't file it: " + error.message; return; }
+  if (error) { btn.disabled = false; document.getElementById('p-status').textContent = "Couldn't file it. " + Feel.why(error); return; }
   notice = { kind: 'good', text: `Filed: ${d.supplier.trim()}${d.ref.trim() ? ' ' + d.ref.trim() : ''}, ${money(d.gross)}.` };
   closePanel();
   await refresh();
@@ -713,7 +714,7 @@ async function setStatus(status) {
     if (notes === null) return;
   }
   const { error } = await db.rpc('supplier_invoice_set_status', { p_invoice: b.id, p_status: status, p_notes: notes });
-  if (error) { document.getElementById('p-status').textContent = "Couldn't change it: " + error.message; return; }
+  if (error) { document.getElementById('p-status').textContent = "Couldn't change it. " + Feel.why(error); return; }
   notice = { text: status === 'to_check' ? 'Moved to To check.' : status === 'duplicate' ? 'Marked as a duplicate.' : status === 'ignored' ? 'Ignored. It is in the Ignored tab.' : 'Marked as not a bill.' };
   closePanel();
   await refresh();
@@ -810,7 +811,7 @@ async function refresh() {
   try { await load(); render(); }
   catch (err) {
     const notSetUp = /schema cache|does not exist|PGRST20[25]|42P01/.test(`${err?.code || ''} ${err?.message || ''}`);
-    wrap.innerHTML = `<div class="banner bad">${notSetUp ? 'The Invoices page isn\'t switched on yet. A manager needs to run migration 102_supplier_invoices.sql in Supabase.' : "Couldn't load the bills: " + e(err.message || err) + '. Refresh the page to try again.'}</div>`;
+    wrap.innerHTML = `<div class="banner bad">${notSetUp ? 'The Invoices page isn\'t switched on yet. A manager needs to run migration 102_supplier_invoices.sql in Supabase.' : "Couldn't load the bills. " + e(Feel.why(err)) + ' Refresh the page to try again.'}</div>`;
   }
 }
 

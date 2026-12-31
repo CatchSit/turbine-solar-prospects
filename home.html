@@ -298,6 +298,10 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
   .won-table td.job { min-width: 190px; }
   .login-card { padding: 30px 22px; }
 }
+/* Table words start and end in line with the card's heading (Greg 2026-12-31) */
+.card > :is(table, .won-table > table, .act-table-wrap > table) :is(th, td):first-child, .card > .won-table :is(th, td):first-child, .card > .act-table-wrap :is(th, td):first-child { padding-left: 18px; }
+.card > table :is(th, td):last-child, .card > .won-table :is(th, td):last-child, .card > .act-table-wrap :is(th, td):last-child { padding-right: 18px; }
+.funnel-label { padding-left: 0; } .funnel-val { padding-right: 0; }
 </style>
 </head>
 <body>
@@ -341,6 +345,7 @@ tfoot td { border-top: 1px solid var(--borderH); border-bottom: 0; }
 </div>
 <script src="shared/manager-config.js"></script>
 <script src="shared/app-menu.js"></script>
+<script src="shared/feel.js"></script>
 
 <div id="app">
   <nav id="rail" aria-label="Sections">
@@ -716,7 +721,10 @@ function initialSection() {
   return 'pipeline';
 }
 
+const spots = {};
+let shown = initialSection();
 function showSection(name) {
+  shown = name;
   document.querySelectorAll('.rail-btn').forEach(b => b.classList.toggle('active', b.dataset.section === name));
   document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
   try { localStorage.setItem('mh-section', name); } catch { /* ignore */ }
@@ -731,12 +739,13 @@ document.querySelectorAll('.rail-btn').forEach(b => b.addEventListener('click', 
 window.menuGo = key => {
   const name = key.split('#')[1];
   if (!booted || !SECTIONS.includes(name)) return false;
-  if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+  if (location.hash !== '#' + name) { spots[shown] = scrollY; history.pushState(null, '', '#' + name); }
   showSection(name);
-  window.scrollTo(0, 0);
+  Feel.goTo(0);
   return true;
 };
-window.addEventListener('popstate', () => { if (booted) showSection(initialSection()); });
+// Back and Forward return to where that section was left.
+window.addEventListener('popstate', () => { if (!booted) return; spots[shown] = scrollY; showSection(initialSection()); Feel.goTo(spots[shown] || 0); });
 document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => LOADERS[b.dataset.refresh]()));
 
 /* ── Shared data fetches (cached per page load, cleared on refresh) ── */
@@ -956,7 +965,7 @@ LOADERS.pipeline = async function () {
   body.innerHTML = '<div class="loading">Loading pipeline…</div>';
   let leads;
   try { leads = await loadPipelineData(); }
-  catch (e) { console.error(e); body.innerHTML = errorHtml('Couldn\'t load the pipeline: ' + (e.message || e)); return; }
+  catch (e) { console.error(e); body.innerHTML = errorHtml('Couldn\'t load the pipeline. ' + Feel.why(e)); return; }
   stamp('pipeline-stamp');
 
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
@@ -1349,7 +1358,7 @@ LOADERS.costs = async function () {
   body.innerHTML = '<div class="loading">Loading…</div>';
   let leads;
   try { leads = await loadPipelineData(); }
-  catch (e) { console.error(e); body.innerHTML = errorHtml('Couldn\'t load the jobs: ' + (e.message || e)); return; }
+  catch (e) { console.error(e); body.innerHTML = errorHtml('Couldn\'t load the jobs. ' + Feel.why(e)); return; }
   stamp('costs-stamp');
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const jobs = leads.filter(l => l.fc && !l.fc.final && l.stage !== 'lost')
@@ -1405,7 +1414,7 @@ LOADERS.commission = async function () {
   } catch (e) {
     console.error(e);
     body.innerHTML = errorHtml(commissionNotSetUp(e)
-      ? 'Commission claims aren\'t set up yet: migration 084_commission_claims.sql needs running in Supabase.' : 'Couldn\'t load commission: ' + e.message);
+      ? 'Commission claims aren\'t set up yet: migration 084_commission_claims.sql needs running in Supabase.' : 'Couldn\'t load commission. ' + Feel.why(e));
   }
   refreshCommissionBadge();
 };
@@ -1668,7 +1677,7 @@ async function brevoCardHtml() {
         <div><strong>${num(s.spam_reports)}</strong>Spam reports</div></div>` : '<p>Stats unavailable right now.</p>'}
       <p class="muted">Website enquiry emails, customer confirmations and CRM notifications combined.</p></div>`;
   } catch (e) {
-    return `<div class="conn"><h3>Email — Brevo</h3>${errorHtml('Health check unavailable: ' + (e.message || e))}</div>`;
+    return `<div class="conn"><h3>Email — Brevo</h3>${errorHtml('Health check unavailable. ' + Feel.why(e))}</div>`;
   }
 }
 
@@ -1907,10 +1916,10 @@ LOADERS.marketing = async function () {
     getLastGadsExport(),
   ]);
   const webHtml = pipeRes.ok ? webEnquiriesHtml(pipeRes.v)
-    : `<h2 class="group-title">Website enquiries → CRM</h2>${errorHtml('Couldn\'t load website enquiries: ' + (pipeRes.e.message || pipeRes.e))}`;
+    : `<h2 class="group-title">Website enquiries → CRM</h2>${errorHtml('Couldn\'t load website enquiries. ' + Feel.why(pipeRes.e))}`;
 
   let gaHtml;
-  if (!gaRes.ok) gaHtml = `<div class="card"><div class="card-head"><h2>Website — Google Analytics</h2></div><div class="card-body">${errorHtml('Couldn\'t load Google Analytics: ' + (gaRes.e.message || gaRes.e))}</div></div>`;
+  if (!gaRes.ok) gaHtml = `<div class="card"><div class="card-head"><h2>Website — Google Analytics</h2></div><div class="card-body">${errorHtml('Couldn\'t load Google Analytics. ' + Feel.why(gaRes.e))}</div></div>`;
   else if (!gaRes.v.configured) gaHtml = gaSetupHtml(gaRes.v);
   else if (gaRes.v.error) gaHtml = `<div class="card"><div class="card-head"><h2>Website — Google Analytics</h2></div><div class="card-body">${errorHtml(gaRes.v.error)}</div></div>`;
   else gaHtml = gaPanelHtml(gaRes.v);
@@ -1956,7 +1965,7 @@ LOADERS.api = async function () {
   body.innerHTML = '<div class="loading">Loading…</div>';
   let stats;
   try { stats = await getStats(true); }
-  catch (e) { body.innerHTML = errorHtml('Couldn\'t load usage: ' + (e.message || e)); return; }
+  catch (e) { body.innerHTML = errorHtml('Couldn\'t load usage. ' + Feel.why(e)); return; }
   stamp('api-stamp');
 
   const u = stats.api_usage || {};
@@ -1998,7 +2007,7 @@ LOADERS.api = async function () {
         ${statusRow('neutral', 'Brevo not connected to the CRM', 'Add <code>BREVO_API_KEY</code> to this Supabase project to see remaining daily sends.')}</div></div>`;
     }
   } catch (e) {
-    brevoCard = `<div class="card"><div class="card-head"><h2>Brevo email</h2></div><div class="card-body">${errorHtml('Health check unavailable: ' + (e.message || e))}</div></div>`;
+    brevoCard = `<div class="card"><div class="card-head"><h2>Brevo email</h2></div><div class="card-body">${errorHtml('Health check unavailable. ' + Feel.why(e))}</div></div>`;
   }
 
   body.innerHTML = `<div class="grid-2">${google}${other}</div>` + `<div class="grid-2">${brevoCard}<div></div></div>`;
@@ -2101,7 +2110,7 @@ LOADERS.health = async function () {
     ];
     dataCard = `<div class="card"><div class="card-head"><h2>Data pipeline</h2><span class="hint">${num(s.prospects_total)} records</span></div><div class="card-body status-list">${rows.join('')}</div></div>`;
   } else {
-    dataCard = `<div class="card"><div class="card-head"><h2>Data pipeline</h2></div><div class="card-body">${errorHtml('Couldn\'t load pipeline stats: ' + (statsRes.reason?.message || statsRes.reason))}</div></div>`;
+    dataCard = `<div class="card"><div class="card-head"><h2>Data pipeline</h2></div><div class="card-body">${errorHtml('Couldn\'t load pipeline stats. ' + Feel.why(statsRes.reason))}</div></div>`;
   }
 
   body.innerHTML = (emailCard ? `<div class="grid-2">${websiteCard}${emailCard}</div>` : websiteCard) + dataCard + backendCard;
@@ -2119,7 +2128,7 @@ LOADERS.audit = async function () {
   const { data, error } = await db.from('manager_audit_log')
     .select('created_at, user_email, user_name, action, section')
     .order('created_at', { ascending: false }).limit(500);
-  if (error) { body.innerHTML = errorHtml('Couldn\'t load the audit log: ' + error.message); return; }
+  if (error) { body.innerHTML = errorHtml('Couldn\'t load the audit log. ' + Feel.why(error)); return; }
   auditRows = data || [];
 
   const sel = document.getElementById('audit-person');
@@ -2168,7 +2177,7 @@ LOADERS.complaints = async function () {
   const { data, error } = await db.from('complaints').select('*').order('received_on', { ascending: false }).limit(2000);
   if (error) {
     body.innerHTML = errorHtml(/complaints/.test(error.message || '') && /exist|schema cache/.test(error.message || '')
-      ? 'Complaints aren\'t set up yet: migration 079_handover_complaints_vulnerable.sql needs running in Supabase.' : 'Couldn\'t load complaints: ' + error.message);
+      ? 'Complaints aren\'t set up yet: migration 079_handover_complaints_vulnerable.sql needs running in Supabase.' : 'Couldn\'t load complaints. ' + Feel.why(error));
     return;
   }
   cpRows = data || [];
@@ -2442,7 +2451,7 @@ document.getElementById('proposals-body').addEventListener('change', async e => 
   if (!confirm(`Replace the page on this link with "${inp.files[0].name}"? Anyone opening the link from now on sees the new version.`)) { inp.value = ''; return; }
   const { data, error } = await db.from('sales_proposals').update({ page_html: html }).eq('id', inp.dataset.propReplace).select('id');
   if (error || !(data || []).length) { alert("Couldn't replace it: " + (error ? error.message : 'not allowed')); return; }
-  alert('Page replaced. The link stays the same.');
+  Feel.good('Page replaced. The link stays the same.');
   LOADERS.proposals();
 });
 function propSyncTemplate() {
@@ -2479,7 +2488,7 @@ document.getElementById('prop-form').addEventListener('submit', async e => {
   };
   msg.textContent = 'Creating…';
   const { data, error } = await db.from('sales_proposals').insert(row).select('id, code, recipient_name').single();
-  if (error) { msg.textContent = 'Couldn\'t create it: ' + error.message; return; }
+  if (error) { msg.textContent = 'Couldn\'t create it. ' + Feel.why(error); return; }
   e.target.reset();
   propSyncTemplate();
   document.getElementById('prop-new').hidden = true;
@@ -2521,7 +2530,7 @@ LOADERS.activity = async function () {
       data.forEach(p => { actLeads[p.id] = { name: p.customer_name || p.address || p.postcode || 'Unnamed lead', source: p.source }; });
     }
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="6">${errorHtml("Couldn't load the contact log: " + (e.message || e))}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6">${errorHtml("Couldn't load the contact log. " + Feel.why(e))}</td></tr>`;
     return;
   }
   stamp('activity-stamp');
@@ -2804,7 +2813,7 @@ document.getElementById('enrich-stop-btn').addEventListener('click', () => { enr
 async function renderGrantAreas() {
   const el = document.getElementById('grant-area-rows');
   const { data, error } = await db.from('grant_areas').select('local_authority, status');
-  if (error) { el.innerHTML = errorHtml("Couldn't load grant areas: " + error.message); return; }
+  if (error) { el.innerHTML = errorHtml("Couldn't load grant areas. " + Feel.why(error)); return; }
   const statusByArea = Object.fromEntries((data || []).map(r => [r.local_authority, r.status]));
   el.innerHTML = '';
   GRANT_AREAS_TRACKED.forEach(area => {
