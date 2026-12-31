@@ -74,3 +74,9 @@ verify_jwt = false
 
 [functions.installer-login]
 verify_jwt = true
+
+[functions.installer-alerts]
+# Run by pg_cron every 5 minutes (migration 115), which has no user
+# session. Authenticity comes from the x-sync-secret header instead
+# (same MAIL_SYNC_SECRET as mail-sync).
+verify_jwt = false

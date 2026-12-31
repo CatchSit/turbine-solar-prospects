@@ -491,6 +491,7 @@ tbody tr:hover { background: var(--surface2); }
 .ic-row.ic-na-active > :not(.ic-na, .ic-state) { opacity: .55; }
 .ic-meta { font-size: 11.5px; color: var(--text2); grid-column: 2 / -1; margin-top: -4px; }
 .ic-meta:empty { display: none; }
+.ic-untold { font-weight: 600; color: #7a4d06; }
 .ic-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .ic-extra:empty, .ic-notes:empty { display: none; }
 .ic-notes { margin-top: 16px; font-size: 13.5px; }
@@ -3247,7 +3248,7 @@ function openLeadDetail(lead, addToHistory = true) {
   ensureRoadMiles(lead);
   loadLeadDocuments(lead.id);
   loadActivity(lead.id);
-  currentChecklist = null; currentBookings = {}; icDraft = icBase = icInstall = icProblem = null; icEditing = icSaving = false; icLoadedFor = icQuotesFor = null;
+  currentChecklist = null; currentBookings = {}; icNotices = []; icDraft = icBase = icInstall = icProblem = null; icEditing = icSaving = false; icLoadedFor = icQuotesFor = null;
   document.getElementById('ic-status').textContent = '';
   renderInstallChecklist();
   loadInstallChecklist(lead.id);
@@ -4321,6 +4322,7 @@ document.getElementById('details-save-btn').addEventListener('click', async () =
    Save sends only what changed, in one go (install_plan_save), together with
    what this page had loaded, so it is refused if someone else got there first. ── */
 let currentChecklist = null, currentBookings = {};
+let icNotices = [];           // what each firm has been told (114)
 let installers = null;        // every firm, inactive ones too; null = not loaded
 let icEditing = false, icSaving = false;
 let icDraft = null, icBase = null;               // { rows: {key: {firm, from, to, name, done, na}}, extra, notes }
@@ -4340,10 +4342,11 @@ const firmName = (id, key) => (installers || []).find(f => f.id === id)?.name
   || (currentBookings[key]?.installer_id === id && currentChecklist?.[`${key}_name`]) || 'Firm';
 
 async function loadInstallChecklist(prospectId) {
-  const [list, booked, firmsOk] = await Promise.all([
+  const [list, booked, firmsOk, told] = await Promise.all([
     db.from('install_checklists').select('*').eq('prospect_id', prospectId).maybeSingle(),
     db.from('install_bookings').select('*').eq('prospect_id', prospectId),
     loadInstallers(),
+    db.from('installer_notices').select('*').eq('prospect_id', prospectId),
   ]);
   // Stale-response guard: the user may have opened another lead meanwhile.
   if (!currentLead || currentLead.id !== prospectId) return;
@@ -4356,6 +4359,9 @@ async function loadInstallChecklist(prospectId) {
     if (booked.error) console.error('Failed to load bookings:', booked.error);
     else currentBookings = Object.fromEntries((booked.data || []).filter(b => b.prospect_id === prospectId).map(b => [b.trade, b]));
   }
+  // Extra only: if it doesn't load, the bookings still show and can be changed.
+  if (told.error) console.warn('Failed to load what firms were told:', told.error);
+  icNotices = told.error ? null : (told.data || []).filter(n => n.prospect_id === prospectId);
   icLoadedFor = prospectId;
   renderInstallChecklist();
   refreshPaperwork();   // the HIES tick box lives on this row (077)
@@ -4409,6 +4415,20 @@ function icAsChecklist(s) {
   return out;
 }
 
+// Whether the firm knows about its booking. The database sends the message
+// once a change has stood for 15 minutes, and gives up after 3 tries.
+const icIsClosed = () => !!currentLead && typeof CONTACT_OUTCOME[currentLead.latest_outcome]?.stage === 'string';
+const icGaveUp = n => !!n?.want_since && n.tries >= 3;
+function icToldHtml(key) {
+  const b = currentBookings[key];
+  if (!icNotices || !b?.starts_on || b.ends_on < localDateStr(new Date()) || b.finished_at || icIsClosed()) return '';
+  const n = icNotices.find(n => n.trade === key && n.installer_id === b.installer_id);
+  if (n && n.told_from === b.starts_on && n.told_to === b.ends_on) return n.told_at ? `Told ${escapeHtml(formatDateTime(n.told_at))}${n.told_how ? ` (${escapeHtml(n.told_how)})` : ''}` : '';
+  return icGaveUp(n) && n.want_from === b.starts_on && n.want_to === b.ends_on ? '<b class="ic-untold">Not told, the message didn\'t go. Ring them.</b>' : 'Will be told 15 minutes after saving';
+}
+// Firms taken off this job who couldn't be told.
+const icNotToldOff = () => (icNotices || []).filter(n => icGaveUp(n) && !n.want_from && n.told_to >= localDateStr(new Date()));
+
 function installTaskMeta(key) {
   const at = currentChecklist?.[`${key}_updated_at`], by = currentChecklist?.[`${key}_updated_by`];
   return at ? `Updated by ${escapeHtml(repName(by))} · ${escapeHtml(formatShortDate(at))}` : '';
@@ -4433,7 +4453,7 @@ function icRowHtml(task) {
       <span class="ic-who">${who && !r.na ? e(who) : '<span class="ic-none">–</span>'}</span>
       <span class="ic-when">${r.from && !r.na ? e(installRangeText(r.from, r.to)) : ''}</span>
       <span class="ic-state ${cls}">${word}</span>
-      <span class="ic-meta">${installTaskMeta(key)}</span>
+      <span class="ic-meta">${[installTaskMeta(key), r.na ? '' : icToldHtml(key)].filter(Boolean).join(' · ')}</span>
     </div>`;
   }
   const off = r.na || icSaving ? 'disabled' : '';
@@ -4493,6 +4513,7 @@ function renderInstallChecklist(own) {
   el('ic-top').innerHTML = `<div class="ic-date">${dates ? `<b>Install ${escapeHtml(installRangeText(dates.first, dates.last))}</b>` : '<b>No install date yet</b><span>Log contact, then "Scheduled for install"</span>'}
       <span class="ic-types">${types.map(t => `${QUOTE_TYPE[t].icon} ${escapeHtml(QUOTE_TYPE[t].label)}`).join(' + ')}</span></div>
     ${moved.length && !icEditing ? `<div class="ic-moved">The install date has changed since these were booked: ${escapeHtml(moved.map(m => `${m.label.toLowerCase()} (${installRangeText(m.b.starts_on, m.b.ends_on)})`).join(', '))}. <button type="button" class="ic-link" data-ic-move ${ready ? '' : 'disabled'}>Move them too</button></div>` : ''}
+    ${icNotToldOff().map(n => `<div class="ic-moved"><b class="ic-untold">${escapeHtml(firmName(n.installer_id))} hasn't been told they are off this job (${escapeHtml(installRangeText(n.told_from, n.told_to))}). Ring them.</b></div>`).join('')}
     ${problem ? `<div class="ic-moved">${escapeHtml(problem)}</div>` : ''}`;
   el('ic-rows').innerHTML = tasks.map(icRowHtml).join('');
   const extras = icEditing ? installExtrasFor(types, icAsChecklist(s)) : [];

@@ -1,5 +1,13 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2026-12-31: telling installer firms: LIVE (114 and 115 run, function deployed, page published); app 1.4.0 being built.** `crm.html`, `114_installer_alerts.sql`, `115_installer_alerts_schedule.sql`, `functions/installer-alerts`, `_shared/installer-messages.ts`.
+> - **What it does:** when a firm is booked, moved or taken off a job, it gets an app notification and an email once the change has stood for 15 minutes, so a mistake put right in that time is never sent. When a firm marks its work finished, the lead's assigned rep is emailed (info@ if there isn't one).
+> - **How:** every 5 minutes the function takes what is due from `installer_alerts_take()`, which compares the bookings with what each firm was last told (`installer_notices`). Three tries, then the Install tab says to ring them. Bookings made before 114 is run are treated as known.
+> - **Privacy:** the notification never names the customer (it shows on a locked phone); the email does. Phones are tied to a live sign-in (`installer_devices`), so signing out or switching the login off stops them.
+> - **To pause it:** `select cron.unschedule('installer-alerts');`. Running 115 again turns it back on.
+
+> **2026-12-31: new look stage 5, 3D house map (IN DEV, NOT LIVE, no migration).** `house-map.html`, `shared/vendor/three-0.165.0/`, `shared/app-menu.js` ("Houses" link). Read only, one building per manual lead, under the existing database rules. The page's import map must stay above its modulepreload links. Publish the three together. Tested on made-up data; still to do: signed in with real leads, a real phone, and Full screen in a normal browser.
+
 > **2026-12-31: "Move the booked firms too?", photo Map links and live files: LIVE, migration 113 RUN** (`crm.html`). Logging a new install date offers to move each unfinished booking still on its old days, by the same number of days, measured from the install date in force when that firm was booked. Left alone, the note on the Install tab offers it again. Saves through `install_plan_save` (111). Firms are not told automatically. Each installer photo shows its time to the second and a Map link to where it was taken, or "Location not found" (tile and viewer; `photoPlaceHtml`). **New files appear live on an open lead** (Documents tab), without a refresh; needs `113_live_documents.sql` (run before the page: subscribing to a table that is not in live updates can stop the lead page's other live updates).
 
 > **2026-12-24: stage 4B, installers' logins and app: CRM SIDE LIVE** (migration 112 run, `installer-login` deployed, pages published). The iPhone app isn't with any firm yet: a trial on Greg's phone comes first. `crm.html`, `112_installer_app.sql`, `functions/installer-login`.
