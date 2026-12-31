@@ -218,6 +218,7 @@ tbody tr:hover { background: var(--surface2); }
 .ph-check { display: none; position: absolute; top: 5px; left: 5px; background: var(--surface); border-radius: 6px; padding: 3px; line-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .ph-check input { width: 18px; height: 18px; margin: 0; }
 .ph-area.selecting .ph-check { display: block; }
+.ph-noloc { color: #b45309; font-weight: 600; }
 .ph-by { margin-top: 5px; font-size: 11.5px; color: var(--text2); overflow-wrap: anywhere; }
 .doc-seen { margin: 0 0 12px; font-size: 12.5px; color: var(--text2); }
 .ph-tile.sel .ph-img, .ph-tile.sel .doc-thumb-icon { outline: 3px solid var(--accent); outline-offset: -1px; }
@@ -466,6 +467,11 @@ tbody tr:hover { background: var(--surface2); }
 .ic-date span { color: var(--text2); }
 .ic-types { margin-left: auto; }
 .ic-moved { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--surface2); color: var(--text2); font-size: 13px; }
+.ic-moved .ic-link { margin-left: 6px; }
+#mv-list { display: grid; gap: 6px; margin-bottom: 12px; }
+#mv-list label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; margin: 0; font-weight: 600; }
+#mv-list small { grid-column: 2; font-weight: 400; font-size: 13px; color: var(--text2); }
+#mv-list small b { color: var(--text); }
 .ic-row { display: grid; grid-template-columns: 110px minmax(180px, 1fr) 310px 64px; gap: 6px 16px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .ic-row.view { grid-template-columns: 110px minmax(140px, 1fr) minmax(130px, 200px) 120px; }
 .ic-task { font-weight: 600; }
@@ -617,9 +623,9 @@ tbody tr:hover { background: var(--surface2); }
    stat-strip/accordion/ratio-bar mockup) ─────────────────────────────── */
 
 /* ── Log Contact modal (ported from index.html) ─────────── */
-#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #rv-modal-overlay, #xm-modal-overlay, #fx-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
-#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #rv-modal-overlay.open, #xm-modal-overlay.open, #fx-modal-overlay.open { display: flex; }
-#contact-modal, #lead-modal, #origins-modal, #mc-modal, #rv-modal, #xm-modal, #fx-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+#contact-modal-overlay, #lead-modal-overlay, #origins-modal-overlay, #mc-modal-overlay, #rv-modal-overlay, #xm-modal-overlay, #mv-modal-overlay, #fx-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.4); z-index: 2000; align-items: center; justify-content: center; }
+#contact-modal-overlay.open, #lead-modal-overlay.open, #origins-modal-overlay.open, #mc-modal-overlay.open, #rv-modal-overlay.open, #xm-modal-overlay.open, #mv-modal-overlay.open, #fx-modal-overlay.open { display: flex; }
+#contact-modal, #lead-modal, #origins-modal, #mc-modal, #rv-modal, #xm-modal, #mv-modal, #fx-modal { width: 420px; max-width: 92vw; max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 /* Log Contact, widened 2026-10-12 so it fits on one screen: outcomes as a
    grid of stage cards on the left, details panel on the right. */
 #contact-modal { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -1625,6 +1631,28 @@ tbody tr:hover { background: var(--surface2); }
     <div class="modal-footer">
       <button class="btn-secondary" id="xm-keep">Keep meeting</button>
       <button class="btn-primary" id="xm-submit">Cancel meeting</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Move the booked firms with the install date ── -->
+<div id="mv-modal-overlay">
+  <div id="mv-modal" role="dialog" aria-labelledby="mv-title">
+    <div class="modal-header">
+      <div class="modal-header-text">
+        <h2 id="mv-title">Move the booked firms too?</h2>
+        <div class="modal-sub" id="mv-sub"></div>
+      </div>
+      <button class="modal-close" id="mv-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="mv-list"></div>
+      <div class="modal-sub">Firms aren't told automatically. Ring them to agree the new days.</div>
+      <span class="quote-status" id="mv-status" role="status"></span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="mv-leave">Leave them</button>
+      <button class="btn-primary" id="mv-submit">Move</button>
     </div>
   </div>
 </div>
@@ -4012,9 +4040,24 @@ function unsubscribeFromLead() {
   if (leadChannel) { db.removeChannel(leadChannel); leadChannel = null; }
 }
 
+// Files arriving while the lead is open (113): shown as they land, at most one
+// reload every 600ms, and never while someone is choosing from a list here.
+let docsLiveTimer = null;
+function docsChangedElsewhere(leadId) {
+  if (docsLiveTimer) return;
+  docsLiveTimer = setTimeout(() => {
+    docsLiveTimer = null;
+    if (currentLead?.id !== leadId) return;
+    if (document.activeElement?.matches('#doc-list select')) docsChangedElsewhere(leadId);
+    else loadLeadDocuments(leadId, true);
+  }, 600);
+}
+
 let leadEmailsReloadTimer = null;
 function subscribeToLead(leadId) {
   unsubscribeFromLead();
+  clearTimeout(docsLiveTimer); docsLiveTimer = null;
+  let joined = false;
   if (!db.channel) return;
   const forLead = { schema: 'public', filter: `prospect_id=eq.${leadId}` };
   leadChannel = db.channel(`lead-${leadId}`)
@@ -4073,7 +4116,16 @@ function subscribeToLead(leadId) {
       scheduleActivityRefresh(leadId);
       if (!isMe(l.created_by_email)) showToast(`${repName(l.created_by_email)} just marked a customer email as ${l.status}.`);
     })
-    .subscribe();
+    .on('postgres_changes', { event: '*', table: 'lead_documents', ...forLead }, ({ eventType, new: d }) => {
+      if (currentLead?.id !== leadId) return;
+      docsChangedElsewhere(leadId);
+      if (eventType === 'INSERT' && d.installer_id) showToast(`New photos from ${d.uploaded_by} in ${DOC_CATEGORY_LABEL[d.category] || 'Documents'}.`);
+    })
+    .subscribe(status => {
+      if (status !== 'SUBSCRIBED') return;
+      if (joined) docsChangedElsewhere(leadId);   // back after a lost connection: catch up
+      joined = true;
+    });
 }
 
 // Leads list: keep everyone's Stage column current and pick up leads
@@ -4315,7 +4367,24 @@ function installDatesFrom(contacts) {   // newest first
   if (!logs.length) return null;
   const same = c => c.follow_up_date === logs[0].follow_up_date && (c.install_end_date || null) === (logs[0].install_end_date || null);
   const old = logs.findIndex(c => !same(c));
-  return { first: logs[0].follow_up_date, last: logs[0].install_end_date || logs[0].follow_up_date, movedAt: old > 0 ? logs[old - 1].contacted_at : null };
+  return { first: logs[0].follow_up_date, last: logs[0].install_end_date || logs[0].follow_up_date, movedAt: old > 0 ? logs[old - 1].contacted_at : null,
+    was: logs.map(c => ({ at: c.contacted_at, first: c.follow_up_date, last: c.install_end_date || c.follow_up_date })) };
+}
+// Each booked firm left behind when the install date moved, with the days that
+// keep its place in the job: scaffold two days before stays two days before.
+// Measured from the install date in force when the firm was booked.
+function icFirmsToMove(tasks) {
+  const dates = icDates();
+  if (!dates?.movedAt) return [];
+  const day = t => Date.parse(t + 'T12:00:00Z'), shift = (d, ms) => new Date(day(d) + ms).toISOString().slice(0, 10);
+  return tasks.flatMap(({ key, label }) => {
+    const b = currentBookings[key];
+    if (!b?.starts_on || b.finished_at || b.updated_at >= dates.movedAt) return [];
+    const then = dates.was.find(d => d.at <= b.updated_at) || dates.was.at(-1), by = day(dates.first) - day(then.first);
+    const whole = b.starts_on === then.first && b.ends_on === then.last;
+    const from = whole ? dates.first : shift(b.starts_on, by), to = whole ? dates.last : shift(b.ends_on, by);
+    return from === b.starts_on && to === b.ends_on ? [] : [{ key, label, firm: firmName(b.installer_id, key), b, from, to }];
+  });
 }
 function icDates() {
   if (icInstall) return icInstall;
@@ -4419,15 +4488,11 @@ function renderInstallChecklist(own) {
   progress.textContent = left ? `${tasks.length - left} of ${tasks.length} sorted` : 'All booked';
   progress.classList.toggle('all-done', !left);
 
-  // Firms booked before the install date last changed, and still on other days.
-  const moved = dates?.movedAt ? tasks.filter(({ key }) => {
-    const b = currentBookings[key];
-    return b?.starts_on && b.updated_at < dates.movedAt && !(b.starts_on === dates.first && b.ends_on === dates.last);
-  }).map(t => `${t.label.toLowerCase()} (${installRangeText(currentBookings[t.key].starts_on, currentBookings[t.key].ends_on)})`) : [];
+  const moved = icFirmsToMove(tasks);
   const problem = icProblem || (icQuotesFor === 'failed' ? "The quotes didn't load, so this can't be changed. Refresh the page to try again." : '');
   el('ic-top').innerHTML = `<div class="ic-date">${dates ? `<b>Install ${escapeHtml(installRangeText(dates.first, dates.last))}</b>` : '<b>No install date yet</b><span>Log contact, then "Scheduled for install"</span>'}
       <span class="ic-types">${types.map(t => `${QUOTE_TYPE[t].icon} ${escapeHtml(QUOTE_TYPE[t].label)}`).join(' + ')}</span></div>
-    ${moved.length ? `<div class="ic-moved">The install date has changed since these were booked: ${escapeHtml(moved.join(', '))}. Check the days still suit.</div>` : ''}
+    ${moved.length && !icEditing ? `<div class="ic-moved">The install date has changed since these were booked: ${escapeHtml(moved.map(m => `${m.label.toLowerCase()} (${installRangeText(m.b.starts_on, m.b.ends_on)})`).join(', '))}. <button type="button" class="ic-link" data-ic-move ${ready ? '' : 'disabled'}>Move them too</button></div>` : ''}
     ${problem ? `<div class="ic-moved">${escapeHtml(problem)}</div>` : ''}`;
   el('ic-rows').innerHTML = tasks.map(icRowHtml).join('');
   const extras = icEditing ? installExtrasFor(types, icAsChecklist(s)) : [];
@@ -4504,6 +4569,7 @@ icCard.addEventListener('click', e => {
     renderInstallChecklist(true);
     document.querySelector(`#ic-row-${add.dataset.icAdd} .ic-in`)?.focus({ preventScroll: true });
   }
+  if (e.target.closest('[data-ic-move]') && !blockedReadOnly()) openMoveFirms();
   if (e.target.closest('[data-ic-settings]')) openFuelModal().then(() => document.getElementById('in-section').scrollIntoView());
 });
 document.getElementById('ic-save-btn').addEventListener('click', saveInstallChecklist);
@@ -4548,6 +4614,62 @@ async function saveInstallChecklist() {
   renderInstallChecklist();
   status.textContent = rows.length || extra || notes ? 'Saved' : '';
 }
+
+/* The install date changed: offer to move the booked firms with it (Greg
+   2026-12-31). Asked straight after the date is logged; the note on the
+   Install tab offers it again if they were left. */
+let mvFirms = null;   // { leadId, list }
+function openMoveFirms() {
+  if (!currentLead || icEditing || icSaving || icProblem || icLoadedFor !== currentLead.id || !canEditLead(currentLead)) return;
+  const list = icFirmsToMove(installTasksFor(icTypes(), icAsChecklist(icState()))), e = escapeHtml, dates = icDates();
+  if (!list.length) return;
+  mvFirms = { leadId: currentLead.id, list, was: icState().rows };
+  const text = (a, b) => [a, b].filter((d, i) => !i || d !== a).map(d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })).join(' to ');
+  document.getElementById('mv-sub').textContent = `The install is now ${text(dates.first, dates.last)}.`;
+  document.getElementById('mv-list').innerHTML = list.map(m => `<label><input type="checkbox" data-mv="${m.key}" checked><span>${e(m.label)}: ${e(m.firm)}</span>
+    <small>${e(text(m.b.starts_on, m.b.ends_on))} → <b>${e(text(m.from, m.to))}</b></small></label>`).join('');
+  document.getElementById('mv-status').textContent = '';
+  mvButton();
+  document.getElementById('mv-modal-overlay').classList.add('open');
+  document.getElementById('mv-submit').focus();
+}
+const mvPicked = () => mvFirms.list.filter(m => document.querySelector(`[data-mv="${m.key}"]`).checked);
+function mvButton() {
+  const n = mvPicked().length, btn = document.getElementById('mv-submit');
+  btn.disabled = !n;
+  btn.textContent = n > 1 ? `Move ${n} firms` : 'Move firm';
+}
+function closeMoveFirms() {
+  if (mvFirms?.saving) return;
+  document.getElementById('mv-modal-overlay').classList.remove('open');
+  mvFirms = null;
+}
+['mv-close-btn', 'mv-leave'].forEach(id => document.getElementById(id).addEventListener('click', closeMoveFirms));
+document.getElementById('mv-modal-overlay').addEventListener('click', e => { if (e.target.id === 'mv-modal-overlay') closeMoveFirms(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && mvFirms) closeMoveFirms(); });
+document.getElementById('mv-list').addEventListener('change', mvButton);
+document.getElementById('mv-submit').addEventListener('click', async () => {
+  const m = mvFirms, picked = m && !m.saving ? mvPicked() : [], status = document.getElementById('mv-status');
+  if (!picked.length) return;
+  m.saving = true;
+  document.getElementById('mv-submit').disabled = true;
+  status.textContent = 'Saving…';
+  let error;
+  try {
+    ({ error } = await db.rpc('install_plan_save', { p_prospect: m.leadId, p_extra: null, p_notes: null,
+      p_rows: picked.map(({ key, from, to }) => ({ trade: key, was: m.was[key], now: { ...m.was[key], from, to } })) }));
+  } catch (err) { error = err; }
+  m.saving = false;
+  if (error) {
+    status.textContent = /^Someone else/.test(error.message || '') ? `Not moved. ${error.message}. Close this and check the Install tab.` : `Not moved: ${error.message || 'no connection'}`;
+    mvButton();
+    return;
+  }
+  closeMoveFirms();
+  calStale();
+  showToast(`${picked.length === 1 ? picked[0].firm + ' moved' : picked.length + ' firms moved'}. Ring them to agree the new days.`);
+  if (currentLead?.id === m.leadId) await loadInstallChecklist(m.leadId);
+});
 
 document.getElementById('back-btn').addEventListener('click', () => {
   if (history.state?.fromList) { history.back(); return; }
@@ -5454,6 +5576,8 @@ function renderDocs() {
       <button type="button" class="doc-txt" onclick="openDocViewer('general', ${i})">View</button>
       <button type="button" class="doc-txt bad doc-remove-link" data-doc-id="${escapeHtml(d.id)}" data-reload-context="general" onclick="removeLeadDocument(this)">Remove</button></div>`;
   };
+  // Pictures already loaded keep their link, so a new file doesn't make them all flash.
+  const loadedPics = new Map([...document.querySelectorAll('#doc-list img[data-thumb-path][src]')].map(i => [i.dataset.thumbPath, i.src]));
   document.getElementById('doc-list').innerHTML = `<div class="doc-grid">
     <nav class="sec doc-nav" aria-label="Folders">${nav('all')}${count('unsorted') ? nav('unsorted') : ''}
       ${currentQuoteOptions.length ? `<h4>Quotes</h4>${currentQuoteOptions.map(o => nav('q:' + o.id)).join('')}` : ''}
@@ -5465,6 +5589,7 @@ function renderDocs() {
       ${/^survey_/.test(docFolder) ? '<p class="doc-seen">Booked installers can see the photos in this folder.</p>' : docFolder === 'survey' ? '<p class="doc-seen">Installers can\'t see this folder. Put photos of the property in Site Images.</p>' : ''}
       ${!shown.length ? '<div class="doc-none">Nothing in this folder yet.<br><button type="button" class="doc-txt" data-doc-pick>Upload a file here</button></div>'
         : photos ? photoGridHtml(shown) : shown.map(row).join('')}</section></div>`;
+  document.querySelectorAll('#doc-list img[data-thumb-path]').forEach(i => { const src = loadedPics.get(i.dataset.thumbPath); if (src) i.src = src; });
   queueDocThumbs();
 }
 document.getElementById('doc-list').addEventListener('click', e => {
@@ -5574,12 +5699,15 @@ function photoTileHtml(p, listKey, i) {
   return `<div class="ph-tile${sel ? ' sel' : ''}" data-doc-id="${escapeHtml(p.id)}" title="${escapeHtml(p.file_name)} · ${escapeHtml(p.uploaded_by || '')} · ${escapeHtml(formatShortDate(p.uploaded_at))}">
       <label class="ph-check"><input type="checkbox" ${sel ? 'checked' : ''} onchange="photoTicked('${escapeHtml(p.id)}', this.checked)"></label>
       ${media}
-      ${p.installer_id ? `<div class="ph-by">${escapeHtml(p.uploaded_by)}, ${escapeHtml(photoTaken(p.taken_at))}</div>` : ''}
+      ${p.installer_id ? `<div class="ph-by">${escapeHtml(p.uploaded_by)}, ${escapeHtml(photoTaken(p.taken_at))}<br>${photoPlaceHtml(p)}</div>` : ''}
       <div class="ph-cap"><span>${escapeHtml(p.caption || '')}</span><button type="button" title="${p.caption ? 'Change caption' : 'Add a caption'}" onclick="editPhotoCaption('${escapeHtml(p.id)}')">✎</button></div>
     </div>`;
 }
 // From an installer's phone (112): UK time, wherever the office computer is set.
-const photoTaken = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+const photoTaken = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/London' });
+const photoPlaceHtml = p => p.taken_lat == null || p.taken_lng == null
+  ? '<span class="ph-noloc">Location not found</span>'
+  : `<a href="https://www.google.com/maps?q=${Number(p.taken_lat)},${Number(p.taken_lng)}" target="_blank" rel="noopener noreferrer">Map</a>`;
 function photoClicked(id, listKey, i) {
   if (photoSelecting) { photoTicked(id, !photoSel.has(id)); return; }
   openDocViewer(listKey, i);
@@ -6742,16 +6870,17 @@ async function moveLeadDocument(sel) {
   reloadDocs();
 }
 
-async function loadLeadDocuments(prospectId) {
+async function loadLeadDocuments(prospectId, live = false) {
   const list = document.getElementById('doc-list');
   // Every file on the lead, the quotes' own included. The paperwork and
   // handover checks use the lead-level ones only (leadDocRows).
   const { data, error } = await db.from('lead_documents')
-    .select('id, prospect_id, quote_option_id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes, caption, installer_id, taken_at')
+    .select('id, prospect_id, quote_option_id, file_name, storage_path, uploaded_by, uploaded_at, category, file_size_bytes, caption, installer_id, taken_at, taken_lat, taken_lng')
     .eq('prospect_id', prospectId)
     .is('deleted_at', null)
     .order('uploaded_at', { ascending: false });
   if (!currentLead || currentLead.id !== prospectId) return; // detail view moved on while this was in flight
+  if (error && live) return;   // what is on screen still stands
   if (error) { list.innerHTML = `<div class="sec ld-lock">Couldn't load the documents. Refresh to try again.</div>`; return; }
   allDocRows = (data || []).filter(d => d.prospect_id === prospectId);
   leadDocRows = allDocRows.filter(d => !d.quote_option_id);
@@ -7004,7 +7133,8 @@ async function showViewedDoc() {
   const kind = docKind(doc.file_name);
   document.getElementById('dv-name').textContent = doc.file_name;
   document.getElementById('dv-meta').textContent =
-    [doc.caption, DOC_CATEGORY_LABEL[doc.category], doc.uploaded_by, formatShortDate(doc.uploaded_at)].filter(Boolean).join(' · ');
+    [doc.caption, DOC_CATEGORY_LABEL[doc.category], doc.uploaded_by, doc.installer_id ? photoTaken(doc.taken_at) : formatShortDate(doc.uploaded_at)].filter(Boolean).join(' · ');
+  if (doc.installer_id) document.getElementById('dv-meta').insertAdjacentHTML('beforeend', ' · ' + photoPlaceHtml(doc));
   document.getElementById('dv-count').textContent = docViewer.list.length > 1 ? `${docViewer.idx + 1} of ${docViewer.list.length}` : '';
   document.getElementById('dv-prev').disabled = docViewer.idx === 0;
   document.getElementById('dv-next').disabled = docViewer.idx === docViewer.list.length - 1;
@@ -7317,7 +7447,7 @@ document.getElementById('cm-submit').addEventListener('click', async () => {
   if (currentLead && currentLead.id === prospectId) {
     currentLead.latest_outcome = outcome;
     document.getElementById('lead-status-sub').innerHTML = statusBadgeHtml(outcome);
-    loadActivity(prospectId);
+    loadActivity(prospectId).then(() => { if (currentLead?.id === prospectId && icInstall?.movedAt && icInstall.movedAt === insertedContact?.contacted_at) openMoveFirms(); });
     renderInstallChecklist();
     loadFinalCosts(prospectId);   // "Contract signed" fixes the quoted figures (095)
   }
