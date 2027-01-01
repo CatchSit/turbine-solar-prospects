@@ -29,13 +29,19 @@ button { font-family: inherit; cursor: pointer; }
 .nav-link:hover { background: var(--surface2); color: var(--text); text-decoration: none; }
 #sign-out-btn { background: none; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; color: var(--text2); }
 #wrap { margin: 0 auto; padding: 24px; max-width: 1600px; }
-.leads-layout { display: flex; align-items: flex-start; gap: 20px; }
-.leads-sidebar { width: 230px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: sticky; top: 24px; max-height: calc(100vh - 104px); overflow-y: auto; overscroll-behavior: contain; }
+.leads-layout { position: relative; }
+.leads-sidebar { display: none; background: var(--surface); overflow-y: auto; overscroll-behavior: contain; }
 .leads-sidebar h4 { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text3); margin: 18px 0 8px; }
 .leads-sidebar h4:first-child { margin-top: 0; }
-.sidebar-chip { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; color: var(--text2); cursor: pointer; user-select: none; }
+.sidebar-chip { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 12.5px; text-align: left; color: var(--text2); cursor: pointer; user-select: none; }
 .sidebar-chip:hover { background: var(--surface2); }
+.sc-row { position: relative; display: flex; align-items: center; }
+.sc-only { border: 0; border-radius: 6px; padding: 3px 7px; background: none; color: var(--accentDk); font: inherit; font-size: 12px; font-weight: 500; } .sc-only:hover { text-decoration: underline; }
+@media (hover: hover) {   /* takes the place of the count while you are on the line */
+  .sc-only { position: absolute; right: 2px; opacity: 0; } .sc-row:is(:hover, :focus-within) .sc-only { opacity: 1; } .sc-row:is(:hover, :focus-within) .sidebar-chip-count { visibility: hidden; }
+}
 .sidebar-chip.active { color: var(--text); font-weight: 500; }
+.sidebar-chip:not(.active) { text-decoration: line-through; } .sidebar-chip:not(.active) .sidebar-chip-dot { opacity: .3; }
 .sidebar-chip.active .sidebar-chip-dot { box-shadow: 0 0 0 3px var(--accentDim); }
 .sidebar-chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .sidebar-chip-count { margin-left: auto; color: var(--text3); font-size: 11px; }
@@ -760,13 +766,22 @@ tbody tr:hover { background: var(--surface2); }
 
 /* ── Phones (Greg 2026-11-30: "optimise the CRM for mobile"). Everything
    below only applies at 760px wide or less, so desktop is unchanged. ── */
-#filters-btn, .sidebar-phone-head, .sidebar-phone-foot { display: none; }
-.sidebar-phone-head + h4 { margin-top: 0; }
-/* The main menu takes 218px, so on laptops the filters open beside the list only when asked for. */
-@media (min-width: 761px) and (max-width: 1600px) {
-  #filters-btn { display: inline-flex; }
-  body:not(.filters-open) .leads-sidebar { display: none; }
+.sidebar-phone-head { display: none; }
+/* Filters (Greg 2027-01-01): one button, one drop-down over the list. */
+@media (min-width: 761px) {
+  body.filters-open .leads-sidebar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 14px; position: absolute; z-index: 50; right: 16px; top: 58px; width: 960px; max-width: calc(100% - 32px); max-height: calc(100vh - 150px); padding: 16px; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px rgba(13,24,18,.18); transform-origin: 90% 0; animation: more-in .16s cubic-bezier(.2,.8,.2,1); }
+  .f-cols { grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: 1fr 1fr 1.75fr 1.1fr 1.1fr; gap: 16px 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  @media (max-width: 1100px) { .f-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .leads-sidebar h4 { margin: 0 0 6px 8px; }
+  #sort-by-wrap { display: flex; align-items: center; gap: 10px; } #sort-by-wrap h4 { margin: 0; white-space: nowrap; } #sort-by-wrap #leads-sort { width: 180px; }
+  .f-foot { grid-column: 2; display: flex; align-items: center; gap: 16px; } .f-foot .sidebar-reset-btn { margin: 0; font-size: 13px; }
 }
+@media (prefers-reduced-motion: reduce) { body.filters-open .leads-sidebar { animation: none; } }
+#filters-n { min-width: 18px; padding: 1px 5px; border-radius: 100px; background: var(--accentDk); color: #fff; font-size: 11px; font-weight: 600; text-align: center; } #filters-n:empty { display: none; }
+#filters-btn.on, body.filters-open #filters-btn { border-color: var(--accentDk); background: var(--accentDim); color: #14613a; }
+.f-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); } .f-tags:empty { display: none; }
+.f-tags button { border: 0; border-radius: 100px; padding: 5px 12px; background: var(--accentDim); color: #14613a; font: inherit; font-size: 12.5px; text-align: left; } .f-tags button:hover { background: rgba(43,164,94,.2); }
+.f-tags button span { margin-left: 5px; opacity: .7; } .f-tags .f-all { background: none; padding: 5px 4px; color: var(--accentDk); } .f-tags .f-all:hover { background: none; text-decoration: underline; }
 @media (max-width: 760px) {
   /* Bigger text in form fields so iOS doesn't zoom in on tap */
   input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 16px !important; }
@@ -783,25 +798,25 @@ tbody tr:hover { background: var(--surface2); }
   #live-toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 
   /* Leads: filters open full screen from the Filters button */
-  .leads-layout { display: block; }
-  .leads-sidebar { display: none; }
   body.filters-open { overflow: hidden; }
   body.filters-open .leads-sidebar { display: block; position: fixed; inset: 0; z-index: 2100; width: auto; max-height: none; border: 0; border-radius: 0; padding: 0 16px; overflow-y: auto; }
   .sidebar-phone-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 12px 0; margin-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 16px; }
   .sidebar-phone-head .modal-close { font-size: 20px; padding: 6px 12px; }
   .leads-sidebar h4, .leads-sidebar h4:first-child { margin: 18px 0 6px; }
-  .sidebar-chip { padding: 11px 8px; font-size: 15px; }
+  .sidebar-chip { padding: 11px 8px; font-size: 15px; } .sc-only { padding: 11px 10px; font-size: 14px; }
   .sidebar-chip-count { font-size: 13px; }
   .sidebar-reset-btn { font-size: 14px; padding: 10px 0; }
-  .sidebar-phone-foot { display: block; position: sticky; bottom: 0; background: var(--surface); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); margin-top: 10px; }
-  .sidebar-phone-foot .btn-primary { width: 100%; min-height: 48px; font-size: 15px; }
+
+  .f-tags { padding: 10px 12px; } .f-tags button { padding: 9px 13px; font-size: 13.5px; }
+  .f-foot { position: sticky; bottom: 0; background: var(--surface); padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); margin-top: 10px; }
+  .f-foot .btn-primary { width: 100%; min-height: 48px; font-size: 15px; }
 
   .table-header { flex-direction: column; align-items: stretch; padding: 12px; gap: 10px; }
   .table-header-tools { justify-content: flex-start; gap: 8px; }
   .view-toggle { width: 100%; }
   .view-toggle button { flex: 1; padding: 9px 6px; font-size: 13.5px; }
   #leads-search { order: -1; width: 100%; max-width: none; padding: 10px 12px; }
-  #filters-btn { display: inline-flex; flex: 1; }
+  #filters-btn { flex: 1; }
   .sort-by { flex: 1 1 100%; }
   .sort-by select { flex: 1; }
   .table-header-tools > button { flex: 1 1 auto; }
@@ -1259,18 +1274,14 @@ tbody tr:hover { background: var(--surface2); }
                 <option value="name">Name A to Z</option>
                 <option value="quote">Highest quote</option>
               </select></div>
-        <h4>Type</h4>
-        <div id="sidebar-type-list"></div>
-        <h4>Job</h4>
-        <div id="sidebar-product-list"></div>
-        <h4>Stage</h4>
-        <div id="sidebar-status-list"></div>
-        <h4>Assigned to</h4>
-        <div id="sidebar-assigned-list"></div>
-        <h4>Origin</h4>
-        <div id="sidebar-source-list"></div>
-        <button class="sidebar-reset-btn" id="sidebar-reset-btn">Reset filters</button>
-        <div class="sidebar-phone-foot"><button class="btn-primary" type="button" id="filters-done-btn">Show leads</button></div>
+        <div class="f-cols">
+          <div><h4 id="f-type">Type</h4><div id="sidebar-type-list" role="group" aria-labelledby="f-type"></div></div>
+          <div><h4 id="f-product">Job</h4><div id="sidebar-product-list" role="group" aria-labelledby="f-product"></div></div>
+          <div><h4 id="f-status">Stage</h4><div id="sidebar-status-list" role="group" aria-labelledby="f-status"></div></div>
+          <div><h4 id="f-assigned">Assigned to</h4><div id="sidebar-assigned-list" role="group" aria-labelledby="f-assigned"></div></div>
+          <div><h4 id="f-source">Origin</h4><div id="sidebar-source-list" role="group" aria-labelledby="f-source"></div></div>
+        </div>
+        <div class="f-foot"><button class="sidebar-reset-btn" type="button" id="sidebar-reset-btn">Reset filters</button><button class="btn-primary" type="button" id="filters-done-btn">Show leads</button></div>
       </aside>
 
       <div class="table-card">
@@ -1284,7 +1295,7 @@ tbody tr:hover { background: var(--surface2); }
             <input type="text" id="leads-search" placeholder="Search name, address, phone or email" aria-label="Search leads"/>
             <button class="only-chip" type="button" id="missing-chip" hidden>Missing details only <span aria-hidden="true">✕</span></button>
             <span class="tb-sp"></span>
-            <button class="btn-ghost" type="button" id="filters-btn" aria-controls="leads-sidebar" aria-expanded="false"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter and sort</button>
+            <button class="btn-ghost" type="button" id="filters-btn" aria-controls="leads-sidebar" aria-expanded="false"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span id="filters-n"></span></button>
             <span class="more">
               <button class="btn-ghost" type="button" id="leads-more-btn" aria-label="More" data-tip="More" aria-haspopup="true" aria-expanded="false" aria-controls="leads-more"><svg class="tb-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
               <span class="more-menu" id="leads-more" hidden>
@@ -1298,6 +1309,7 @@ tbody tr:hover { background: var(--surface2); }
             <button class="btn-primary" id="add-lead-btn">Add lead</button>
           </div>
         </div>
+        <div class="f-tags" id="filter-tags"></div>
         <div class="pk-wait" id="pockla-wait" style="display:none"></div>
         <div class="pockla-warn" id="pockla-warn" style="display:none"></div>
         <div class="board" id="leads-board" style="display:none"></div>
@@ -2210,11 +2222,12 @@ function originFilterKeys() { return [ORIGIN_MANUAL, ORIGIN_WEBSITE, ...leadOrig
 let activeSourceFilters = new Set([ORIGIN_MANUAL, ORIGIN_WEBSITE]);
 
 function sidebarChipHtml(key, dotColor, label, count, activeSet) {
-  return `<div class="sidebar-chip ${activeSet.has(key) ? 'active' : ''}" data-key="${escapeHtml(key)}">
+  const alone = activeSet.has(key) && activeSet.size === 1;
+  return `<div class="sc-row"><button type="button" class="sidebar-chip ${activeSet.has(key) ? 'active' : ''}" aria-pressed="${activeSet.has(key)}" data-key="${escapeHtml(key)}">
     <span class="sidebar-chip-dot" style="background:${dotColor}"></span>
     ${escapeHtml(label)}
     <span class="sidebar-chip-count">${count}</span>
-  </div>`;
+  </button><button type="button" class="sc-only" data-only="${escapeHtml(key)}" aria-label="${alone ? 'Show all again' : 'Show only ' + escapeHtml(label)}">${alone ? 'all' : 'only'}</button></div>`;
 }
 
 function renderSidebarFilters() {
@@ -2245,19 +2258,58 @@ function renderSidebarFilters() {
   const originCounts = Object.fromEntries(originFilterKeys().map(k => [k, 0]));
   allLeads.forEach(d => { const k = leadOriginKey(d); originCounts[k] = (originCounts[k] || 0) + 1; });
   // Inactive suppliers only appear while they still have leads in the list.
-  document.getElementById('sidebar-source-list').innerHTML = originFilterKeys()
-    .filter(k => k === ORIGIN_MANUAL || k === ORIGIN_WEBSITE || leadOriginsById[k]?.active || originCounts[k])
+  shownOrigins = originFilterKeys().filter(k => k === ORIGIN_MANUAL || k === ORIGIN_WEBSITE || leadOriginsById[k]?.active || originCounts[k]);
+  document.getElementById('sidebar-source-list').innerHTML = shownOrigins
     .map(k => sidebarChipHtml(k, originColor(k), originLabel(k), originCounts[k], activeSourceFilters)).join('');
+  renderFilterTags();
 }
+
+/* One tag above the list for each filter that isn't as it starts out, so
+   nothing is hidden without saying so. Pressing a tag puts that filter back. */
+let shownOrigins = [ORIGIN_MANUAL, ORIGIN_WEBSITE];
+const stageFilterLabel = k => STAGE_FILTERS.find(f => f.key === k).label.replace(/^\d · /, '');
+const LEAD_FILTERS = [
+  { name: 'Type', on: activeTypeFilters, keys: () => LEAD_TYPE_ORDER, label: k => LEAD_TYPE[k].label },
+  { name: 'Job', on: activeProductFilters, keys: () => PRODUCT_ORDER, label: k => PRODUCT[k].label },
+  { name: 'Stage', on: activeStatusFilters, keys: () => STAGE_FILTERS.map(f => f.key), start: defaultStatusKeys, label: stageFilterLabel },
+  { name: 'Assigned to', on: activeAssignedFilters, keys: () => [...REP_ORDER, UNASSIGNED_KEY], label: k => REP[k]?.name || 'Unassigned' },
+  { name: 'Origin', on: activeSourceFilters, keys: () => shownOrigins, all: originFilterKeys, label: originLabel },
+];
+const filterStart = f => (f.start || f.keys)();
+const filterChanged = f => { const start = new Set(filterStart(f)); return f.keys().some(k => start.has(k) !== f.on.has(k)); };
+function filterSummary(f) {
+  const keys = f.keys(), on = keys.filter(k => f.on.has(k)), off = keys.filter(k => !f.on.has(k)), names = list => list.map(f.label).join(', ');
+  return !on.length ? 'none ticked' : !off.length ? 'all' : on.length <= 2 ? names(on) : off.length <= 2 ? 'all but ' + names(off) : `${on.length} of ${keys.length}`;
+}
+function resetFilter(f) { f.on.clear(); (f.all || (() => filterStart(f)))().forEach(k => f.on.add(k)); }
+function renderFilterTags() {
+  const changed = LEAD_FILTERS.filter(filterChanged);
+  document.getElementById('filters-n').textContent = changed.length || '';
+  document.getElementById('filters-btn').classList.toggle('on', changed.length > 0);
+  document.getElementById('filter-tags').innerHTML = changed.map(f => `<button type="button" data-filter="${f.name}" aria-label="Clear the ${f.name} filter">${f.name}: ${escapeHtml(filterSummary(f))}<span aria-hidden="true">✕</span></button>`).join('')
+    + (changed.length > 1 ? '<button type="button" class="f-all" data-filter="">Clear all</button>' : '');
+}
+document.getElementById('filter-tags').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  LEAD_FILTERS.filter(f => !b.dataset.filter || f.name === b.dataset.filter).forEach(resetFilter);
+  renderSidebarFilters();
+  renderLeadsTable();
+  (document.querySelector('#filter-tags button') || document.getElementById('filters-btn')).focus({ preventScroll: true });
+});
 
 function bindSidebarFilterGroup(containerId, activeSet) {
   document.getElementById(containerId).addEventListener('click', e => {
-    const chip = e.target.closest('.sidebar-chip');
-    if (!chip) return;
-    const key = chip.dataset.key;
-    if (activeSet.has(key)) activeSet.delete(key); else activeSet.add(key);
+    const only = e.target.closest('.sc-only'), chip = e.target.closest('.sidebar-chip');
+    if (!only && !chip) return;
+    const key = only ? only.dataset.only : chip.dataset.key;
+    if (only) {   // just this one; pressed again, the filter goes back to how it starts
+      if (activeSet.has(key) && activeSet.size === 1) resetFilter(LEAD_FILTERS.find(f => f.on === activeSet));
+      else { activeSet.clear(); activeSet.add(key); }
+    } else if (activeSet.has(key)) activeSet.delete(key); else activeSet.add(key);
     renderSidebarFilters();
     renderLeadsTable();
+    [...e.currentTarget.querySelectorAll('button')].find(c => (only ? c.dataset.only : c.dataset.key) === key)?.focus({ preventScroll: true });   // the list was redrawn
   });
 }
 bindSidebarFilterGroup('sidebar-type-list', activeTypeFilters);
@@ -2267,26 +2319,26 @@ bindSidebarFilterGroup('sidebar-assigned-list', activeAssignedFilters);
 bindSidebarFilterGroup('sidebar-source-list', activeSourceFilters);
 
 document.getElementById('sidebar-reset-btn').addEventListener('click', () => {
-  activeTypeFilters.clear(); LEAD_TYPE_ORDER.forEach(t => activeTypeFilters.add(t));
-  activeProductFilters.clear(); PRODUCT_ORDER.forEach(p => activeProductFilters.add(p));
-  activeStatusFilters.clear(); defaultStatusKeys().forEach(k => activeStatusFilters.add(k));
-  activeAssignedFilters.clear(); [...REP_ORDER, UNASSIGNED_KEY].forEach(k => activeAssignedFilters.add(k));
-  activeSourceFilters.clear(); originFilterKeys().forEach(k => activeSourceFilters.add(k));
+  LEAD_FILTERS.forEach(resetFilter);
   document.getElementById('leads-search').value = '';
   renderSidebarFilters();
   renderLeadsTable();
 });
 
-/* Phones (2026-11-30): the filter sidebar opens full screen from a Filters
-   button. On wider screens the button is hidden and the sidebar stays put. */
-function setFiltersOpen(open) {
+/* The Filters button: a drop-down over the list, or the full screen on a phone. */
+const filtersBtn = document.getElementById('filters-btn'), filtersOpen = () => document.body.classList.contains('filters-open');
+function setFiltersOpen(open, refocus) {
+  if (open === filtersOpen()) return;
   document.body.classList.toggle('filters-open', open);
-  document.getElementById('filters-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  filtersBtn.setAttribute('aria-expanded', open);
+  if (refocus) filtersBtn.focus({ preventScroll: true });
 }
-document.getElementById('filters-btn').addEventListener('click', () => setFiltersOpen(!document.body.classList.contains('filters-open')));
-document.getElementById('filters-close-btn').addEventListener('click', () => setFiltersOpen(false));
-document.getElementById('filters-done-btn').addEventListener('click', () => { setFiltersOpen(false); window.scrollTo(0, 0); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('filters-open')) setFiltersOpen(false); });
+filtersBtn.addEventListener('click', () => setFiltersOpen(!filtersOpen()));
+document.getElementById('filters-close-btn').addEventListener('click', () => setFiltersOpen(false, true));
+document.getElementById('filters-done-btn').addEventListener('click', () => { setFiltersOpen(false, true); if (matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setFiltersOpen(false, true); });
+// composedPath, as the chip that was pressed has been redrawn by now.
+document.addEventListener('click', e => { if (filtersOpen() && !e.composedPath().some(n => n === filtersBtn || n.id === 'leads-sidebar' || n.id === 'filter-tags')) setFiltersOpen(false); });
 
 function renderLeadsTable() {
   const term = document.getElementById('leads-search').value.trim().toLowerCase();

@@ -1,5 +1,9 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2027-01-01: Leads filters behind one button: LIVE, no migration.** `crm.html` only.
+> - The side panel is gone at every width: **Filters** opens one drop-down over the list (full screen on phones, as before). The button counts how many filters are changed.
+> - **Tags above the list** say what is filtered ("Assigned to: Greg"); pressing one clears it. They show on List and Stages. All five filters are described once, in `LEAD_FILTERS`; add a new filter there. "only" beside each line shows just that one; pressed again ("all") it puts the filter back.
+
 > **2027-01-01: website check: LIVE (116 run, first check 15:30 passed, both emails accepted).** `functions/website-check`, `_shared/website-check.ts`, `116_website_check.sql`.
 > - **What it does:** every 10 minutes it opens the home page and six enquiry pages. Two failed checks in a row email Greg and info@; then a reminder once a day, and an email when it is working again. The first good check sends "Website check is now on".
 > - **A page counts as working** only if it opens and has the cookie banner our website plugin adds, so the old site coming back is caught too. If that banner is ever renamed or removed, change `OURS` in `_shared/website-check.ts`.
