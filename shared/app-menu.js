@@ -4,6 +4,11 @@
 // #top-nav stays in each page (its sign-out button and link ids are still
 // used by the page scripts) but is hidden while the menu shows.
 //
+// On a computer the menu rests as icons and opens over the page when the mouse
+// reaches it; the round button on its edge keeps it open (remembered). It is
+// always drawn full width and trimmed with clip-path, so nothing inside it
+// moves when it opens. --am-w is the room the page leaves for it.
+//
 // What a person sees here is for tidiness only: the database decides what
 // they can actually read (is_manager / is_accounts / RLS).
 //
@@ -13,6 +18,7 @@
 // and calls AppMenu.setActive(key) when it changes view by itself.
 const AppMenu = (() => {
   const AUTH_KEY = 'sb-gkvropheqktytghmiwgp-auth-token';
+  const PIN_KEY = 'am-pin', OVER_KEY = 'am-over';
   const RECENT_KEY = 'crm-recent-leads';   // lead ids only, no customer details
   const FIND_MAX_AGE = 60000;
 
@@ -43,7 +49,7 @@ const AppMenu = (() => {
   }
 
   const CSS = `
-  body.has-menu{--am-w:218px;padding-left:var(--am-w)}
+  body.has-menu{padding-left:var(--am-w)}
   body.has-menu #top-nav{display:none}
   #app-menu{position:fixed;inset:0 auto 0 0;width:218px;z-index:70;background:#13271d;border-right:1px solid #294236;color:#b4c6bb;display:flex;flex-direction:column;padding:12px 8px;overflow-y:auto;font-size:14px;line-height:1.45;scrollbar-width:thin;scrollbar-color:#294236 transparent}
   #app-menu *,#am-find *{box-sizing:border-box}
@@ -51,14 +57,14 @@ const AppMenu = (() => {
   .am-brand{display:block;text-align:center;padding:2px 0 14px!important}.am-brand img{width:158px;height:auto;display:block;margin:auto}
   .am-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   #app-menu .am-find{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:8px 11px;border-radius:9px;background:#1f3a2c;color:#c9d8cf}
-  #app-menu .am-find:hover{background:#294a39;color:#fff}.am-find .am-i{width:17px;height:17px}.am-find span{flex:1;white-space:nowrap}.am-find kbd{font:inherit;font-size:11.5px;color:#a9bdb1}
+  #app-menu .am-find:hover{background:#294a39;color:#fff}.am-find .am-i{width:17px;height:17px}.am-find span{flex:1;white-space:nowrap}
   #app-menu .am-nav{display:flex;align-items:center;gap:11px;width:100%;padding:9px 12px;margin-bottom:4px;border-radius:10px;font-weight:500}
   #app-menu .am-nav:hover{color:#fff}#app-menu .am-nav.on{background:#25523b;color:#fff;font-weight:600}
   #app-menu hr{border:0;border-top:1px solid #294236;margin:6px 8px 10px;width:auto}
   .am-sub{display:none;padding:0 0 6px 31px}.am-sub.open{display:block}
   #app-menu .am-sub a{display:block;padding:6px 12px;border-radius:8px;font-size:13.5px}#app-menu .am-sub a:hover,#app-menu .am-sub a.on{color:#fff}#app-menu .am-sub a.on{font-weight:600}
   .am-foot{margin-top:auto;padding:14px 12px 4px;font-size:12.5px}.am-foot b{display:block;font-weight:500;overflow-wrap:anywhere}#app-menu .am-out{padding:4px 0;text-decoration:underline;text-underline-offset:3px}#app-menu .am-out:hover{color:#fff}
-  #app-menu .am-out-sheet,.am-ff{display:none}
+  #app-menu .am-out-sheet,.am-ff,.am-pill,.am-mini,#am-edge,#am-sh{display:none}
   #app-menu :focus-visible,.am-ff:focus-visible{outline:2px solid #7fd3a4;outline-offset:2px}
   #am-find{position:fixed;inset:0;background:rgba(13,24,18,.42);z-index:2600;padding:11vh 16px 0;color:#14201a;font-size:14px;line-height:1.45}#am-find[hidden]{display:none}
   .am-fb{max-width:620px;margin:auto;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(13,24,18,.34);overflow:hidden}
@@ -67,6 +73,31 @@ const AppMenu = (() => {
   #am-res .hit{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}#am-res .hit:hover{background:#eff3ef}#am-res .hit.on{background:#e0f1e7}
   #am-res b{font-weight:600;display:block;overflow-wrap:anywhere}#am-res small{color:#56635b;font-size:12.5px}#am-res .st{margin-left:auto;flex:none;background:#eff3ef;border-radius:7px;padding:3px 9px;font-size:12.5px;color:#56635b}
   #am-res .none{padding:22px 14px;color:#56635b;text-align:center}
+  @media(min-width:761px){
+    body.has-menu{--am-w:60px;--am-t:.46s cubic-bezier(.22,.9,.3,1)}body.has-menu.am-pin{--am-w:218px}
+    #app-menu{border:0;clip-path:inset(0 158px 0 0);transition:clip-path var(--am-t)}
+    body:is(.am-pin,.am-peek) #app-menu{clip-path:inset(0)}
+    body.am-peek #app-menu{z-index:1500}
+    #app-menu :is(.am-nav,.am-find,.am-brand,.am-sub a){position:relative}#app-menu span{white-space:nowrap}
+    #app-menu :is(span,.am-foot b,.am-out){transition:opacity .22s,transform var(--am-t)}
+    body:not(.am-pin,.am-peek) #app-menu :is(span,.am-foot b,.am-out){opacity:0;transform:translateX(-14px)}
+    /* backgrounds are their own layer, trimmed to the icon while the menu is shut */
+    #app-menu .am-nav.on,#app-menu .am-find,#app-menu .am-find:hover{background:none}
+    #app-menu :is(.am-nav,.am-find)::before,.am-pill{content:"";display:block;position:absolute;inset:0;z-index:-1;border-radius:10px;clip-path:inset(0 calc(100% - 44px) 0 0 round 12px);transition:clip-path var(--am-t),background .2s}
+    body:is(.am-pin,.am-peek) #app-menu :is(.am-nav,.am-find)::before,body:is(.am-pin,.am-peek) .am-pill{clip-path:inset(0 0 0 0 round 10px)}
+    #app-menu .am-nav:hover::before{background:#1d3a2b}#app-menu .am-find::before{background:#1f3a2c}#app-menu .am-find:hover::before{background:#294a39}.am-pill{background:#25523b}
+    #app-menu .am-find{padding-left:13px}
+    .am-brand img{transition:opacity .25s,transform var(--am-t)}.am-mini{display:block;position:absolute;left:0;top:32px;width:44px;height:38px;background:url(img/turbine-logo-on-dark.png) 50% 0/94px auto no-repeat;opacity:0;transform:scale(.5) rotate(-120deg);transition:opacity .25s,transform var(--am-t)}
+    body:not(.am-pin,.am-peek) .am-brand img{opacity:0;transform:translateX(-64px) scale(.4)}body:not(.am-pin,.am-peek) .am-mini{opacity:1;transform:none}
+    .am-sub a::before{content:"";position:absolute;left:-11px;top:50%;width:5px;height:5px;margin-top:-2px;border-radius:50%;background:#44604f}.am-sub a.on::before{background:#7fd3a4}
+    #am-sh{display:block;position:fixed;inset:0 auto 0 0;width:214px;z-index:1499;box-shadow:0 0 70px rgba(13,24,18,.55);opacity:0;pointer-events:none;transform:translateX(-158px);transition:opacity .3s,transform var(--am-t)}body.am-peek #am-sh{opacity:1;transform:none}
+    #am-edge{display:grid;place-items:center;position:fixed;z-index:1501;left:204px;top:96px;width:28px;height:28px;padding:0;border:1px solid #d5ddd7;border-radius:50%;background:#fff;color:#17693e;box-shadow:0 3px 10px rgba(13,24,18,.2);cursor:pointer;opacity:0;visibility:hidden;transform:translateX(-158px);transition:opacity .2s,visibility .2s,transform var(--am-t),box-shadow .2s}
+    body.am-pin #am-edge{z-index:71}body.has-menu:is(.am-pin,.am-peek) #am-edge{opacity:1;visibility:visible;transform:none}
+    #am-edge:hover{box-shadow:0 4px 16px rgba(13,24,18,.34)}#am-edge:focus-visible{outline:2px solid #2ba45e;outline-offset:2px}
+    #am-edge svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#am-edge .b,body.am-pin #am-edge .a{display:none}body.am-pin #am-edge .b{display:block}
+    body.am-still :is(#app-menu,#app-menu *,#app-menu *::before,#am-sh,#am-edge){transition:none!important}
+  }
+  @media(prefers-reduced-motion:reduce){#app-menu,#app-menu *,#app-menu *::before,#am-sh,#am-edge{transition:none!important}}
   @media(max-width:760px){
     body.has-menu{--am-w:0px;--am-bar:60px;padding-bottom:calc(var(--am-bar) + env(safe-area-inset-bottom))}
     #app-menu{inset:auto 0 0 0;width:100%;flex-direction:row;overflow:visible;padding:5px 6px calc(5px + env(safe-area-inset-bottom));border:0;border-top:1px solid #294236}
@@ -79,7 +110,7 @@ const AppMenu = (() => {
     .am-ff{display:grid;place-items:center;position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));width:50px;height:50px;border:0;border-radius:50%;background:#17693e;color:#fff;box-shadow:0 6px 18px rgba(13,24,18,.3);z-index:69;cursor:pointer}
     #am-find{padding-top:12px}
   }
-  @media print{#app-menu,.am-ff,#am-find{display:none!important}body.has-menu{padding:0!important}}`;
+  @media print{#app-menu,.am-ff,#am-find,#am-edge,#am-sh{display:none!important}body.has-menu{padding:0!important}}`;
 
   // The signed-in person, read from the saved sign-in so the menu is there on
   // first paint. The page still checks the session properly.
@@ -96,6 +127,7 @@ const AppMenu = (() => {
     return f;
   }
 
+  const PILL = '<i class="am-pill"></i>';
   let el = null, user = null, active = keyFromAddress();
 
   function render() {
@@ -105,28 +137,96 @@ const AppMenu = (() => {
     if (el) el.hidden = !show;
     if (!show) { el?.replaceChildren(); return; }
     if (!el) build();
+    const from = el.querySelector('.am-pill')?.getBoundingClientRect().top;
     const e = escapeText;
-    const link = ([key, name], cls = '', ic = '') => `<a href="${key}" class="${cls}${key === active ? ' on' : ''}"${key === active ? ' aria-current="page"' : ''}>${ic ? icon(ic) : ''}<span>${e(name)}</span></a>`;
+    const link = ([key, name], cls = '', ic = '') => `<a href="${key}" class="${cls}${key === active ? ' on' : ''}"${key === active ? ' aria-current="page"' : ''}>${ic ? (key === active ? PILL : '') + icon(ic) : ''}<span>${e(name)}</span></a>`;
     const items = itemsFor(user);
     const outSheet = '<button type="button" class="am-out-sheet" data-am-out>Sign out</button>';
     const lastGroup = items.filter(i => i.items).pop();
     let ruled = false;
-    el.innerHTML = `<a class="am-brand" href="crm.html#leads" aria-label="Turbine Energy, leads"><img src="img/turbine-logo-on-dark.png" alt="" width="158" height="95"></a>
-      <button type="button" class="am-find" data-am-find>${icon('find')}<span>Find a customer</span><kbd>Ctrl K</kbd></button>` +
+    el.innerHTML = `<a class="am-brand" href="crm.html#leads" aria-label="Turbine Energy, leads"><img src="img/turbine-logo-on-dark.png" alt="" width="158" height="95"><i class="am-mini"></i></a>
+      <button type="button" class="am-find" data-am-find>${icon('find')}<span>Find a customer</span></button>` +
       items.map(i => {
         if (!i.items) return link(i, 'am-nav', i[2]);
         const has = i.items.some(([k]) => k === active);
         const rule = ruled ? '' : '<hr>'; ruled = true;
-        return `${rule}<button type="button" class="am-nav${has ? ' on' : ''}" data-am-group="${i.key}" aria-expanded="${has}" aria-controls="am-sub-${i.key}">${icon(i.key)}<span>${i.name}</span></button>
+        return `${rule}<button type="button" class="am-nav${has ? ' on' : ''}" data-am-group="${i.key}" aria-expanded="${has}" aria-controls="am-sub-${i.key}">${has ? PILL : ''}${icon(i.key)}<span>${i.name}</span></button>
           <div class="am-sub${has ? ' open' : ''}" id="am-sub-${i.key}">${i.items.map(x => link(x)).join('')}${i === lastGroup ? outSheet : ''}</div>`;
       }).join('') +
       (lastGroup ? '' : `<button type="button" class="am-nav am-out-bar" data-am-out>${icon('out')}<span>Sign out</span></button>`) +
       `<div class="am-foot"><b>${e(user.user_metadata?.full_name || user.user_metadata?.name || user.email)}</b>${lastGroup ? '<button type="button" class="am-out" data-am-out>Sign out</button>' : ''}</div>`;
+    // The green highlight glides to its new place.
+    const pill = el.querySelector('.am-pill'), by = pill && from ? from - pill.getBoundingClientRect().top : 0;
+    if (by && !stillLook()) pill.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.18,.4,1)' });
   }
   const escapeText = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function setActive(key) { if (key !== active) { active = key; render(); } }
   const isPhone = () => matchMedia('(max-width: 760px)').matches;
+  const stillLook = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ── Opening and keeping open (computers only; phones have the bottom bar) ── */
+  const on = c => document.body.classList.contains(c);
+  let peekTimer = null, edge = null;
+  function peek(open) {
+    clearTimeout(peekTimer);
+    if (on('am-pin') || isPhone()) open = false;
+    document.body.classList.toggle('am-peek', open);
+  }
+  function peekSoon(open) { clearTimeout(peekTimer); peekTimer = setTimeout(() => peek(open), open ? 70 : 220); }
+  function edgeLabel() {
+    const t = on('am-pin') ? 'Let the menu close' : 'Keep the menu open';
+    edge.setAttribute('aria-label', t); edge.title = t;
+    edge.setAttribute('aria-pressed', on('am-pin'));
+  }
+  // The page is put in its new place once, then slid there, so long lists stay smooth.
+  function pin(keep) {
+    const body = document.body, was = parseFloat(getComputedStyle(body).paddingLeft);
+    clearTimeout(peekTimer);
+    body.classList.toggle('am-pin', keep);
+    body.classList.remove('am-peek');
+    try { if (keep) localStorage.setItem(PIN_KEY, '1'); else localStorage.removeItem(PIN_KEY); } catch { /* not remembered */ }
+    edgeLabel();
+    const by = was - parseFloat(getComputedStyle(body).paddingLeft);
+    window.dispatchEvent(new Event('resize'));   // maps measure themselves again
+    if (!by || stillLook()) return;
+    const root = document.documentElement;
+    root.style.overflowX = 'clip';
+    const moves = [...body.children].filter(x => x !== el && x.offsetParent).map(x => x.animate([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.22,.9,.3,1)' }).finished);
+    Promise.allSettled(moves).then(() => { root.style.overflowX = ''; });
+  }
+  function wireOpening() {
+    const mouse = e => e.pointerType !== 'touch', inside = n => el.contains(n) || edge.contains(n);
+    el.addEventListener('pointerenter', e => { if (mouse(e)) peekSoon(true); });
+    edge.addEventListener('pointerenter', () => clearTimeout(peekTimer));
+    [el, edge].forEach(x => x.addEventListener('pointerleave', e => { if (mouse(e)) peekSoon(false); }));
+    edge.addEventListener('click', () => pin(!on('am-pin')));
+    // Keyboard: open while the focus is in the menu.
+    el.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) peek(true); });
+    [el, edge].forEach(x => x.addEventListener('focusout', e => { if (e.relatedTarget && !inside(e.relatedTarget)) peek(false); }));
+    // Touch screens: the first tap opens it, the second one chooses.
+    el.addEventListener('click', e => {
+      if (e.pointerType !== 'touch' || isPhone() || on('am-pin') || on('am-peek')) return;
+      e.preventDefault(); e.stopPropagation(); peek(true);
+    }, true);
+    document.addEventListener('pointerdown', e => { if (on('am-peek') && !inside(e.target)) peek(false); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && on('am-peek')) peek(false);
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !isPhone() && !e.target.closest?.('input, textarea, select, [contenteditable]')) { e.preventDefault(); pin(!on('am-pin')); }
+    });
+    // Came here by pressing a menu link: the mouse is still on the menu, so it stays open.
+    window.addEventListener('pagehide', () => { try { if (on('am-peek')) sessionStorage.setItem(OVER_KEY, Date.now()); } catch { /* starts shut */ } });
+    window.addEventListener('pageshow', e => { if (e.persisted) peek(false); });
+    let over = 0;
+    try { over = Number(sessionStorage.getItem(OVER_KEY)); sessionStorage.removeItem(OVER_KEY); if (localStorage.getItem(PIN_KEY)) document.body.classList.add('am-pin'); } catch { /* starts shut */ }
+    edgeLabel();
+    document.body.classList.add('am-still');
+    if (Date.now() - over < 8000) {
+      peek(true);
+      document.addEventListener('pointermove', e => { if (!inside(e.target)) peekSoon(false); }, { once: true });
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('am-still')));
+  }
   function closeSheets() { el?.querySelectorAll('.am-sub.sheet').forEach(s => s.classList.remove('sheet')); }
 
   function build() {
@@ -143,8 +243,15 @@ const AppMenu = (() => {
       <input id="am-q" placeholder="Name, address, postcode, phone or quote" aria-label="Find a customer" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="am-res">
       <div id="am-res" role="listbox"></div></div>`;
     document.body.prepend(el);
+    edge = document.createElement('button');
+    edge.type = 'button'; edge.id = 'am-edge';
+    edge.innerHTML = '<svg class="a" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    const shade = document.createElement('div');
+    shade.id = 'am-sh';
+    el.after(edge, shade);
     document.body.append(ff, find);
     wire(find);
+    wireOpening();
     // Fetch a page's file when the mouse rests on its link, so it opens sooner.
     if (HTMLScriptElement.supports?.('speculationrules')) {
       const s = document.createElement('script');

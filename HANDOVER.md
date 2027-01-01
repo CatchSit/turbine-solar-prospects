@@ -1,5 +1,10 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2027-01-01: main menu rests as icons: LIVE, no migration.** `shared/app-menu.js`, one line in `house-map.html`.
+> - On a computer the menu is a 60px strip of icons. It opens over the page when the mouse reaches it, and closes when the mouse leaves; the page doesn't move. The round pin on its edge (or Ctrl+B) keeps it open, remembered per browser (`am-pin`). Phones keep the bottom bar.
+> - It is always drawn 218px wide and trimmed with `clip-path`, so icons never move. Small dots mark the sub-pages of an open group. Pages should use `--am-w` for the menu's width, never a fixed number.
+> - Ctrl K still finds a customer; only its label has gone.
+
 > **2027-01-01: Leads filters behind one button: LIVE, no migration.** `crm.html` only.
 > - The side panel is gone at every width: **Filters** opens one drop-down over the list (full screen on phones, as before). The button counts how many filters are changed.
 > - **Tags above the list** say what is filtered ("Assigned to: Greg"); pressing one clears it. They show on List and Stages. All five filters are described once, in `LEAD_FILTERS`; add a new filter there. "only" beside each line shows just that one; pressed again ("all") it puts the filter back.

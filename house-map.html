@@ -58,7 +58,7 @@ main{flex:1;display:flex;min-height:0;position:relative}
 #msg[hidden]{display:none}
 .wait #key,.wait #ctl,.wait #labs{visibility:hidden}
 /* full screen: the menu goes too, not just the browser's own bars */
-body.has-menu.full{padding:0}body.full #app-menu,body.full .am-ff{display:none!important}
+body.has-menu.full{padding:0}body.full :is(#app-menu,.am-ff,#am-edge,#am-sh){display:none!important}
 @media(max-width:760px),(max-height:500px){
   /* one line that slides sideways, so the town keeps the screen */
   header{padding:8px 10px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}header>*{flex:none}header .chips{flex-wrap:nowrap}h1,header>.mut,.sp{display:none}header .btn{padding:5px 10px;font-size:12.5px;order:-1}
