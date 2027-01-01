@@ -1,5 +1,9 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2027-01-01: version labels on shared scripts: LIVE. RUN `node scripts/version-labels.mjs` BEFORE EVERY COMMIT THAT TOUCHES `shared/`,** and commit the pages it updates.
+> - GitHub lets browsers keep a file for 10 minutes, so a refreshed page could still run the old menu. Pages now ask for `shared/x.js?v=<from its contents>`. If this step is missed nothing breaks; people just may not see the change for 10 minutes.
+> - `shared/vendor/` is left alone (its folder name has the version), and so is the one script `app-menu.js` loads by itself.
+
 > **2027-01-01: main menu rests as icons: LIVE, no migration.** `shared/app-menu.js`, one line in `house-map.html`.
 > - On a computer the menu is a 60px strip of icons. It opens over the page when the mouse reaches it, and closes when the mouse leaves; the page doesn't move. The round pin on its edge (or Ctrl+B) keeps it open, remembered per browser (`am-pin`). Phones keep the bottom bar.
 > - It is always drawn 218px wide and trimmed with `clip-path`, so icons never move. Small dots mark the sub-pages of an open group. Pages should use `--am-w` for the menu's width, never a fixed number.
