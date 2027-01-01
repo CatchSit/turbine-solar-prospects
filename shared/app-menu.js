@@ -21,24 +21,25 @@ const AppMenu = (() => {
     money: 'M16 7a4 4 0 0 0-7 3v9M6 13h8M6 19h11', marketing: 'M4 10v4l11 5V5zM18 9a4 4 0 0 1 0 6',
     system: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',
     find: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20', map: 'M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13',
-    monitoring: 'M3 12h4l3-7 4 14 3-7h4', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+    houses: 'M3 11l6-6 6 6M5 9.5V20h8V9.5M15 11h6v9h-8M17.5 14.5h1', monitoring: 'M3 12h4l3-7 4 14 3-7h4', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
   };
   const icon = k => `<svg class="am-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
 
   // key = the link itself, so it is also the address to go to.
   const LEADS = ['crm.html#leads', 'Leads', 'leads'], CALENDAR = ['crm.html#calendar', 'Calendar', 'calendar'];
+  const HOUSES = ['house-map.html', 'Houses', 'houses'];
   const PIPELINE = ['home.html#pipeline', 'Pipeline', 'pipeline'];
   const MAP = ['index.html', 'Find prospects (map)', 'map'], MONITORING = ['monitoring.html', 'Monitoring', 'monitoring'];
   const MINE = ['commission.html', 'My commission', 'money'];
 
   function itemsFor(user) {
-    if (isAdmin(user)) return [LEADS, CALENDAR, PIPELINE,
+    if (isAdmin(user)) return [LEADS, HOUSES, CALENDAR, PIPELINE,
       { key: 'money', name: 'Money', items: [['invoices.html', 'Invoices'], ['home.html#costs', 'Costs to come'], ['home.html#commission', 'Commission'], ['commission.html', 'My commission'], ['prices.html', 'Prices']] },
       { key: 'marketing', name: 'Marketing', items: [['home.html#marketing', 'Marketing & analytics'], ['home.html#proposals', 'Proposals'], MAP] },
       { key: 'system', name: 'System', items: [['home.html#activity', 'Team activity'], ['home.html#complaints', 'Complaints'], MONITORING, ['home.html#api', 'API usage'], ['home.html#health', 'System health'], ['home.html#tools', 'Tools'], ['home.html#audit', 'Audit log'], ['crm.html#settings', 'Settings']] }];
-    if (canDoCosts(user)) return [LEADS, CALENDAR, PIPELINE,
+    if (canDoCosts(user)) return [LEADS, HOUSES, CALENDAR, PIPELINE,
       { key: 'money', name: 'Money', items: [['invoices.html', 'Invoices'], ['home.html#costs', 'Costs to come'], ['prices.html', 'Prices']] }];
-    return [LEADS, CALENDAR, MINE, MAP, MONITORING];
+    return [LEADS, HOUSES, CALENDAR, MINE, MAP, MONITORING];
   }
 
   const CSS = `
@@ -70,7 +71,7 @@ const AppMenu = (() => {
     body.has-menu{--am-w:0px;--am-bar:60px;padding-bottom:calc(var(--am-bar) + env(safe-area-inset-bottom))}
     #app-menu{inset:auto 0 0 0;width:100%;flex-direction:row;overflow:visible;padding:5px 6px calc(5px + env(safe-area-inset-bottom));border:0;border-top:1px solid #294236}
     .am-brand,#app-menu hr,#app-menu .am-find,.am-foot{display:none!important}
-    #app-menu .am-nav{flex:1;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;margin:0;font-size:11.5px;text-align:center;line-height:1.25}
+    #app-menu .am-nav{flex:1;min-width:0;flex-direction:column;gap:2px;padding:6px 0;margin:0;font-size:clamp(9.5px,2.8vw,11.5px);text-align:center;line-height:1.25}
     #app-menu .am-nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .am-sub.open{display:none}.am-sub.sheet{display:block;position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);background:#13271d;border:1px solid #294236;border-radius:14px;padding:8px;box-shadow:0 12px 34px rgba(13,24,18,.35);max-height:65vh;overflow:auto}
     #app-menu .am-sub a,#app-menu .am-out-sheet{display:block;width:100%;padding:12px 14px;font-size:15px}

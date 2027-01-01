@@ -1,5 +1,10 @@
 # Turbine Energy — Solar Prospect Map — Handover
 
+> **2027-01-01: website check: LIVE (116 run, first check 15:30 passed, both emails accepted).** `functions/website-check`, `_shared/website-check.ts`, `116_website_check.sql`.
+> - **What it does:** every 10 minutes it opens the home page and six enquiry pages. Two failed checks in a row email Greg and info@; then a reminder once a day, and an email when it is working again. The first good check sends "Website check is now on".
+> - **A page counts as working** only if it opens and has the cookie banner our website plugin adds, so the old site coming back is caught too. If that banner is ever renamed or removed, change `OURS` in `_shared/website-check.ts`.
+> - **It doesn't test sending a form.** To pause it: `select cron.unschedule('website-check');`. Running 116 again turns it back on.
+
 > **2026-12-31: feel and polish: LIVE, no migration.** `shared/feel.js` (new), `crm.html`, `home.html`, `invoices.html`, `prices.html`, `commission.html`.
 > - **`shared/feel.js`** (global `Feel`, loaded right after `app-menu.js`): save confirmation, tooltips, plain-English errors (it replaces `alert`), field messages (`Feel.check`), busy buttons, and going back to the same place on a page. Movement fades with use, counted per user in the browser; "reduce motion" switches it off.
 > - **Rule:** nothing says saved until the database has answered.
@@ -12,7 +17,7 @@
 > - **Privacy:** the notification never names the customer (it shows on a locked phone); the email does. Phones are tied to a live sign-in (`installer_devices`), so signing out or switching the login off stops them.
 > - **To pause it:** `select cron.unschedule('installer-alerts');`. Running 115 again turns it back on.
 
-> **2026-12-31: new look stage 5, 3D house map (IN DEV, NOT LIVE, no migration).** `house-map.html`, `shared/vendor/three-0.165.0/`, `shared/app-menu.js` ("Houses" link). Read only, one building per manual lead, under the existing database rules. The page's import map must stay above its modulepreload links. Publish the three together. Tested on made-up data; still to do: signed in with real leads, a real phone, and Full screen in a normal browser.
+> **2026-12-31: new look stage 5, 3D house map: LIVE 1 Jan 2027, no migration.** `house-map.html`, `shared/vendor/three-0.165.0/`, `shared/app-menu.js` ("Houses" link). Read only, one building per manual lead, under the existing database rules. The page's import map must stay above its modulepreload links. Tested on made-up data at desktop and phone width; not yet on a real phone.
 
 > **2026-12-31: "Move the booked firms too?", photo Map links and live files: LIVE, migration 113 RUN** (`crm.html`). Logging a new install date offers to move each unfinished booking still on its old days, by the same number of days, measured from the install date in force when that firm was booked. Left alone, the note on the Install tab offers it again. Saves through `install_plan_save` (111). Firms are not told automatically. Each installer photo shows its time to the second and a Map link to where it was taken, or "Location not found" (tile and viewer; `photoPlaceHtml`). **New files appear live on an open lead** (Documents tab), without a refresh; needs `113_live_documents.sql` (run before the page: subscribing to a table that is not in live updates can stop the lead page's other live updates).
 
